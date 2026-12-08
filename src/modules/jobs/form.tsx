@@ -15,7 +15,7 @@ export function JobForm({ job }: { job: Job | null }) {
   const [items, setItems] = useState<Draft[]>(() => (job?.requirements ?? []).map((item, key) => ({ ...item, key })));
   const [nextKey, setNextKey] = useState(items.length);
   return <ActionForm action={saveJob.bind(null, job?.id ?? "")}>{(pending) => <section className="card stack">
-    <SectionTitle detail={job?.sample ? "Tin giả lập dùng để minh họa. Bạn có thể chỉnh sửa các điều kiện trước khi đánh giá." : "Nhập thông tin từ JD và kiểm tra từng yêu cầu trước khi đối chiếu."}>{job ? "Chi tiết và yêu cầu" : "Nhập tin tuyển dụng"}</SectionTitle>
+    <SectionTitle>Thông tin công việc</SectionTitle>
     <div className="two"><Field label="Tên vị trí"><input name="title" required defaultValue={job?.title} /></Field>
     <Field label="Doanh nghiệp"><input name="company" required defaultValue={job?.company} /></Field>
     <Field label="Chuyên ngành"><input name="major" defaultValue={job?.major} /></Field>

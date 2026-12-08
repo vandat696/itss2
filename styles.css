@@ -101,5 +101,11 @@ em{color:#6860c0}
 .demo-actions .button{box-shadow:none}
 
 .small-leaf>svg,.preview-corner>svg,.faq-flower>svg,.cta-spark>svg{width:1em;height:1em}
-.hero-note>button{border:0;background:transparent;padding:0;color:inherit;font:inherit;text-decoration:underline;text-underline-offset:3px}
+.hero-actions { flex-wrap: wrap; }
+.hero-actions .button-outline { background: transparent; border: 1px solid #aaa2d0; color: #302867; }
+.hero-actions .button-outline:hover { background: #efedfb; }
+.floating-label, .growth-note { animation: none; }
+@media (max-width: 700px) {
+  .hero-actions .button { min-height: 44px; font-size: 12px; }
+}
 .faq-flower{color:#a18bd0}

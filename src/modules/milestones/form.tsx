@@ -20,9 +20,9 @@ export function MilestoneForm({ milestone, jobs, back, draft }: {
     <Field label="Mô tả"><textarea name="description" rows={3} defaultValue={milestone?.description} /></Field>
     <Field label="Tin tuyển dụng liên quan"><select name="job" defaultValue={milestone?.jobId ?? draft.jobId ?? ""}><option value="">Không liên kết</option>{jobs.map((job) => <option key={job.id} value={job.id}>{job.title}</option>)}</select></Field>
     <Field label="Điều đã học" help="Bạn có thể ghi kỹ năng đã luyện, kiến thức mới hoặc việc mình muốn làm tiếp."><textarea name="learned" rows={4} defaultValue={milestone?.learned} /></Field>
-    <div className="actions"><button name="intent" value="save" disabled={pending} className="button primary">Lưu cột mốc</button>
-      {!milestone?.completedAt && <button name="intent" value="complete" disabled={pending} className="button secondary">Hoàn thành và lưu ghi nhận</button>}
-      <Link href={back} className="button secondary">Hủy</Link>
+    <div className="actions"><button name="intent" value="save" disabled={pending} className={`button ${milestone && !milestone.completedAt ? "secondary" : "primary"}`}>Lưu cột mốc</button>
+      {!milestone?.completedAt && <button name="intent" value="complete" disabled={pending} className={`button ${milestone ? "primary" : "secondary"}`}>Hoàn thành và lưu ghi nhận</button>}
+      <Link href={back} className="button quiet">Hủy</Link>
     </div>
     {milestone && <button type="submit" name="intent" value="delete" disabled={pending} formNoValidate className="text-link delete-button fit" onClick={(event) => {
       if (!window.confirm("Xóa cột mốc này? Nhật ký hoàn thành trước đây sẽ được giữ lại.")) event.preventDefault();
