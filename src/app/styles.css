@@ -136,9 +136,6 @@ textarea { resize: vertical; }
 .tag.danger { background: #fdeceb; color: #a22e24; }
 #milestone-list { scroll-margin-top: 20px; }
 .cv-version { padding-top: 12px; border-top: 1px solid var(--line); }
-<<<<<<< HEAD
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; } }
-=======
 /* Michii application workspace: lavender, warm peach and quiet surfaces. */
 nav a:hover, nav a[aria-current] { background: #efedfc; color: #4f46d8; }
 .primary:hover { background: #3d35b8; }
@@ -241,8 +238,8 @@ nav a:hover, nav a[aria-current] { background: #efedfc; color: #4f46d8; }
 .clarification-question svg { flex: 0 0 auto; margin-top: 2px; }
 .assessment-next { font-size: .79rem; justify-self: start; overflow-wrap: anywhere; }
 .score-number { flex-shrink: 0; white-space: nowrap; }
-.score-hero > div { min-width: 0; }
-@media (max-width: 560px) { .score-hero { flex-direction: column; align-items: flex-start; gap: 18px; } .score-hero .score-number { font-size: 3.5rem; } }
+.score-summary > div { min-width: 0; }
+@media (max-width: 560px) { .score-summary { flex-direction: column; align-items: flex-start; } }
 @media (max-width: 420px) { .jd-import { padding: 15px; } .assessment-totals { gap: 6px; } .assessment-totals > div { padding: 12px 8px; } .assessment-totals span { font-size: .65rem; } }
 .delete-button { display: inline-flex; align-items: center; gap: 5px; color: #a65050; padding: 8px 0; margin-left: auto; }
 @media (max-width: 960px) {
@@ -271,9 +268,7 @@ nav a:hover, nav a[aria-current] { background: #efedfc; color: #4f46d8; }
   .application-tip { padding: 22px; }
   .application-form-section .two { grid-template-columns: minmax(0, 1fr); }
 }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; } }
-@media (max-width: 900px) { .filters { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
->>>>>>> 0dd5eeaae8d2158fb1247b21eeaa4c54483b5798
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; } }
 @media (max-width: 700px) {
   .shell { width: calc(100% - 28px); }
   main.shell { padding-top: 23px; }

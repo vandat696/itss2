@@ -59,30 +59,25 @@ export default async function JourneyPage({ searchParams }: { searchParams: Prom
           </div>)}
         </section>}
       </div>
-<<<<<<< HEAD
-      {(data.profile || data.timeline.length > 0 || data.assessed > 0) && <aside className="card stack">
-        <SectionTitle>Nhật ký tiến bộ</SectionTitle>
-        {data.timeline.length > 0 && <ol className="timeline">{data.timeline.map((event) => <li key={event.id}><time dateTime={event.createdAt.toISOString()}>{dateLabel(event.createdAt)}</time><strong>{event.title}</strong><p>{event.detail}</p></li>)}</ol>}
-        <Disclosure label="Xem thống kê">
-          <dl className="metrics">{stats.map(({ label, value }) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
-          {data.initial && <div className="stack compact">
-            <strong>Điểm xuất phát</strong>
-            <p className="muted">{dateLabel(data.initial.createdAt)} · {data.initial.detail}</p>
-            {data.initialSkills.length > 0 && <p className="muted">Kỹ năng ban đầu · {data.initialSkills.join(", ")}</p>}
-          </div>}
-        </Disclosure>
+      {(data.profile || data.timeline.length > 0 || data.assessed > 0 || data.applications.length > 0) && <aside className="stack">
+        {data.applications.length > 0 && <section className="card stack">
+          <SectionTitle>Ứng tuyển gần đây</SectionTitle>
+          {data.applications.map((item) => <RowLink key={item.id} href={`/applications/${item.id}`} title={item.title} detail={item.company} badge={<span className={`tag ${statusTones[item.status]}`}>{statusLabels[item.status]}</span>} />)}
+          <Link className="text-link fit" href="/applications">Theo dõi ứng tuyển</Link>
+        </section>}
+        {(data.profile || data.timeline.length > 0 || data.assessed > 0) && <section className="card stack">
+          <SectionTitle>Nhật ký tiến bộ</SectionTitle>
+          {data.timeline.length > 0 && <ol className="timeline">{data.timeline.map((event) => <li key={event.id}><time dateTime={event.createdAt.toISOString()}>{dateLabel(event.createdAt)}</time><strong>{event.title}</strong><p>{event.detail}</p></li>)}</ol>}
+          <Disclosure label="Xem thống kê">
+            <dl className="metrics">{stats.map(({ label, value }) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+            {data.initial && <div className="stack compact">
+              <strong>Điểm xuất phát</strong>
+              <p className="muted">{dateLabel(data.initial.createdAt)} · {data.initial.detail}</p>
+              {data.initialSkills.length > 0 && <p className="muted">Kỹ năng ban đầu · {data.initialSkills.join(", ")}</p>}
+            </div>}
+          </Disclosure>
+        </section>}
       </aside>}
-=======
-      <aside className="stack">
-        <section className="card stack"><SectionTitle detail="Các đơn vừa cập nhật, để bạn tiếp tục từ nơi đã dừng.">Ứng tuyển gần đây</SectionTitle>{data.applications.length ? data.applications.map((item) => <RowLink key={item.id} href={`/applications/${item.id}`} title={item.title} detail={item.company} badge={<span className={`tag ${statusTones[item.status]}`}>{statusLabels[item.status]}</span>} />) : <p className="muted">Ghi nhận những đơn đã nộp để theo dõi phản hồi và lịch phỏng vấn.</p>}<Link className="text-link actions" href="/applications">Theo dõi ứng tuyển <ArrowUpRight size={15} /></Link></section>
-        <section className="card stack"><div className="aside-note"><span className="tile-icon"><Flag size={19} /></span><SectionTitle>Điểm xuất phát</SectionTitle></div>
-          {data.initial ? <><strong>{data.initial.title}</strong><p className="muted">{dateLabel(data.initial.createdAt)} · {data.initial.detail}</p>{data.initialSkills.length > 0 && <div className="tags">{data.initialSkills.map((skill) => <span className="tag" key={skill}>{skill}</span>)}</div>}{data.profile?.snapshots.length ? <small>CV gần nhất: {data.profile.snapshots[0].original}</small> : <small>Chưa đính kèm CV</small>}</> : <Empty title="Chưa có hồ sơ"><Link className="text-link" href="/profile">Thiết lập hồ sơ</Link></Empty>}
-        </section>
-        <section className="card stack"><SectionTitle>Nhật ký tiến bộ</SectionTitle>
-          {data.timeline.length ? <ol className="timeline">{data.timeline.map((event) => <li key={event.id}><time dateTime={event.createdAt.toISOString()}>{dateLabel(event.createdAt)}</time><strong>{event.title}</strong><p>{event.detail}</p></li>)}</ol> : <p className="muted">Các lần cập nhật hồ sơ và cột mốc hoàn thành sẽ xuất hiện ở đây.</p>}
-        </section>
-      </aside>
->>>>>>> 0dd5eeaae8d2158fb1247b21eeaa4c54483b5798
     </div>
   </>;
 }

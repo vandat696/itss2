@@ -42,7 +42,6 @@ export default async function MatchPage({ params, searchParams }: {
           {!assessment.items.length ? <p className="muted">Chưa có tiêu chí để đánh giá. Bạn có thể bổ sung yêu cầu từ JD trước.</p> : summary.unknown > 0 ? <p className="assessment-reassurance">Còn {summary.unknown} tiêu chí cần bổ sung hoặc xác nhận, chưa được tính vào tỷ lệ. Những điểm chưa rõ trong JD không phải kết luận về năng lực của bạn.</p> : <p className="muted">Tất cả tiêu chí hiện đã có kết quả đối chiếu. Bạn vẫn có thể trao đổi với nhà tuyển dụng về cách đáp ứng trong thực tế.</p>}
         </section>
         {gaps.length > 0 && <div className="notice amber"><strong>Yêu cầu bắt buộc cần bổ sung</strong><p>{gaps.map((item) => item.value).join(" · ")}</p></div>}
-<<<<<<< HEAD
       </div>
       <aside className="stack">
         <section className="card stack"><SectionTitle detail={profile && focus ? `${focus.outcome === "UNKNOWN" ? "Làm rõ" : "Bổ sung"} · ${focus.value}` : undefined}>Bước tiếp theo</SectionTitle>
@@ -52,27 +51,16 @@ export default async function MatchPage({ params, searchParams }: {
           <div className="actions">
             {profile && <Link className="button quiet" href={`/profile?job=${id}`}>Cập nhật hồ sơ</Link>}
             <Link className="button quiet" href={`/jobs?job=${id}`}>Sửa yêu cầu tuyển dụng</Link>
+            <Link className="button quiet" href={`/applications/new?job=${encodeURIComponent(id)}`}>Theo dõi đơn ứng tuyển</Link>
             {applyUrl && (!profile || focus) && <a className="button quiet" href={applyUrl} target="_blank" rel="noopener noreferrer">Mở trang ứng tuyển <ArrowUpRight size={15} /></a>}
             {(!profile || (!focus && applyUrl)) && <Link className="button quiet" href={milestoneHref}>Tạo cột mốc cải thiện</Link>}
             <Link className="button quiet" href="/journey">Xem hành trình</Link>
           </div>
           {job.saved && <small>Đã lưu cơ hội vào hành trình</small>}
           <Disclosure label="Cách tính điểm"><p className="muted">Điểm bằng tổng trọng số đạt chia cho tổng trọng số đánh giá được. Yêu cầu bắt buộc có trọng số 2, ưu tiên có trọng số 1.</p></Disclosure>
-=======
-        <AssessmentForm key={`${assessment.id}-${assessment.updatedAt.getTime()}`} id={assessment.id} jobId={id} items={assessment.items} historical={isHistorical} saved={Boolean(job.saved)} />
-      </div>
-      <aside className="stack">
-        <section className="card stack"><SectionTitle>Bước tiếp theo</SectionTitle>
-          <Link className="button primary" href={milestoneHref}><ListPlus size={17} /> Tạo cột mốc cải thiện</Link>
-          <Link className="button secondary" href={`/profile?job=${id}`}>{profile ? "Cập nhật hồ sơ" : "Nhập hồ sơ"}</Link>
-          <Link className="button secondary" href={`/jobs?job=${id}#job-detail`}>Sửa yêu cầu tuyển dụng</Link>
-          <Link className="button secondary" href={`/applications/new?job=${encodeURIComponent(id)}`}>Theo dõi đơn ứng tuyển</Link>
-          {applyUrl && <a className="button secondary" href={applyUrl} target="_blank" rel="noopener noreferrer">Mở trang ứng tuyển <ArrowUpRight size={15} /></a>}
-          <Link className="text-link" href="/journey">Xem hành trình</Link>
->>>>>>> 0dd5eeaae8d2158fb1247b21eeaa4c54483b5798
         </section>
       </aside>
-      <AssessmentForm key={`${assessment.id}-${assessment.updatedAt.getTime()}`} id={assessment.id} items={assessment.items} historical={isHistorical} saved={Boolean(job.saved)} />
+      <AssessmentForm key={`${assessment.id}-${assessment.updatedAt.getTime()}`} id={assessment.id} jobId={id} items={assessment.items} historical={isHistorical} saved={Boolean(job.saved)} />
     </div>
   </>;
 }
