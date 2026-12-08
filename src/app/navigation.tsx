@@ -2,11 +2,16 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+<<<<<<< HEAD
 import { BriefcaseBusiness, Compass, Route, UserRound } from "lucide-react";
+=======
+import { ArrowUpRight, BriefcaseBusiness, Compass, Route, Send, UserRound } from "lucide-react";
+>>>>>>> 0dd5eeaae8d2158fb1247b21eeaa4c54483b5798
 
 const links = [
   { href: "/journey", label: "Hành trình", icon: Route },
   { href: "/jobs", label: "Tuyển dụng", icon: BriefcaseBusiness },
+  { href: "/applications", label: "Ứng tuyển", icon: Send },
   { href: "/profile", label: "Hồ sơ", icon: UserRound },
 ];
 export function Navigation() {
