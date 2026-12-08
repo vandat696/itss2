@@ -1,0 +1,88 @@
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
+import { readJourney, type Journey } from "@/backend/journey/JourneyQueries";
+import { dateLabel, Heading, RowLink, SectionTitle } from "@/frontend/components/SharedUi";
+import { singleValues, type SearchParams } from "@/frontend/routing/SearchParams";
+import { JourneyMilestoneList } from "./JourneyMilestoneList";
+import { JourneyActivitySidebar } from "./JourneyActivitySidebar";
+
+
+function nextStep({ profile, assessed }: Journey) {
+  if (!profile) {
+    return {
+      text: "Thêm kỹ năng và kinh nghiệm để Michii có dữ liệu đối chiếu.",
+      href: "/profile",
+      label: "Tạo hồ sơ năng lực",
+    };
+  }
+  if (!assessed) {
+    return {
+      text: "Chọn một tin để xem hồ sơ của bạn đáp ứng những yêu cầu nào.",
+      href: "/jobs",
+      label: "Khám phá tuyển dụng",
+    };
+  }
+  return null;
+}
+
+function AssessmentHistory({ jobs }: { jobs: Journey["assessedJobs"] }) {
+  if (!jobs.length) return null;
+  return (
+    <section className="card stack">
+      <SectionTitle>Cơ hội đã xem</SectionTitle>
+      {jobs.map((job) => (
+        <div key={job.id} className="stack compact">
+          <div>
+            <strong>{job.title}</strong>
+            <p className="muted">{job.company}{job.saved && " · Đã lưu"}</p>
+          </div>
+          {job.assessments.map((assessment) => (
+            <RowLink
+              key={assessment.id}
+              href={`/jobs/${job.id}/match?assessment=${assessment.id}`}
+              title={assessment.percent === null ? "Chưa đủ thông tin" : `Phù hợp ${assessment.percent}%`}
+              detail={dateLabel(assessment.createdAt)}
+            />
+          ))}
+        </div>
+      ))}
+    </section>
+  );
+}
+
+export default async function JourneyPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  const [journey, rawQuery] = await Promise.all([readJourney(), searchParams]);
+  const { status } = singleValues(rawQuery, ["status"]);
+  const next = nextStep(journey);
+
+  return (
+    <>
+      <Heading
+        japanese="就職活動の歩み"
+        title="Hành trình tìm việc"
+        action={journey.profile && <Link className="button quiet" href="/profile">Cập nhật hồ sơ</Link>}
+      >
+        Theo dõi cột mốc và xem lại các tin bạn đã đối chiếu.
+      </Heading>
+      {next && (
+        <section className="card next-step">
+          <div><h2>Bước tiếp theo</h2><p>{next.text}</p></div>
+          <Link className="button primary" href={next.href}>{next.label}<ArrowRight size={17} /></Link>
+        </section>
+      )}
+      <div className="journey-grid">
+        <div className="stack">
+          <JourneyMilestoneList
+            milestones={journey.milestones}
+            completed={journey.completed}
+            progress={journey.progress}
+            status={status}
+            primaryAction={!next}
+          />
+          <AssessmentHistory jobs={journey.assessedJobs} />
+        </div>
+        <JourneyActivitySidebar journey={journey} />
+      </div>
+    </>
+  );
+}

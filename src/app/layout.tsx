@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Compass } from "lucide-react";
-import { Navigation } from "./navigation";
-import "./styles.css";
+import { Navigation } from "@/frontend/components/MainNavigation";
+import "@/frontend/styles/AppStyles.css";
 
 export const metadata: Metadata = { title: "Michii · Hành trình nghề nghiệp", description: "Hiểu yêu cầu tuyển dụng và nhìn thấy tiến bộ của bạn." };
 export default function RootLayout({ children }: { children: ReactNode }) {

@@ -1,0 +1,92 @@
+import Link from "next/link";
+import { Plus } from "lucide-react";
+import type { Journey } from "@/backend/journey/JourneyQueries";
+import { calendarToday, deadlineState, dueDateLabel, milestoneLabels } from "@/shared/milestones/MilestoneRules";
+import { dateLabel, Empty, RowLink, SectionTitle } from "@/frontend/components/SharedUi";
+
+const tabs = [
+  { value: "all", label: "Tất cả" },
+  { value: "open", label: "Đang mở" },
+  { value: "overdue", label: "Quá hạn" },
+  { value: "completed", label: "Hoàn thành" },
+] as const;
+
+const badges = {
+  completed: { label: "Hoàn thành", tone: "green" },
+  overdue: { label: "Quá hạn", tone: "danger" },
+  today: { label: "Đến hạn hôm nay", tone: "amber" },
+  open: { label: "Đang mở", tone: "neutral" },
+};
+
+type Props = Pick<Journey, "milestones" | "completed" | "progress"> & {
+  status?: string;
+  primaryAction: boolean;
+};
+type Milestone = Journey["milestones"][number];
+
+function compareMilestones(a: Milestone, b: Milestone) {
+  if (a.status !== b.status) return a.status === "COMPLETED" ? 1 : -1;
+  return (a.dueDate ?? "9999-12-31").localeCompare(b.dueDate ?? "9999-12-31");
+}
+
+function MilestoneRow({ item, today }: { item: Milestone; today: string }) {
+  const badge = badges[deadlineState(item, today)];
+  const date = item.dueDate ? `Hạn ${dueDateLabel(item.dueDate)}` : dateLabel(item.completedAt ?? item.createdAt);
+  return (
+    <RowLink
+      href={`/milestones/${item.id}`}
+      title={item.title}
+      detail={`${milestoneLabels[item.type]} · ${date}`}
+      badge={<span className={`tag ${badge.tone}`}>{badge.label}</span>}
+    />
+  );
+}
+
+export function JourneyMilestoneList({ milestones, completed, progress, status, primaryAction }: Props) {
+  const active = tabs.find((tab) => tab.value === status)?.value ?? "all";
+  const today = calendarToday();
+  const visible = milestones.filter((item) => {
+    if (active === "all") return true;
+    if (active === "open") return item.status === "OPEN";
+    return deadlineState(item, today) === active;
+  }).sort(compareMilestones);
+  const total = milestones.length;
+
+  return (
+    <section className="card stack">
+      <div className="section-heading-row">
+        <SectionTitle detail={total ? `${completed} / ${total} cột mốc đã hoàn thành` : undefined}>
+          Cột mốc của bạn
+        </SectionTitle>
+        <Link className={`button ${primaryAction ? "primary" : "secondary"}`} href="/milestones/new">
+          <Plus size={17} /> Tạo cột mốc
+        </Link>
+      </div>
+      {total > 0 && (
+        <>
+          <progress className="progress" aria-label="Tiến độ cột mốc" value={progress} max={100} />
+          <nav className="milestone-tabs" aria-label="Lọc cột mốc">
+            {tabs.map(({ value, label }) => (
+              <Link
+                key={value}
+                href={value === "all" ? "/journey#milestone-list" : `/journey?status=${value}#milestone-list`}
+                aria-current={active === value ? "page" : undefined}
+              >
+                {label}
+              </Link>
+            ))}
+          </nav>
+        </>
+      )}
+      <div id="milestone-list" className="stack compact">
+        {total === 0 && <Empty title="Chưa có cột mốc">Ví dụ, bạn có thể đặt mục tiêu bổ sung một dự án vào CV.</Empty>}
+        {total > 0 && visible.length === 0 && (
+          <Empty title="Không có cột mốc trong nhóm này">
+            <Link href="/journey#milestone-list" className="text-link">Xem tất cả cột mốc</Link>
+          </Empty>
+        )}
+        {visible.map((item) => <MilestoneRow key={item.id} item={item} today={today} />)}
+      </div>
+    </section>
+  );
+}

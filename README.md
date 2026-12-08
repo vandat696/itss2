@@ -26,6 +26,19 @@ Các câu lựa chọn/phủ định, mức độ hỗn hợp, lịch linh hoạ
 
 Kết quả chia thành **Điểm mạnh**, **Điều có thể cải thiện** và **Thông tin cần hỏi thêm**. Tỷ lệ chỉ tính các tiêu chí đủ thông tin theo trọng số; số mục chưa xác định hiển thị riêng. Mỗi mục có giải thích, bằng chứng hồ sơ tại lần đối chiếu và đoạn JD gốc nếu có. Tự đổi mức đáp ứng được ghi là **Bạn tự xác nhận**. Có thể tạo mục tiêu cải thiện hoặc ghi lại câu cần hỏi ngay từ từng mục. Bản đánh giá cũ giữ nguyên bằng chứng/đoạn trích dù hồ sơ hoặc JD đã đổi; các bản lưu từ trước tính năng này có thể chưa có giải thích chi tiết.
 
+## Cấu trúc thư mục
+
+| Thư mục | Nội dung |
+| --- | --- |
+| `frontend/features/` | Màn hình và biểu mẫu theo chức năng, gồm hồ sơ, tuyển dụng, đối chiếu, ứng tuyển, hành trình và cột mốc. |
+| `frontend/components/`, `frontend/styles/`, `frontend/routing/` | Component dùng chung, CSS và hàm đọc tham số URL. |
+| `frontend/landing/` | HTML, CSS, JavaScript và tài nguyên của trang giới thiệu. |
+| `backend/` | Server Actions, truy vấn theo chức năng, lưu và tải CV. `database/` tạo Prisma Client. `prisma/` chứa schema, migration và dữ liệu mẫu. |
+| `shared/` | Quy tắc đối chiếu, trạng thái ứng tuyển, hạn cột mốc và kiểm tra dữ liệu dùng chung. |
+| `src/app/` | Điểm vào của Next.js, gồm route, layout, trạng thái tải, lỗi và endpoint tải CV. |
+
+Frontend và backend chạy trong cùng ứng dụng Next.js. Các lệnh npm bên dưới chạy từ thư mục gốc.
+
 ## Chạy trên máy cá nhân
 
 Cần Node.js 22.13+ hoặc Node.js 24, npm và một database PostgreSQL (khuyến nghị Neon).
@@ -40,7 +53,7 @@ npm run dev
 
 Trên macOS/Linux, dùng `cp .env.example .env`. Mở [Michii](http://127.0.0.1:3000). Lệnh `db:setup` kiểm tra kết nối PostgreSQL, tạo Prisma Client, chạy migration và thêm tin mẫu. Có thể chạy lại mà không nhân bản hoặc ghi đè các tin mẫu đã sửa.
 
-`npm run dev` và `npm run build` tự chuẩn bị landing và tài nguyên trong `public/landing/`. Sửa nguồn tại `index.html`, `styles.css`, `app.js`, `assets/`, rồi khởi động lại dev server. `npm run check` kiểm tra nguồn landing; `npm run build:landing` tạo bản tĩnh riêng ở `dist/`. Bản tĩnh chỉ phục vụ phần giới thiệu/bản mẫu; các liên kết `/journey` cần chạy ứng dụng Next.js. Xem [Landing](docs/LANDING.md).
+`npm run dev` và `npm run build` sao chép trang giới thiệu từ `frontend/landing/` vào `public/landing/`. Sau khi sửa nguồn, khởi động lại dev server để cập nhật bản sao. `npm run check` kiểm tra nguồn landing. `npm run build:landing` tạo bản tĩnh ở `dist/`. Các liên kết đến `/journey` cần ứng dụng Next.js. Xem [hướng dẫn landing](docs/LandingPageGuide.md).
 
 Để chạy bản production trên máy cá nhân, dùng `npm run build` rồi `npm start`.
 
@@ -82,4 +95,4 @@ Có thể dùng Chrome đã cài bằng cách đặt `PLAYWRIGHT_CHANNEL=chrome`
 - Tin có nhãn **Tin mẫu** là dữ liệu giả lập. Không có liên kết ứng tuyển giả.
 - Đây là bản demo một người dùng, chạy trên loopback, không có xác thực. Thiết kế này không phù hợp để triển khai công khai cho nhiều người dùng.
 
-Xem thêm [Kiến trúc](docs/architecture.md), [Luồng màn hình](docs/screen-flow.md) và [Phạm vi MVP](docs/mvp-scope.md).
+Xem thêm [Kiến trúc](docs/ApplicationArchitecture.md), [Luồng màn hình](docs/ScreenFlow.md) và [Phạm vi MVP](docs/MvpScope.md).
