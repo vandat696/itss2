@@ -17,7 +17,6 @@ function RecentApplications({ applications }: Pick<Journey, "applications">) {
           badge={<span className={`tag ${statusTones[status]}`}>{statusLabels[status]}</span>}
         />
       ))}
-      {!applications.length && <p className="muted">Ghi nhận những đơn đã nộp để theo dõi phản hồi và lịch phỏng vấn.</p>}
       <Link className="text-link actions" href="/applications">Theo dõi ứng tuyển <ArrowUpRight size={15} /></Link>
     </section>
   );
@@ -25,6 +24,9 @@ function RecentApplications({ applications }: Pick<Journey, "applications">) {
 
 export function JourneyActivitySidebar({ journey }: { journey: Journey }) {
   const { applications, timeline, initial, initialSkills, profile } = journey;
+  const showProgress = Boolean(profile || timeline.length || journey.assessed);
+  if (!showProgress && !applications.length) return null;
+
   const latestCv = profile?.snapshots[0];
   const stats = [
     { label: "Kỹ năng bổ sung", value: journey.added },
@@ -35,8 +37,8 @@ export function JourneyActivitySidebar({ journey }: { journey: Journey }) {
 
   return (
     <aside className="stack">
-      <RecentApplications applications={applications} />
-      <section className="card stack">
+      {applications.length > 0 && <RecentApplications applications={applications} />}
+      {showProgress && <section className="card stack">
         <SectionTitle>Nhật ký tiến bộ</SectionTitle>
         {timeline.length ? (
           <ol className="timeline">
@@ -69,7 +71,7 @@ export function JourneyActivitySidebar({ journey }: { journey: Journey }) {
             )}
           </div>
         </Disclosure>
-      </section>
+      </section>}
     </aside>
   );
 }
