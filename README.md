@@ -41,9 +41,23 @@ Kết quả chia thành **Điểm mạnh**, **Điều có thể cải thiện** 
 | `frontend/landing/` | HTML, CSS, JavaScript và tài nguyên của trang giới thiệu. |
 | `backend/` | Server Actions, truy vấn theo chức năng, lưu và tải CV. `database/` tạo Prisma Client. `prisma/` chứa schema, migration và dữ liệu mẫu. |
 | `shared/` | Quy tắc đối chiếu, trạng thái ứng tuyển, hạn cột mốc và kiểm tra dữ liệu dùng chung. |
-| `src/app/` | Điểm vào của Next.js, gồm route, layout, trạng thái tải, lỗi và endpoint tải CV. |
+| `src/app/` | Điểm vào của Next.js, gồm trang, layout, trạng thái tải, lỗi và các endpoint API. |
+| `scripts/` | Các lệnh chuẩn bị và kiểm tra trang giới thiệu, build trang tĩnh và kiểm tra cấu hình database. |
+| `tests/` | Unit test trong `unit/`, kiểm thử trình duyệt trong `e2e/` và cấu hình Vitest, Playwright. |
 
 Frontend và backend chạy trong cùng ứng dụng Next.js. Tài liệu Phase 2 liệt kê các endpoint và dữ liệu đầu vào. Các lệnh npm bên dưới chạy từ thư mục gốc.
+
+### Tệp cấu hình ở thư mục gốc
+
+| Tệp | Vai trò |
+| --- | --- |
+| `package.json`, `package-lock.json` | Khai báo lệnh npm và thư viện, đồng thời khóa phiên bản chính xác để `npm ci` cài đặt nhất quán. |
+| `next.config.ts` | Cấu hình Next.js, gồm đường dẫn tới trang giới thiệu và giới hạn dữ liệu của Server Actions. |
+| `tsconfig.json` | Cấu hình kiểm tra kiểu TypeScript và đường dẫn import `@/`. |
+| `postcss.config.mjs` | Nạp plugin Tailwind CSS khi xử lý CSS. |
+| `eslint.config.mjs` | Cấu hình các quy tắc kiểm tra mã nguồn của ESLint. |
+| `prisma.config.ts` | Chỉ vị trí schema cơ sở dữ liệu và thư mục migration cho Prisma. |
+| `.env.example`, `.gitignore` | Mẫu biến môi trường và danh sách tệp Git bỏ qua. |
 
 ## Chạy trên máy cá nhân
 
