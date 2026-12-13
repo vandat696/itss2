@@ -1,7 +1,5 @@
-import { normalize } from "@/shared/matching/JobMatchingRules";
-
 export const plainText = (text: string) =>
-  normalize(text).normalize("NFD").replace(/\p{M}/gu, "").replace(/đ/g, "d");
+  text.trim().normalize("NFC").toLocaleLowerCase("vi").normalize("NFD").replace(/\p{M}/gu, "").replace(/đ/g, "d");
 
 export const skillDictionary: ReadonlyArray<{ canonical: string; aliases: string[]; pattern: string }> = [
   { canonical: "React Native", aliases: ["react native", "react-native"], pattern: "react[\\s-]+native" },

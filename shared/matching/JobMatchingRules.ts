@@ -1,3 +1,5 @@
+import { majorMatches, normalizeEvidence, normalizeRequirement, skillMatches } from "@/shared/matching/SkillNormalizer";
+
 export const requirementTypes = ["REQUIRED", "PREFERRED", "UNCLEAR"] as const;
 export const criteria = ["SKILL", "MAJOR", "EXPERIENCE", "AVAILABILITY", "OTHER"] as const;
 export const outcomes = ["MET", "GAP", "UNKNOWN"] as const;
@@ -80,26 +82,39 @@ export function selfAssessmentExplanation(outcome: Outcome) {
 
 export class MatchingService {
   assess(profile: Evidence | null, requirements: Requirement[]): Item[] {
-    return requirements.map((requirement) => {
-      const outcome = this.compare(profile, requirement);
-      return { ...requirement, outcome, explanation: explain(profile, requirement, outcome), evidence: evidenceFor(profile, requirement.kind), method: "AUTOMATIC" };
+    const normalizedProfile = normalizeEvidence(profile);
+    return requirements.map((rawRequirement) => {
+      const requirement = normalizeRequirement(rawRequirement);
+      const outcome = this.compare(normalizedProfile, requirement);
+      return {
+        ...rawRequirement,
+        outcome,
+        explanation: explain(normalizedProfile, requirement, outcome),
+        evidence: evidenceFor(normalizedProfile, requirement.kind),
+        method: "AUTOMATIC",
+      };
     });
   }
 
   private compare(profile: Evidence | null, { type, kind, value }: Requirement): Outcome {
     if (!profile || type === "UNCLEAR") return "UNKNOWN";
-    const compare = (known: boolean, matches: boolean): Outcome => known ? (matches ? "MET" : "GAP") : "UNKNOWN";
+    const compare = (known: boolean, matches: boolean): Outcome => (known ? (matches ? "MET" : "GAP") : "UNKNOWN");
     switch (kind) {
       case "SKILL":
-        return compare(profile.skills.length > 0, profile.skills.some((skill) => normalize(skill) === normalize(value)));
+        return compare(
+          profile.skills.length > 0,
+          profile.skills.some((skill) => skillMatches(skill, value)),
+        );
       case "MAJOR":
-        return compare(Boolean(profile.major), normalize(profile.major) === normalize(value));
+        return compare(Boolean(profile.major), majorMatches(profile.major, value));
       case "EXPERIENCE":
         return compare(profile.months !== null && /^\d+$/.test(value), (profile.months ?? 0) >= Number(value));
       case "AVAILABILITY": {
         const slot = parseSlot(value);
         if (!slot) return "UNKNOWN";
-        const ranges = profile.availability.filter((range) => range.day === slot.day).sort((a, b) => a.start.localeCompare(b.start));
+        const ranges = profile.availability
+          .filter((range) => range.day === slot.day)
+          .sort((a, b) => a.start.localeCompare(b.start));
         let coveredUntil = slot.start;
         for (const range of ranges) {
           if (range.start > coveredUntil) break;
