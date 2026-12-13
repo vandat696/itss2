@@ -313,3 +313,12 @@ textarea { resize: vertical; }
 .schedule-green { border-color: #b7e1cd; background: #f6fcf9; }
 .tile-icon.danger-icon { background: #fdeceb; color: #a22e24; }
 .schedule-conflict-list { margin: 0; padding-left: 18px; display: grid; gap: 4px; color: var(--ink); font-size: .9rem; }
+
+/* Plan B: Ranked JD recommendations */
+.group-subtitle { margin: 4px 0 0; font-size: 1rem; font-weight: 730; color: var(--navy); }
+.recommendation-card { align-items: flex-start; }
+.recommendation-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.match-pill { flex: none; white-space: nowrap; }
+.schedule-pill { display: inline-flex; align-items: center; gap: 4px; }
+.recommendation-reasons { margin: 4px 0 0; padding-left: 16px; display: grid; gap: 2px; font-size: .82rem; color: var(--muted); }
+.schedule-warning-inline { color: #a22e24; font-weight: 600; }
