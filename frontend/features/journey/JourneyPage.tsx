@@ -7,6 +7,7 @@ import { JourneyMilestoneList } from "./JourneyMilestoneList";
 import { JourneyActivitySidebar } from "./JourneyActivitySidebar";
 import { GrowthRecordForm } from "./GrowthRecordForm";
 import { GrowthTimeline } from "./GrowthTimeline";
+import { GrowthProgressPanel } from "./GrowthProgressPanel";
 import { calendarToday } from "@/shared/milestones/MilestoneRules";
 
 
@@ -86,6 +87,7 @@ export default async function JourneyPage({ searchParams }: { searchParams: Prom
       )}
       <div className="journey-grid">
         <div className="stack">
+          <GrowthProgressPanel summary={journey.growthProgress} />
           <JourneyMilestoneList
             milestones={journey.milestones}
             completed={journey.completed}

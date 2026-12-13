@@ -1,5 +1,7 @@
 import { db } from "@/backend/database/PrismaClient";
+import { itemSchema } from "@/backend/matching/AssessmentData";
 import { readProfile, skillsSchema } from "@/backend/profile/ProfileData";
+import { computeGrowthProgress } from "@/shared/journey/GrowthComparison";
 import { sortGrowthRecordsByDate } from "@/shared/journey/GrowthRecordRules";
 import { PLAN_VARIANT, SHARED_PLAN_VARIANT } from "@/shared/planb/PlanBTypes";
 import { progressMetrics } from "./JourneyProgressMetrics";
@@ -19,7 +21,7 @@ export async function readJourney() {
           assessments: {
             where: { planVariant: PLAN_VARIANT },
             orderBy: { createdAt: "desc" },
-            select: { id: true, percent: true, createdAt: true, note: true },
+            select: { id: true, percent: true, createdAt: true, note: true, items: true },
           },
         },
         orderBy: { updatedAt: "desc" },
@@ -57,6 +59,39 @@ export async function readJourney() {
     })),
   );
 
+  const unresolvedGapSkills: string[] = [];
+  for (const job of assessedJobs) {
+    const latest = job.assessments[0];
+    if (!latest) continue;
+    const parsedItems = itemSchema.safeParse(latest.items);
+    if (!parsedItems.success) continue;
+    for (const item of parsedItems.data) {
+      if (item.kind === "SKILL" && item.type !== "UNCLEAR" && item.outcome === "GAP") {
+        unresolvedGapSkills.push(item.value);
+      }
+    }
+  }
+
+  const growthProgress = computeGrowthProgress({
+    baseline: profile?.baseline
+      ? {
+          skills: profile.baseline.skills,
+          months: profile.baseline.months,
+          createdAt: profile.baseline.createdAt,
+        }
+      : initial
+        ? {
+            skills: initialSkills,
+            months: null,
+            createdAt: initial.createdAt,
+          }
+        : null,
+    currentProfile: profile ? { skills: profile.skills, months: profile.months } : null,
+    growthRecords,
+    milestones,
+    unresolvedGapSkills,
+  });
+
   return {
     profile,
     milestones,
@@ -65,6 +100,7 @@ export async function readJourney() {
     saved,
     applications,
     growthRecords,
+    growthProgress,
     allJobs,
     initial,
     initialSkills,

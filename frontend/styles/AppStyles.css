@@ -337,3 +337,12 @@ textarea { resize: vertical; }
 .goal-candidate-card.goal-exists { opacity: .78; background: #fafbfd; }
 .goal-select-toggle { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
 .goal-select-toggle input[type=checkbox] { width: 18px; height: 18px; }
+
+/* Plan B: Baseline chip & personal growth comparison */
+.baseline-chip { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 4px; }
+.growth-stats-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.growth-stat-box { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: #fbfcff; display: grid; gap: 3px; }
+.growth-stat-box strong { font-size: 1.05rem; color: var(--navy); }
+@media (max-width: 680px) {
+  .growth-stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
