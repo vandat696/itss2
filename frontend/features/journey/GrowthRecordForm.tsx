@@ -1,0 +1,178 @@
+"use client";
+
+import { useState } from "react";
+import { Award } from "lucide-react";
+import { ActionForm } from "@/frontend/components/ActionForm";
+import { Field, SectionTitle } from "@/frontend/components/SharedUi";
+import { saveGrowthRecord } from "@/backend/journey/GrowthRecordActions";
+import { dedupeCanonicalSkills } from "@/shared/matching/SkillDictionary";
+
+type MilestoneOption = {
+  id: string;
+  title: string;
+  jobId: string | null;
+  targetSkill: string;
+  status: string;
+};
+
+type JobOption = {
+  id: string;
+  title: string;
+  company: string;
+};
+
+export function GrowthRecordForm({
+  milestones,
+  jobs,
+  defaultDate,
+}: {
+  milestones: MilestoneOption[];
+  jobs: JobOption[];
+  defaultDate: string;
+}) {
+  const [milestoneId, setMilestoneId] = useState("");
+  const [jobId, setJobId] = useState("");
+  const [title, setTitle] = useState("");
+  const [achievedOn, setAchievedOn] = useState(defaultDate);
+  const [knowledge, setKnowledge] = useState("");
+  const [skillsGained, setSkillsGained] = useState("");
+  const [experienceGained, setExperienceGained] = useState("");
+  const [evidenceUrl, setEvidenceUrl] = useState("");
+
+  const normalizedTags = dedupeCanonicalSkills(skillsGained.split(","));
+
+  function handleMilestonePick(selectedId: string) {
+    setMilestoneId(selectedId);
+    const chosen = milestones.find((item) => item.id === selectedId);
+    if (!chosen) return;
+    if (!title.trim()) setTitle(chosen.title);
+    if (chosen.jobId) setJobId(chosen.jobId);
+    if (chosen.targetSkill && !skillsGained.trim()) setSkillsGained(chosen.targetSkill);
+  }
+
+  return (
+    <section className="card stack" aria-label="Form ghi nhận thành quả">
+      <div className="aside-note">
+        <span className="tile-icon green"><Award size={19} /></span>
+        <div>
+          <SectionTitle detail="Ghi nhận kiến thức, kỹ năng, kinh nghiệm và minh chứng sau khi hoàn thành cột mốc để lưu vào Timeline phát triển.">
+            Ghi nhận thành quả mới
+          </SectionTitle>
+        </div>
+      </div>
+
+      <ActionForm action={saveGrowthRecord}>
+        {(pending) => (
+          <div className="stack">
+            <div className="two">
+              <Field label="Cột mốc liên quan">
+                <select name="milestoneId" value={milestoneId} onChange={(e) => handleMilestonePick(e.target.value)}>
+                  <option value="">Không gắn cột mốc cụ thể</option>
+                  {milestones.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.title} ({m.status === "COMPLETED" ? "Đã xong" : "Đang mở"})
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <Field label="Vị trí mục tiêu tương ứng">
+                <select name="jobId" value={jobId} onChange={(e) => setJobId(e.target.value)}>
+                  <option value="">Chung / chưa gắn vị trí</option>
+                  {jobs.map((job) => (
+                    <option key={job.id} value={job.id}>
+                      {job.title} — {job.company}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+            </div>
+
+            <div className="two">
+              <Field label="Tiêu đề thành quả *">
+                <input
+                  name="title"
+                  required
+                  maxLength={160}
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder="Ví dụ: Hoàn thành mini-project Todo bằng React"
+                />
+              </Field>
+              <Field label="Ngày thực hiện *">
+                <input
+                  name="achievedOn"
+                  type="date"
+                  required
+                  min="1900-01-01"
+                  max="9999-12-31"
+                  value={achievedOn}
+                  onChange={(e) => setAchievedOn(e.target.value)}
+                />
+              </Field>
+            </div>
+
+            <Field label="Kiến thức đã học *">
+              <textarea
+                name="knowledge"
+                required
+                rows={3}
+                value={knowledge}
+                onChange={(e) => setKnowledge(e.target.value)}
+                placeholder="Ghi ngắn gọn điều cốt lõi bạn đã hiểu và áp dụng được…"
+              />
+            </Field>
+
+            <Field label="Kỹ năng đạt được" help="Phân cách bằng dấu phẩy. Hệ thống tự chuẩn hóa tên kỹ năng.">
+              <input
+                name="skillsGained"
+                value={skillsGained}
+                onChange={(e) => setSkillsGained(e.target.value)}
+                placeholder="Ví dụ: React, TypeScript, Git"
+              />
+            </Field>
+            {normalizedTags.length > 0 && (
+              <div className="tags">
+                {normalizedTags.map((tag) => (
+                  <span key={tag} className="tag green">{tag}</span>
+                ))}
+              </div>
+            )}
+
+            <Field label="Kinh nghiệm thực hành tích lũy">
+              <textarea
+                name="experienceGained"
+                rows={2}
+                value={experienceGained}
+                onChange={(e) => setExperienceGained(e.target.value)}
+                placeholder="Ví dụ: Biết tách component, xử lý lỗi API và viết test cơ bản."
+              />
+            </Field>
+
+            <Field label="URL minh chứng (GitHub, Demo, Bài viết…)" help="Định dạng http:// hoặc https:// hợp lệ.">
+              <input
+                name="evidenceUrl"
+                type="url"
+                value={evidenceUrl}
+                onChange={(e) => setEvidenceUrl(e.target.value)}
+                placeholder="https://github.com/..."
+              />
+            </Field>
+
+            {milestoneId && (
+              <label className="jd-review">
+                <input type="checkbox" name="completeMilestone" defaultChecked />
+                <span>Đồng thời đánh dấu hoàn thành cột mốc đã chọn</span>
+              </label>
+            )}
+
+            <div className="actions">
+              <button className="button primary" disabled={pending}>
+                {pending ? "Đang lưu thành quả…" : "Lưu thành quả vào Timeline"}
+              </button>
+            </div>
+          </div>
+        )}
+      </ActionForm>
+    </section>
+  );
+}

@@ -5,6 +5,9 @@ import { dateLabel, Heading, RowLink, SectionTitle } from "@/frontend/components
 import { singleValues, type SearchParams } from "@/frontend/routing/SearchParams";
 import { JourneyMilestoneList } from "./JourneyMilestoneList";
 import { JourneyActivitySidebar } from "./JourneyActivitySidebar";
+import { GrowthRecordForm } from "./GrowthRecordForm";
+import { GrowthTimeline } from "./GrowthTimeline";
+import { calendarToday } from "@/shared/milestones/MilestoneRules";
 
 
 function nextStep({ profile, assessed }: Journey) {
@@ -52,8 +55,9 @@ function AssessmentHistory({ jobs }: { jobs: Journey["assessedJobs"] }) {
 
 export default async function JourneyPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const [journey, rawQuery] = await Promise.all([readJourney(), searchParams]);
-  const { status } = singleValues(rawQuery, ["status"]);
+  const { status, goalsSaved, growthSaved } = singleValues(rawQuery, ["status", "goalsSaved", "growthSaved"]);
   const next = nextStep(journey);
+  const today = calendarToday();
 
   return (
     <>
@@ -64,6 +68,16 @@ export default async function JourneyPage({ searchParams }: { searchParams: Prom
       >
         Theo dõi cột mốc và xem lại các tin bạn đã đối chiếu.
       </Heading>
+      {goalsSaved && (
+        <p className="notice green" role="status">
+          Đã lưu {goalsSaved} mục tiêu mới ở trạng thái Đang mở kèm hạn hoàn thành và tiêu chí cụ thể.
+        </p>
+      )}
+      {growthSaved && (
+        <p className="notice green" role="status">
+          Đã lưu bản ghi thành quả vào Timeline phát triển.
+        </p>
+      )}
       {next && (
         <section className="card next-step">
           <div><h2>Bước tiếp theo</h2><p>{next.text}</p></div>
@@ -79,6 +93,18 @@ export default async function JourneyPage({ searchParams }: { searchParams: Prom
             status={status}
             primaryAction={!next}
           />
+          <GrowthRecordForm
+            milestones={journey.milestones.map((m) => ({
+              id: m.id,
+              title: m.title,
+              jobId: m.jobId,
+              targetSkill: m.targetSkill,
+              status: m.status,
+            }))}
+            jobs={journey.allJobs}
+            defaultDate={today}
+          />
+          <GrowthTimeline records={journey.growthRecords} />
           <AssessmentHistory jobs={journey.assessedJobs} />
         </div>
         <JourneyActivitySidebar journey={journey} />
