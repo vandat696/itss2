@@ -352,3 +352,18 @@ textarea { resize: vertical; }
 .flow-pill { display: inline-flex; align-items: center; gap: 5px; padding: 6px 10px; border-radius: 999px; border: 1px solid var(--line); background: #fbfcff; color: var(--navy); font-size: .8rem; font-weight: 640; }
 .flow-pill:hover { border-color: #aaa2ee; background: #f4f1fc; }
 .flow-pill.done { background: #e9f6ef; border-color: #b7e1cd; color: #206247; }
+
+/* Plan B: Loading skeleton & timeline UI polish */
+.loading-skeleton { gap: 10px; }
+.skeleton-bar { height: 14px; border-radius: 8px; background: linear-gradient(90deg, #eceef6 25%, #f5f6fb 50%, #eceef6 75%); }
+.skeleton-bar.short { width: 32%; }
+.skeleton-bar.medium { width: 62%; }
+.skeleton-bar.wide { width: 92%; }
+.growth-timeline-card { border: 1px solid var(--line); border-radius: 12px; padding: 14px; background: #fbfcff; min-width: 0; }
+.growth-timeline-card p { color: var(--ink); font-size: .88rem; }
+.growth-evidence-row { padding-top: 4px; border-top: 1px dashed var(--line); }
+@media (max-width: 480px) {
+  .recommendation-head { flex-direction: column; }
+  .growth-timeline-card { padding: 12px; }
+  .flow-pill { width: 100%; justify-content: flex-start; }
+}

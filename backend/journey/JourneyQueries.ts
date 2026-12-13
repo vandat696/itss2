@@ -37,7 +37,7 @@ export async function readJourney() {
         where: { planVariant: PLAN_VARIANT },
         include: {
           job: { select: { id: true, title: true, company: true } },
-          milestone: { select: { id: true, title: true } },
+          milestone: { select: { id: true, title: true, completionCriteria: true } },
         },
         orderBy: [{ achievedOn: "desc" }, { createdAt: "desc" }],
       }),

@@ -1,11 +1,27 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { Award } from "lucide-react";
 import { ActionForm } from "@/frontend/components/ActionForm";
 import { Field, SectionTitle } from "@/frontend/components/SharedUi";
 import { saveGrowthRecord } from "@/backend/journey/GrowthRecordActions";
 import { dedupeCanonicalSkills } from "@/shared/matching/SkillDictionary";
+import type { ActionState } from "@/shared/FormValidation";
+import { readPlanBStorage, removePlanBStorage, writePlanBStorage } from "@/frontend/lib/PlanBBrowserStorage";
+
+const GROWTH_DRAFT_KEY = "growth_record_draft_v1";
+const emptySubscribe = () => () => {};
+
+type GrowthDraft = {
+  milestoneId: string;
+  jobId: string;
+  title: string;
+  achievedOn: string;
+  knowledge: string;
+  skillsGained: string;
+  experienceGained: string;
+  evidenceUrl: string;
+};
 
 type MilestoneOption = {
   id: string;
@@ -38,6 +54,47 @@ export function GrowthRecordForm({
   const [skillsGained, setSkillsGained] = useState("");
   const [experienceGained, setExperienceGained] = useState("");
   const [evidenceUrl, setEvidenceUrl] = useState("");
+  const [draftDismissed, setDraftDismissed] = useState(false);
+
+  const hasSavedDraft = useSyncExternalStore(
+    emptySubscribe,
+    () => Boolean(readPlanBStorage<GrowthDraft | null>(GROWTH_DRAFT_KEY, null)),
+    () => false,
+  );
+
+  useEffect(() => {
+    if (!title && !knowledge && !skillsGained && !experienceGained && !evidenceUrl) return;
+    writePlanBStorage<GrowthDraft>(GROWTH_DRAFT_KEY, {
+      milestoneId,
+      jobId,
+      title,
+      achievedOn,
+      knowledge,
+      skillsGained,
+      experienceGained,
+      evidenceUrl,
+    });
+  }, [milestoneId, jobId, title, achievedOn, knowledge, skillsGained, experienceGained, evidenceUrl]);
+
+  function restoreDraft() {
+    const saved = readPlanBStorage<GrowthDraft | null>(GROWTH_DRAFT_KEY, null);
+    if (!saved) return;
+    setMilestoneId(saved.milestoneId ?? "");
+    setJobId(saved.jobId ?? "");
+    setTitle(saved.title ?? "");
+    setAchievedOn(saved.achievedOn || defaultDate);
+    setKnowledge(saved.knowledge ?? "");
+    setSkillsGained(saved.skillsGained ?? "");
+    setExperienceGained(saved.experienceGained ?? "");
+    setEvidenceUrl(saved.evidenceUrl ?? "");
+    setDraftDismissed(true);
+  }
+
+  async function submitGrowthRecord(previous: ActionState, formData: FormData) {
+    const result = await saveGrowthRecord(previous, formData);
+    if (!result?.error) removePlanBStorage(GROWTH_DRAFT_KEY);
+    return result;
+  }
 
   const normalizedTags = dedupeCanonicalSkills(skillsGained.split(","));
 
@@ -61,7 +118,28 @@ export function GrowthRecordForm({
         </div>
       </div>
 
-      <ActionForm action={saveGrowthRecord}>
+      {hasSavedDraft && !draftDismissed && (
+        <div className="notice amber section-heading-row" role="status">
+          <span>Có bản nháp thành quả chưa lưu trước đó.</span>
+          <div className="actions">
+            <button type="button" className="button secondary" onClick={restoreDraft}>
+              Khôi phục bản nháp
+            </button>
+            <button
+              type="button"
+              className="button quiet"
+              onClick={() => {
+                removePlanBStorage(GROWTH_DRAFT_KEY);
+                setDraftDismissed(true);
+              }}
+            >
+              Bỏ qua
+            </button>
+          </div>
+        </div>
+      )}
+
+      <ActionForm action={submitGrowthRecord}>
         {(pending) => (
           <div className="stack">
             <div className="two">

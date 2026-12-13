@@ -32,11 +32,12 @@ function compareMilestones(a: Milestone, b: Milestone) {
 function MilestoneRow({ item, today }: { item: Milestone; today: string }) {
   const badge = badges[deadlineState(item, today)];
   const date = item.dueDate ? `Hạn ${dueDateLabel(item.dueDate)}` : dateLabel(item.completedAt ?? item.createdAt);
+  const criteriaPreview = item.completionCriteria ? ` · Tiêu chí: ${item.completionCriteria}` : "";
   return (
     <RowLink
       href={`/milestones/${item.id}`}
       title={item.title}
-      detail={`${milestoneLabels[item.type]} · ${date}`}
+      detail={`${milestoneLabels[item.type]} · ${date}${criteriaPreview}`}
       badge={<span className={`tag ${badge.tone}`}>{badge.label}</span>}
     />
   );
