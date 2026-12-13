@@ -305,3 +305,11 @@ textarea { resize: vertical; }
   .jd-side-by-side { grid-template-columns: minmax(0, 1fr); }
   .jd-source-pane { position: static; }
 }
+
+/* Plan B: Schedule conflict alert banner */
+.schedule-banner { border-width: 1.5px; }
+.schedule-danger { border-color: #f2b8b5; background: #fff8f8; }
+.schedule-amber { border-color: #f3d59b; background: #fffdf6; }
+.schedule-green { border-color: #b7e1cd; background: #f6fcf9; }
+.tile-icon.danger-icon { background: #fdeceb; color: #a22e24; }
+.schedule-conflict-list { margin: 0; padding-left: 18px; display: grid; gap: 4px; color: var(--ink); font-size: .9rem; }

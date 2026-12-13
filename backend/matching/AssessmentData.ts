@@ -2,19 +2,41 @@ import { z } from "zod";
 import { db } from "@/backend/database/PrismaClient";
 import { readProfile } from "@/backend/profile/ProfileData";
 import { MatchingService, criteria, outcomes, requirementTypes, score } from "@/shared/matching/JobMatchingRules";
-import { PLAN_VARIANT } from "@/shared/planb/PlanBTypes";
+import { evaluateScheduleCompatibility } from "@/shared/matching/ScheduleMatcher";
+import { PLAN_VARIANT, type ScheduleConflictReport } from "@/shared/planb/PlanBTypes";
 
-export const itemSchema = z.array(z.object({
-  id: z.string(),
-  kind: z.enum(criteria),
-  type: z.enum(requirementTypes),
-  value: z.string(),
-  outcome: z.enum(outcomes),
-  sourceText: z.string().optional(),
-  explanation: z.string().optional(),
-  evidence: z.string().optional(),
-  method: z.enum(["AUTOMATIC", "SELF"]).optional(),
-}));
+export const itemSchema = z.array(
+  z.object({
+    id: z.string(),
+    kind: z.enum(criteria),
+    type: z.enum(requirementTypes),
+    value: z.string(),
+    outcome: z.enum(outcomes),
+    sourceText: z.string().optional(),
+    explanation: z.string().optional(),
+    evidence: z.string().optional(),
+    method: z.enum(["AUTOMATIC", "SELF"]).optional(),
+  }),
+);
+
+export const scheduleReportSchema = z.object({
+  status: z.enum(["COMPATIBLE", "CONFLICT", "NEEDS_CONFIRMATION"]),
+  summary: z.string(),
+  conflicts: z.array(
+    z.object({
+      kind: z.enum(["CLASS_OVERLAP", "OUTSIDE_AVAILABILITY", "INSUFFICIENT_SESSIONS", "MISSING_SCHEDULE"]),
+      day: z.number().optional(),
+      jobSlot: z.string().optional(),
+      profileSlot: z.string().optional(),
+      reason: z.string(),
+    }),
+  ),
+});
+
+export function parseScheduleReport(raw: unknown): ScheduleConflictReport | null {
+  const parsed = scheduleReportSchema.safeParse(raw);
+  return parsed.success ? parsed.data : null;
+}
 
 export const noProfileRevision = new Date(0);
 export const assessmentKey = (id: string, revision: number, updatedAt: Date | undefined) => ({
@@ -32,7 +54,12 @@ export async function recordAssessment(jobId: string) {
     }),
     readProfile(),
   ]);
-  if (!job?.confirmedAt) return { job, profile, assessment: null };
+  if (!job?.confirmedAt) return { job, profile, assessment: null, scheduleReport: null };
+  const scheduleReport = evaluateScheduleCompatibility(profile, {
+    requirements: job.requirements,
+    sessionsPerWeek: job.sessionsPerWeek,
+    schedule: job.schedule,
+  });
   const key = assessmentKey(job.id, job.revision, profile?.updatedAt);
   let row = await db.matchAssessment.findFirst({
     where: key,
@@ -44,20 +71,35 @@ export async function recordAssessment(jobId: string) {
       job.requirements.map(({ id, type, kind, value, sourceText }) => ({ id, type, kind, value, sourceText })),
     );
     row = await db.matchAssessment.create({
-      data: { ...key, percent: score(items), items },
+      data: { ...key, percent: score(items), items, scheduleReport },
     });
   }
-  return { job, profile, assessment: { ...row, items: itemSchema.parse(row.items) } };
+  return {
+    job,
+    profile,
+    scheduleReport: parseScheduleReport(row.scheduleReport) ?? scheduleReport,
+    assessment: { ...row, items: itemSchema.parse(row.items) },
+  };
 }
 
 export async function readAssessment(jobId: string, assessmentId: string) {
   const [row, profile] = await Promise.all([
     db.matchAssessment.findFirst({
       where: { id: assessmentId, jobId, planVariant: PLAN_VARIANT },
-      include: { job: { include: { saved: true } } },
+      include: { job: { include: { saved: true, requirements: { orderBy: { order: "asc" } } } } },
     }),
     readProfile(),
   ]);
   if (!row) return null;
-  return { job: row.job, profile, assessment: { ...row, items: itemSchema.parse(row.items) } };
+  const fallbackSchedule = evaluateScheduleCompatibility(profile, {
+    requirements: row.job.requirements,
+    sessionsPerWeek: row.job.sessionsPerWeek,
+    schedule: row.job.schedule,
+  });
+  return {
+    job: row.job,
+    profile,
+    scheduleReport: parseScheduleReport(row.scheduleReport) ?? fallbackSchedule,
+    assessment: { ...row, items: itemSchema.parse(row.items) },
+  };
 }

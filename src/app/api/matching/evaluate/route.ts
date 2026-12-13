@@ -3,6 +3,7 @@ import { db } from "@/backend/database/PrismaClient";
 import { itemSchema, noProfileRevision } from "@/backend/matching/AssessmentData";
 import { readProfile } from "@/backend/profile/ProfileData";
 import { classifyEvaluatedItems, evaluateCriteriaWithEvidence } from "@/shared/matching/EvaluationSummary";
+import { evaluateScheduleCompatibility } from "@/shared/matching/ScheduleMatcher";
 import { PLAN_VARIANT } from "@/shared/planb/PlanBTypes";
 
 export const dynamic = "force-dynamic";
@@ -86,6 +87,11 @@ export async function POST(request: Request) {
         sourceText,
       })),
     );
+    const scheduleReport = evaluateScheduleCompatibility(profile, {
+      requirements: job.requirements,
+      sessionsPerWeek: job.sessionsPerWeek,
+      schedule: job.schedule,
+    });
 
     let assessmentId = "preview";
     let createdAt = new Date().toISOString();
@@ -99,6 +105,7 @@ export async function POST(request: Request) {
           profileRevision: profile?.updatedAt ?? noProfileRevision,
           percent: evaluation.percent,
           items: evaluation.items,
+          scheduleReport,
           note,
         },
       });
@@ -114,6 +121,7 @@ export async function POST(request: Request) {
         company: job.company,
         note,
         createdAt,
+        scheduleReport,
         ...evaluation,
       },
       { status: persist ? 201 : 200 },

@@ -6,6 +6,7 @@ import { singleValues, type SearchParams } from "@/frontend/routing/SearchParams
 import { Back, Heading } from "@/frontend/components/SharedUi";
 import { JobMatchNextSteps } from "./JobMatchNextSteps";
 import { JobMatchScoreSummary } from "./JobMatchScoreSummary";
+import { ScheduleConflictBanner } from "./ScheduleConflictBanner";
 
 
 type Props = {
@@ -20,7 +21,7 @@ export default async function MatchPage({ params, searchParams }: Props) {
   if (!result?.job) redirect("/jobs");
   if (!result.assessment) redirect(`/jobs?job=${id}`);
 
-  const { job, profile, assessment } = result;
+  const { job, profile, assessment, scheduleReport } = result;
   const revisionChanged = assessment.jobRevision !== job.revision
     || assessment.profileRevision.getTime() !== (profile?.updatedAt.getTime() ?? 0);
   const historical = Boolean(query.assessment && revisionChanged);
@@ -44,7 +45,10 @@ export default async function MatchPage({ params, searchParams }: Props) {
         </p>
       )}
       <div className="layout-side match-layout">
-        <JobMatchScoreSummary percent={assessment.percent} items={assessment.items} />
+        <div className="stack">
+          <JobMatchScoreSummary percent={assessment.percent} items={assessment.items} />
+          {scheduleReport && <ScheduleConflictBanner report={scheduleReport} />}
+        </div>
         <JobMatchNextSteps
           jobId={id}
           assessmentId={query.assessment}
