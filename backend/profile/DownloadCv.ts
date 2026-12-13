@@ -17,9 +17,12 @@ export async function downloadCv(id: string) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return missing();
     throw error;
   }
+  const isDocx = snapshot.fileKey.toLowerCase().endsWith(".docx");
   return new Response(new Uint8Array(file), { headers: {
-    "Content-Type": "application/pdf",
-    "Content-Disposition": `attachment; filename="cv.pdf"; filename*=UTF-8''${encodeURIComponent(snapshot.original).replace(/['()*]/g, (char) => `%${char.charCodeAt(0).toString(16)}`)}`,
+    "Content-Type": isDocx
+      ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+      : "application/pdf",
+    "Content-Disposition": `attachment; filename="cv.${isDocx ? "docx" : "pdf"}"; filename*=UTF-8''${encodeURIComponent(snapshot.original).replace(/['()*]/g, (char) => `%${char.charCodeAt(0).toString(16)}`)}`,
     "Cache-Control": "private, no-store",
     "X-Content-Type-Options": "nosniff",
   } });

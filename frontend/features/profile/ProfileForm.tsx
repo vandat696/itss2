@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { CheckCircle2, Plus, Trash2, UploadCloud } from "lucide-react";
+import { CheckCircle2, FileSearch, Plus, Trash2, UploadCloud } from "lucide-react";
 import type { Profile } from "@/backend/profile/ProfileData";
 import { saveProfile } from "@/backend/profile/ProfileActions";
 import { ActionForm } from "@/frontend/components/ActionForm";
@@ -10,8 +10,9 @@ import { Field, SectionTitle } from "@/frontend/components/SharedUi";
 import { days, dayLabel, type Slot } from "@/shared/matching/JobMatchingRules";
 import type { ActionState } from "@/shared/FormValidation";
 import { maxCvSizeBytes } from "@/shared/profile/CvUploadRules";
+import { dedupeCanonicalSkills } from "@/shared/matching/SkillDictionary";
 import { parseOptionalNonNegativeInt, validateProfileDraft } from "@/shared/profile/ProfileValidation";
-import { PLAN_B_PROFILE_ID } from "@/shared/planb/PlanBTypes";
+import { PLAN_B_PROFILE_ID, type CvExtractionResult } from "@/shared/planb/PlanBTypes";
 import { readPlanBStorage, removePlanBStorage, writePlanBStorage } from "@/frontend/lib/PlanBBrowserStorage";
 
 type KeyedSlot = Slot & { key: number };
@@ -49,6 +50,10 @@ export function ProfileForm({ profile, origin }: { profile: Profile | null; orig
   const [classSlots, setClassSlots] = useState<KeyedSlot[]>(() => toKeyedSlots(profile?.classSchedule ?? [], 100));
   const [nextKey, setNextKey] = useState(200);
   const [filename, setFilename] = useState("");
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [extracting, setExtracting] = useState(false);
+  const [extractionFeedback, setExtractionFeedback] = useState<CvExtractionResult | null>(null);
+  const [extractionError, setExtractionError] = useState("");
   const [confirming, setConfirming] = useState(false);
   const [previewError, setPreviewError] = useState("");
   const [draftDismissed, setDraftDismissed] = useState(false);
@@ -88,7 +93,45 @@ export function ProfileForm({ profile, origin }: { profile: Profile | null; orig
     });
   }, [major, year, skills, experience, months, projects, sessionsPerWeek, slots, classSlots]);
 
-  const parsedSkills = [...new Set(skills.split(",").map((value) => value.trim()).filter(Boolean))];
+  const parsedSkills = dedupeCanonicalSkills(skills.split(","));
+
+  async function handleExtractCv() {
+    if (!selectedFile) return;
+    setExtracting(true);
+    setExtractionError("");
+    setExtractionFeedback(null);
+    try {
+      const formData = new FormData();
+      formData.append("cv", selectedFile);
+      const response = await fetch("/api/cv/extract", { method: "POST", body: formData });
+      const payload = (await response.json()) as CvExtractionResult & { error?: string };
+      if (!response.ok) {
+        setExtractionError(payload.error ?? "Không thể trích xuất CV. Bạn có thể nhập thủ công trên biểu mẫu.");
+        return;
+      }
+      setExtractionFeedback(payload);
+      if (payload.extracted.major && !major.trim()) {
+        setMajor(payload.extracted.major);
+      }
+      if (payload.extracted.skills.length) {
+        const merged = dedupeCanonicalSkills([...parsedSkills, ...payload.extracted.skills]);
+        setSkills(merged.join(", "));
+      }
+      if (payload.extracted.months !== undefined && payload.extracted.months !== null && !months.trim()) {
+        setMonths(String(payload.extracted.months));
+      }
+      if (payload.extracted.experienceSnippet && !experience.trim()) {
+        setExperience(payload.extracted.experienceSnippet);
+      }
+      if (payload.extracted.projectsSnippet && !projects.trim()) {
+        setProjects(payload.extracted.projectsSnippet);
+      }
+    } catch {
+      setExtractionError("Lỗi kết nối khi trích xuất CV. Dữ liệu bạn đã nhập vẫn được giữ nguyên.");
+    } finally {
+      setExtracting(false);
+    }
+  }
 
   function openConfirmation() {
     const check = validateProfileDraft({
@@ -389,31 +432,69 @@ export function ProfileForm({ profile, origin }: { profile: Profile | null; orig
           </section>
 
           <section className="card stack">
-            <SectionTitle detail="Tệp PDF tối đa 5 MB. Bạn cũng có thể lưu hồ sơ bằng dữ liệu nhập tay.">
-              CV đính kèm
+            <SectionTitle detail="Hỗ trợ tệp PDF (có text) hoặc DOCX tối đa 5 MB. Hệ thống không tự suy diễn thông tin bị thiếu và luôn cho phép bạn sửa tay.">
+              Tải lên CV & Trích xuất thông tin
             </SectionTitle>
             <label className="upload">
               <UploadCloud size={25} />
-              <span>{filename || "Chọn tệp PDF"}</span>
+              <span>{filename || "Chọn tệp PDF hoặc DOCX"}</span>
               <input
                 name="cv"
                 type="file"
-                accept=".pdf,application/pdf"
-                onChange={(event) => setFilename(event.target.files?.[0]?.name ?? "")}
+                accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                onChange={(event) => {
+                  const picked = event.target.files?.[0] ?? null;
+                  setSelectedFile(picked);
+                  setFilename(picked?.name ?? "");
+                  setExtractionError("");
+                  setExtractionFeedback(null);
+                }}
               />
             </label>
             {filename && (
-              <button
-                type="button"
-                className="button secondary fit"
-                onClick={(event) => {
-                  const file = event.currentTarget.form?.elements.namedItem("cv");
-                  if (file instanceof HTMLInputElement) file.value = "";
-                  setFilename("");
-                }}
-              >
-                Bỏ tệp đã chọn
-              </button>
+              <div className="actions">
+                <button
+                  type="button"
+                  className="button secondary fit"
+                  disabled={extracting || !selectedFile}
+                  onClick={handleExtractCv}
+                >
+                  <FileSearch size={16} /> {extracting ? "Đang trích xuất CV…" : "Trích xuất thông tin từ CV"}
+                </button>
+                <button
+                  type="button"
+                  className="button quiet fit"
+                  onClick={(event) => {
+                    const file = event.currentTarget.form?.elements.namedItem("cv");
+                    if (file instanceof HTMLInputElement) file.value = "";
+                    setSelectedFile(null);
+                    setFilename("");
+                    setExtractionError("");
+                    setExtractionFeedback(null);
+                  }}
+                >
+                  Bỏ tệp đã chọn
+                </button>
+              </div>
+            )}
+            {extractionError && (
+              <p className="notice amber" role="alert">{extractionError}</p>
+            )}
+            {extractionFeedback && (
+              <div className={`notice ${extractionFeedback.status === "EXTRACTED" ? "green" : "amber"}`} role="status">
+                <strong>
+                  {extractionFeedback.status === "EXTRACTED"
+                    ? `Đã trích xuất từ ${extractionFeedback.fileName} (${extractionFeedback.extracted.skills.length} kỹ năng đã chuẩn hóa)`
+                    : `Cần nhập/sửa thủ công cho ${extractionFeedback.fileName}`}
+                </strong>
+                {extractionFeedback.warnings.length > 0 && (
+                  <ul style={{ margin: "6px 0 0 18px", padding: 0 }}>
+                    {extractionFeedback.warnings.map((warning, index) => (
+                      <li key={index}>{warning}</li>
+                    ))}
+                  </ul>
+                )}
+              </div>
             )}
           </section>
 

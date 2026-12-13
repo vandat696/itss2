@@ -6,9 +6,9 @@ import { join } from "node:path";
 import { redirect } from "next/navigation";
 import { db } from "@/backend/database/PrismaClient";
 import { ActionState, FormError, formFailure, input, validate } from "@/shared/FormValidation";
-import { normalize } from "@/shared/matching/JobMatchingRules";
+import { dedupeCanonicalSkills } from "@/shared/matching/SkillDictionary";
 import { profileId } from "./ProfileData";
-import { maxCvSizeBytes } from "@/shared/profile/CvUploadRules";
+import { detectCvFileType, maxCvSizeBytes } from "@/shared/profile/CvUploadRules";
 import { parseOptionalNonNegativeInt, profileFormSchema } from "@/shared/profile/ProfileValidation";
 import { cvDirectory } from "./CvStorage";
 
@@ -26,12 +26,11 @@ function readSlots(form: FormData, dayField: string, startField: string, endFiel
 export async function saveProfile(job: string, _: ActionState, form: FormData): Promise<ActionState> {
   let uploaded: { path: string; key: string; original: string } | undefined;
   try {
-    const skills = new Map(input(form, "skills").split(",").map((skill) => [normalize(skill), skill.trim()]));
-    skills.delete("");
+    const normalizedSkills = dedupeCanonicalSkills(input(form, "skills").split(","));
     const data = validate(profileFormSchema, {
       major: input(form, "major"),
       year: input(form, "year"),
-      skills: [...skills.values()],
+      skills: normalizedSkills,
       experience: input(form, "experience"),
       projects: input(form, "projects"),
       months: parseOptionalNonNegativeInt(input(form, "months")),
@@ -42,17 +41,15 @@ export async function saveProfile(job: string, _: ActionState, form: FormData): 
 
     const file = form.get("cv");
     if (file instanceof File && (file.name || file.size)) {
-      if (
-        !file.size ||
-        file.size > maxCvSizeBytes ||
-        !file.name.toLowerCase().endsWith(".pdf") ||
-        file.type !== "application/pdf" ||
-        Buffer.from(await file.slice(0, 5).arrayBuffer()).toString() !== "%PDF-"
-      ) {
-        throw new FormError("CV cần là tệp PDF hợp lệ, tối đa 5 MB. Bạn có thể bỏ tệp và lưu hồ sơ thủ công.");
+      const header = new Uint8Array(await file.slice(0, 8).arrayBuffer());
+      const fileType = detectCvFileType(file.name, file.type, header);
+      if (!file.size || file.size > maxCvSizeBytes || !fileType) {
+        throw new FormError(
+          "CV cần là tệp PDF hoặc DOCX hợp lệ, tối đa 5 MB. Bạn có thể bỏ tệp và lưu hồ sơ thủ công.",
+        );
       }
       const folder = cvDirectory();
-      const key = `${randomUUID()}.pdf`;
+      const key = `${randomUUID()}.${fileType}`;
       await mkdir(folder, { recursive: true });
       uploaded = { key, path: join(folder, key), original: file.name.slice(0, 200) };
       await writeFile(uploaded.path, Buffer.from(await file.arrayBuffer()), { flag: "wx" });
