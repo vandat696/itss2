@@ -293,3 +293,15 @@ textarea { resize: vertical; }
     animation: none !important;
   }
 }
+
+/* Plan B: Side-by-side JD condition confirmation */
+.jd-review-workspace { max-width: 1140px; margin-inline: auto; }
+.jd-side-by-side { display: grid; grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr); gap: 20px; align-items: start; }
+.jd-source-pane { position: sticky; top: 18px; }
+.jd-original-preview { border: 1px solid var(--line); border-radius: 10px; background: #fbfcff; padding: 12px; display: grid; gap: 6px; }
+.jd-original-preview strong { font-size: .84rem; color: var(--navy); }
+.jd-original-preview pre { margin: 0; font: inherit; font-size: .85rem; white-space: pre-wrap; word-break: break-word; color: var(--muted); max-height: 280px; overflow-y: auto; }
+@media (max-width: 860px) {
+  .jd-side-by-side { grid-template-columns: minmax(0, 1fr); }
+  .jd-source-pane { position: static; }
+}

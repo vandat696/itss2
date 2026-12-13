@@ -23,7 +23,7 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
   const href = (id: string) => `/jobs?${new URLSearchParams({ ...Object.fromEntries(filter), job: id })}`;
   const listHref = filter.size ? `/jobs?${filter}` : "/jobs";
   if (selected || query.job === "new") {
-    return <div className="reading-width" id="job-detail">
+    return <div className="jd-review-workspace" id="job-detail">
       <Back href={listHref}>Về danh sách tuyển dụng</Back>
       <Heading japanese="求人情報・応募条件" title={selected?.title ?? "Nhập tin tuyển dụng"}>
         {selected ? `${selected.company} · ${jobLabels[selected.type]}${selected.sample ? " · Tin mẫu" : ""}` : "Thêm một tin bạn muốn đối chiếu với hồ sơ."}
