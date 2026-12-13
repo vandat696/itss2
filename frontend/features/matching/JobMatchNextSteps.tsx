@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowUpRight, ListPlus } from "lucide-react";
+import { ArrowUpRight, ListPlus, Sparkles } from "lucide-react";
 import type { Item } from "@/shared/matching/JobMatchingRules";
 import { displayOutcome, milestoneHref } from "./AssessmentMilestoneUrl";
 import { Disclosure, SectionTitle } from "@/frontend/components/SharedUi";
@@ -50,6 +50,9 @@ export function JobMatchNextSteps({ jobId, assessmentId, items, hasProfile, save
         <SectionTitle detail={detail}>Bước tiếp theo</SectionTitle>
         {links[primary]}
         <div className="actions">
+          <Link className="button secondary" href={`/jobs/${encodeURIComponent(jobId)}/goals`}>
+            <Sparkles size={16} /> Chọn mục tiêu gợi ý từ kỹ năng thiếu
+          </Link>
           {primary !== "profile" && profileLink}
           <Link className="button quiet" href={`/jobs?job=${jobId}#job-detail`}>Sửa yêu cầu tuyển dụng</Link>
           <Link className="button quiet" href={`/applications/new?job=${encodeURIComponent(jobId)}`}>Theo dõi đơn ứng tuyển</Link>

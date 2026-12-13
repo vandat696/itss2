@@ -12,11 +12,14 @@ export function MilestoneForm({ milestone, jobs, back, draft }: {
   draft: { jobId?: string; title?: string; type: MilestoneType };
 }) {
   return <ActionForm action={saveMilestone.bind(null, milestone?.id ?? "")}>{(pending) => <section className="card stack">
-    <SectionTitle detail={milestone ? `Tạo ngày ${dateLabel(milestone.createdAt)}` : "Bạn có thể hoàn thành ngay hoặc quay lại ghi nhận sau."}>Thông tin cột mốc</SectionTitle>
+    <SectionTitle detail={milestone ? `ID: ${milestone.id} · Tạo ngày ${dateLabel(milestone.createdAt)}` : "Mục tiêu mới được lưu ở trạng thái Đang mở; bạn có thể quay lại ghi nhận thành quả sau."}>Thông tin cột mốc</SectionTitle>
     {milestone?.completedAt && <div className="notice green">Đã hoàn thành ngày {dateLabel(milestone.completedAt)}</div>}
+    {milestone?.rationale && <p className="notice amber"><strong>Lý do gợi ý:</strong> {milestone.rationale}</p>}
     <Field label="Tên cột mốc"><input name="title" required maxLength={160} defaultValue={milestone?.title ?? draft.title} placeholder="Ví dụ: Ôn lại các thao tác Git cơ bản" /></Field>
     <Field label="Loại cột mốc"><select name="type" defaultValue={milestone?.type ?? draft.type}>{milestoneTypes.map((type) => <option key={type} value={type}>{milestoneLabels[type]}</option>)}</select></Field>
     <Field label="Hạn hoàn thành" help="Không bắt buộc. Cột mốc đến hạn và quá hạn sẽ được đánh dấu trong hành trình."><input name="dueDate" type="date" min="1900-01-01" max="9999-12-31" defaultValue={milestone?.dueDate ?? ""} /></Field>
+    <Field label="Tiêu chí hoàn thành đo lường được" help="Ví dụ: Đẩy 1 dự án nhỏ lên GitHub kèm README hoặc hoàn thành 3 bài tập thực hành."><textarea name="completionCriteria" rows={2} defaultValue={milestone?.completionCriteria} /></Field>
+    <input type="hidden" name="rationale" value={milestone?.rationale ?? ""} />
     <Field label="Mô tả"><textarea name="description" rows={3} defaultValue={milestone?.description} /></Field>
     <Field label="Tin tuyển dụng liên quan"><select name="job" defaultValue={milestone?.jobId ?? draft.jobId ?? ""}><option value="">Không liên kết</option>{jobs.map((job) => <option key={job.id} value={job.id}>{job.title}</option>)}</select></Field>
     <Field label="Điều đã học" help="Bạn có thể ghi kỹ năng đã luyện, kiến thức mới hoặc việc mình muốn làm tiếp."><textarea name="learned" rows={4} defaultValue={milestone?.learned} /></Field>
