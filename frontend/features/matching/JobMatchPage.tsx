@@ -1,18 +1,15 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { readAssessment, readAssessmentHistory, recordAssessment } from "@/backend/matching/AssessmentData";
-import { AssessmentForm } from "./AssessmentForm";
 import { singleValues, type SearchParams } from "@/frontend/routing/SearchParams";
 import { Back, Heading } from "@/frontend/components/SharedUi";
+import { AssessmentForm } from "./AssessmentForm";
+import { AssessmentHistoryCompare } from "./AssessmentHistoryCompare";
 import { JobMatchNextSteps } from "./JobMatchNextSteps";
-import { MatchHistory } from "./MatchHistory";
 import { JobMatchScoreSummary } from "./JobMatchScoreSummary";
+import { ScheduleConflictBanner } from "./ScheduleConflictBanner";
 
-
-type Props = {
-  params: Promise<{ id: string }>;
-  searchParams: Promise<SearchParams>;
-};
+type Props = { params: Promise<{ id: string }>; searchParams: Promise<SearchParams> };
 
 export default async function MatchPage({ params, searchParams }: Props) {
   const [{ id }, rawQuery] = await Promise.all([params, searchParams]);
@@ -23,32 +20,50 @@ export default async function MatchPage({ params, searchParams }: Props) {
 
   const { job, profile, assessment } = result;
   const history = await readAssessmentHistory(id);
-  const revisionChanged = assessment.jobRevision !== job.revision
-    || assessment.profileRevision.getTime() !== (profile?.updatedAt.getTime() ?? 0);
+  const revisionChanged =
+    assessment.jobRevision !== job.revision ||
+    assessment.profileRevision.getTime() !== (profile?.updatedAt.getTime() ?? 0);
   const historical = Boolean(query.assessment && revisionChanged);
   const saved = Boolean(job.saved);
 
   return (
     <>
       <Back href="/jobs">Về danh sách tuyển dụng</Back>
-      <Heading japanese="適合度の評価結果" title="Kết quả độ phù hợp" action={
-        history.length > 1 && <a href="#match-history" className="button secondary">Xem lịch sử đối chiếu</a>
-      }>
-        {job.title} · {job.company}{job.sample && " · Tin mẫu"}
+      <Heading
+        japanese="適合度の評価結果"
+        title="Kết quả độ phù hợp"
+        action={
+          history.length > 1 && (
+            <a href="#match-history" className="button secondary">
+              So sánh lịch sử ({history.length})
+            </a>
+          )
+        }
+      >
+        {job.title} · {job.company}
+        {job.sample && " · Tin mẫu"}
       </Heading>
       {!historical && ((query.saved && saved) || query.updated) && (
         <p className="notice green" role="status">
-          {query.saved ? "Đã lưu kết quả vào hành trình." : "Đã cập nhật kết quả đối chiếu."}
+          {query.saved && saved ? "Đã lưu cơ hội và kết quả đối chiếu." : "Đã cập nhật kết quả đối chiếu."}
         </p>
       )}
       {historical && (
-        <p className="notice amber">
-          Đây là kết quả đã ghi nhận trước khi hồ sơ hoặc JD thay đổi.{" "}
-          <Link className="text-link" href={`/jobs/${id}/match`} prefetch={false}>Mở kết quả hiện tại</Link>
-        </p>
+        <div className="notice amber">
+          <strong>Bạn đang xem kết quả đã lưu trước đó</strong>
+          <p>
+            Hồ sơ hoặc yêu cầu tuyển dụng đã thay đổi sau lần đối chiếu này.{" "}
+            <Link className="text-link" href={`/jobs/${id}/match`}>
+              Xem kết quả hiện tại
+            </Link>
+          </p>
+        </div>
       )}
       <div className="layout-side match-layout">
-        <JobMatchScoreSummary percent={assessment.percent} items={assessment.items} />
+        <div className="stack">
+          <JobMatchScoreSummary percent={assessment.percent} items={assessment.items} />
+          <ScheduleConflictBanner report={assessment.scheduleReport} />
+        </div>
         <AssessmentForm
           key={`${assessment.id}-${assessment.updatedAt.getTime()}`}
           id={assessment.id}
@@ -66,7 +81,18 @@ export default async function MatchPage({ params, searchParams }: Props) {
           applyUrl={job.applyUrl}
         />
       </div>
-      <MatchHistory jobId={id} history={history} currentId={assessment.id} />
+      <AssessmentHistoryCompare
+        jobId={id}
+        currentViewingId={assessment.id}
+        history={history.map((entry) => ({
+          id: entry.id,
+          jobRevision: entry.jobRevision,
+          percent: entry.percent,
+          note: entry.note,
+          createdAt: entry.createdAt.toISOString(),
+          items: entry.items,
+        }))}
+      />
     </>
   );
 }

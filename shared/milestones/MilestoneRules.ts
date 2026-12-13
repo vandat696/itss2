@@ -1,4 +1,5 @@
 export const milestoneTypes = ["CV", "SKILL", "PROJECT", "RESEARCH", "INTERVIEW", "CLARIFY"] as const;
+export type MilestoneType = (typeof milestoneTypes)[number];
 export const milestoneLabels = {
   CV: "Cải thiện CV", SKILL: "Học thêm kỹ năng", PROJECT: "Hoàn thành dự án",
   RESEARCH: "Tìm hiểu công việc", INTERVIEW: "Chuẩn bị phỏng vấn", CLARIFY: "Làm rõ điều kiện tuyển dụng",

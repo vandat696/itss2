@@ -4,7 +4,6 @@ import { statusLabels, statusTones } from "@/shared/applications/ApplicationRule
 import type { Journey } from "@/backend/journey/JourneyQueries";
 import { dateLabel, Disclosure, RowLink, SectionTitle } from "@/frontend/components/SharedUi";
 
-import { JourneyGrowth } from "./JourneyGrowth";
 import { learningDetailsSchema } from "@/backend/milestones/MilestoneService";
 
 function RecentApplications({ applications }: Pick<Journey, "applications">) {
@@ -38,7 +37,6 @@ export function JourneyActivitySidebar({ journey }: { journey: Journey }) {
 
   return (
     <aside className="stack">
-      <JourneyGrowth journey={journey} />
       {showProgress && <section className="card stack">
         <SectionTitle>Nhật ký tiến bộ</SectionTitle>
         {timeline.length ? (

@@ -2,51 +2,188 @@
 
 import { useState } from "react";
 import { FileSearch, Plus } from "lucide-react";
-import type { Extraction, Suggestion } from "@/backend/jobs/JobRequirementExtraction";
+import type { StructuredJdExtraction, Suggestion } from "@/shared/jobs/JobRequirementExtraction";
 import { categoryLabels, criterionLabels } from "./JobRequirementLabels";
 import { Field } from "@/frontend/components/SharedUi";
 
-export function JDImporter({ initialText, remaining, onAdd, onTextChange }: { initialText: string; remaining: number; onAdd: (items: Suggestion[]) => number; onTextChange: () => void }) {
+export function JDImporter({
+  initialText,
+  remaining,
+  onAdd,
+  onTextChange,
+  onSessionsDetected,
+}: {
+  initialText: string;
+  remaining: number;
+  onAdd: (items: Suggestion[]) => number;
+  onTextChange: (nextText: string) => void;
+  onSessionsDetected?: (sessions: number | null) => void;
+}) {
   const [text, setText] = useState(initialText);
-  const [result, setResult] = useState<Extraction | null>(null);
+  const [result, setResult] = useState<StructuredJdExtraction | null>(null);
   const [selected, setSelected] = useState<number[]>([]);
   const [message, setMessage] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
+
   async function analyze() {
-    setPending(true); setError(""); setResult(null); setMessage("");
+    setPending(true);
+    setError("");
+    setResult(null);
+    setMessage("");
     try {
       const response = await fetch("/api/jobs/extract", {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }),
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text }),
       });
-      if (!response.ok) throw new Error("JD request failed");
-      const extraction: Extraction = await response.json();
+      const data: Partial<StructuredJdExtraction> & { error?: string } = await response.json();
+      if (!response.ok) {
+        setError(data.error ?? "Chưa phân tích được JD. Bạn có thể thử lại hoặc thêm tiêu chí thủ công.");
+        return;
+      }
+      const extraction = data as StructuredJdExtraction;
       setResult(extraction);
       setSelected(extraction.suggestions.map((_, index) => index));
-      setMessage(extraction.suggestions.length ? `Có ${extraction.suggestions.length} gợi ý. Chọn các mục muốn thêm rồi kiểm tra với đoạn trích gốc.` : "Chưa nhận diện được tiêu chí. Bạn có thể thêm thủ công.");
+      onSessionsDetected?.(extraction.sessionsPerWeek);
+      setMessage(
+        extraction.suggestions.length
+          ? `Có ${extraction.suggestions.length} gợi ý. Chọn các mục muốn thêm rồi kiểm tra song song với JD gốc.`
+          : "Chưa nhận diện được tiêu chí. Bạn có thể thêm thủ công.",
+      );
     } catch {
       setError("Chưa phân tích được JD. Bạn có thể thử lại hoặc thêm tiêu chí thủ công.");
     } finally {
       setPending(false);
     }
   }
-  return <section className="jd-import stack">
-    <div className="aside-note"><span className="tile-icon lavender"><FileSearch size={21} /></span><div><h2>Bắt đầu từ nội dung JD</h2><p>Dán phần yêu cầu, kinh nghiệm và lịch làm việc để gợi ý tiêu chí.</p></div></div>
-    <Field label="Nội dung JD gốc" help="Bạn có thể lưu URL ở ô liên kết và dán phần cần phân tích vào đây. Hãy kiểm tra từng tiêu chí trước khi đối chiếu."><textarea name="jdText" rows={6} readOnly={pending} maxLength={20000} value={text} onChange={(event) => { setText(event.target.value); setResult(null); setMessage(""); setError(""); onTextChange(); }} placeholder={'Yêu cầu bắt buộc:\n- Có kiến thức HTML, CSS và JavaScript\n- Tối thiểu 6 tháng kinh nghiệm\n- Thứ 2 09:00-12:00\nƯu tiên:\n- Biết React'} /></Field>
-    <button className="button secondary fit" type="button" disabled={pending || !text.trim()} onClick={analyze}><FileSearch size={16} aria-hidden="true" /> {pending ? "Đang phân tích JD…" : "Gợi ý yêu cầu từ JD"}</button>
-    {error && <p className="notice amber" role="alert">{error}</p>}
-    {message && <p className="jd-feedback" role="status">{message}</p>}
-    {result && <>
-      {result.limited && <p className="notice amber">Đã đạt giới hạn 30 gợi ý. Hãy chia JD thành phần nhỏ hơn và kiểm tra những dòng chưa nhận diện.</p>}
-      {result.suggestions.length > 0 && <div className="stack compact jd-suggestions">{result.suggestions.map((item, index) => <label className="jd-suggestion" key={index}>
-        <input type="checkbox" checked={selected.includes(index)} onChange={(event) => setSelected(event.target.checked ? [...selected, index] : selected.filter((value) => value !== index))} />
-        <span><strong>{item.value}</strong><span className="jd-suggestion-tags"><span className="tag lavender">{criterionLabels[item.kind]}</span><span className={`tag ${item.type === "UNCLEAR" ? "amber" : "neutral"}`}>{categoryLabels[item.type]}</span></span><q>{item.sourceText}</q><small>{item.hint}</small></span>
-      </label>)}</div>}
-      {result.suggestions.length > 0 && <div className="stack compact"><button type="button" className="button primary fit" disabled={!selected.length || selected.length > remaining} onClick={() => {
-        const count = onAdd(result.suggestions.filter((_, index) => selected.includes(index)));
-        setResult({ ...result, suggestions: [] }); setSelected([]); setMessage(`Đã thêm ${count} tiêu chí mới; bỏ qua mục trùng. Hãy kiểm tra và đánh dấu xác nhận từng mục bên dưới.`);
-      }}><Plus size={16} /> Thêm {selected.length} gợi ý vào yêu cầu</button>{selected.length > remaining && <small>Chỉ còn chỗ cho {remaining} tiêu chí. Bỏ chọn một số gợi ý hoặc xóa mục không cần thiết.</small>}</div>}
-      {!!result.unparsed.length && <details className="jd-unparsed"><summary>{result.unparsed.length} dòng cần bạn đọc và bổ sung thủ công</summary><p>Những dòng này vẫn nằm trong JD gốc, chưa được dùng để tính điểm.</p><ul>{result.unparsed.map((line, index) => <li key={index}>{line}</li>)}</ul></details>}
-    </>}
-  </section>;
+
+  return (
+    <section className="jd-import stack">
+      <div className="aside-note">
+        <span className="tile-icon lavender">
+          <FileSearch size={21} />
+        </span>
+        <div>
+          <h2>Bắt đầu từ nội dung JD</h2>
+          <p>Dán phần yêu cầu, kinh nghiệm và lịch làm việc để gợi ý tiêu chí an toàn trên máy chủ.</p>
+        </div>
+      </div>
+      <Field
+        label="Nội dung JD gốc"
+        help="Bạn có thể lưu URL nguồn ở ô liên kết phía trên và dán phần văn bản cần phân tích vào đây. Mọi tiêu chí gợi ý cần được bạn xác nhận trước khi đối chiếu."
+      >
+        <textarea
+          name="jdText"
+          rows={6}
+          readOnly={pending}
+          maxLength={20000}
+          value={text}
+          onChange={(event) => {
+            const next = event.target.value;
+            setText(next);
+            setResult(null);
+            setMessage("");
+            setError("");
+            onTextChange(next);
+          }}
+          placeholder={
+            "Yêu cầu bắt buộc:\n- Có kiến thức HTML, CSS và JavaScript\n- Tối thiểu 6 tháng kinh nghiệm\n- Thứ 2 09:00-12:00 (3 buổi/tuần)\nƯu tiên:\n- Biết React"
+          }
+        />
+      </Field>
+      <button className="button secondary fit" type="button" disabled={pending || !text.trim()} onClick={analyze}>
+        <FileSearch size={16} aria-hidden="true" /> {pending ? "Đang phân tích JD…" : "Gợi ý yêu cầu từ JD"}
+      </button>
+      {error && (
+        <p className="notice amber" role="alert">
+          {error}
+        </p>
+      )}
+      {message && (
+        <p className="jd-feedback" role="status">
+          {message}
+        </p>
+      )}
+      {result && (
+        <>
+          {result.limited && (
+            <p className="notice amber">
+              Đã đạt giới hạn 30 gợi ý. Hãy chia JD thành phần nhỏ hơn và kiểm tra những dòng chưa nhận diện.
+            </p>
+          )}
+          {result.warnings.length > 0 && (
+            <ul className="notice amber stack compact" role="status">
+              {result.warnings.map((warning, idx) => (
+                <li key={idx}>{warning}</li>
+              ))}
+            </ul>
+          )}
+          {result.suggestions.length > 0 && (
+            <div className="stack compact jd-suggestions">
+              {result.suggestions.map((item, index) => (
+                <label className="jd-suggestion" key={index}>
+                  <input
+                    type="checkbox"
+                    checked={selected.includes(index)}
+                    onChange={(event) =>
+                      setSelected(
+                        event.target.checked ? [...selected, index] : selected.filter((value) => value !== index),
+                      )
+                    }
+                  />
+                  <span>
+                    <strong>{item.value}</strong>
+                    <span className="jd-suggestion-tags">
+                      <span className="tag lavender">{criterionLabels[item.kind]}</span>
+                      <span className={`tag ${item.type === "UNCLEAR" ? "amber" : "neutral"}`}>
+                        {categoryLabels[item.type]}
+                      </span>
+                    </span>
+                    <q>{item.sourceText}</q>
+                    <small>{item.hint}</small>
+                  </span>
+                </label>
+              ))}
+            </div>
+          )}
+          {result.suggestions.length > 0 && (
+            <div className="stack compact">
+              <button
+                type="button"
+                className="button primary fit"
+                disabled={!selected.length || selected.length > remaining}
+                onClick={() => {
+                  const count = onAdd(result.suggestions.filter((_, index) => selected.includes(index)));
+                  setResult({ ...result, suggestions: [] });
+                  setSelected([]);
+                  setMessage(
+                    `Đã thêm ${count} tiêu chí mới; bỏ qua mục trùng. Hãy kiểm tra và đánh dấu xác nhận từng mục ở cột bên phải.`,
+                  );
+                }}
+              >
+                <Plus size={16} /> Thêm {selected.length} gợi ý vào yêu cầu
+              </button>
+              {selected.length > remaining && (
+                <small>
+                  Chỉ còn chỗ cho {remaining} tiêu chí. Bỏ chọn một số gợi ý hoặc xóa mục không cần thiết.
+                </small>
+              )}
+            </div>
+          )}
+          {!!result.unparsed.length && (
+            <details className="jd-unparsed">
+              <summary>{result.unparsed.length} dòng cần bạn đọc và bổ sung thủ công</summary>
+              <p>Những dòng này vẫn nằm trong JD gốc, chưa được dùng để tính điểm.</p>
+              <ul>
+                {result.unparsed.map((line, index) => (
+                  <li key={index}>{line}</li>
+                ))}
+              </ul>
+            </details>
+          )}
+        </>
+      )}
+    </section>
+  );
 }

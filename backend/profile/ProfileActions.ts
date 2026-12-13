@@ -12,13 +12,32 @@ export async function saveProfile(job: string, _: ActionState, form: FormData): 
     };
     const starts = form.getAll("start");
     const ends = form.getAll("end");
+    const classStarts = form.getAll("classStart");
+    const classEnds = form.getAll("classEnd");
     const file = form.get("cv");
-    await writeProfile({
-      major: input(form, "major"), year: input(form, "year"), skills: parseSkills(input(form, "skills")),
-      experience: input(form, "experience"), projects: input(form, "projects"),
-      months: numberOrBlank("months"), weeklySessions: numberOrBlank("weeklySessions"),
-      availability: form.getAll("day").map((day, index) => ({ day: Number(day), start: starts[index], end: ends[index] })),
-    }, "upsert", file instanceof File && (file.name || file.size) ? file : undefined);
+    await writeProfile(
+      {
+        major: input(form, "major"),
+        year: input(form, "year"),
+        skills: parseSkills(input(form, "skills")),
+        experience: input(form, "experience"),
+        projects: input(form, "projects"),
+        months: numberOrBlank("months"),
+        weeklySessions: numberOrBlank("weeklySessions"),
+        availability: form.getAll("day").map((day, index) => ({
+          day: Number(day),
+          start: starts[index],
+          end: ends[index],
+        })),
+        classSchedule: form.getAll("classDay").map((day, index) => ({
+          day: Number(day),
+          start: classStarts[index],
+          end: classEnds[index],
+        })),
+      },
+      "upsert",
+      file instanceof File && (file.name || file.size) ? file : undefined,
+    );
   } catch (error) {
     return formFailure(error);
   }

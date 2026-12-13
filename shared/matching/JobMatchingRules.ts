@@ -1,3 +1,10 @@
+import {
+  majorMatches,
+  normalizeExperienceValue,
+  normalizeSlotText,
+  skillMatches,
+} from "@/shared/matching/SkillNormalizer";
+
 export const requirementTypes = ["REQUIRED", "PREFERRED", "UNCLEAR"] as const;
 export const criteria = ["SKILL", "MAJOR", "EXPERIENCE", "AVAILABILITY", "SESSIONS", "OTHER"] as const;
 export const outcomes = ["MET", "GAP", "UNKNOWN"] as const;
@@ -46,8 +53,12 @@ export function score(items: Item[]): number | null {
 
 export function assessmentSummary(items: Item[]) {
   const known = items.filter((item) => item.type !== "UNCLEAR" && item.outcome !== "UNKNOWN");
-  return { assessed: known.length, met: known.filter((item) => item.outcome === "MET").length,
-    unknown: items.length - known.length, requiredGaps: known.filter((item) => item.type === "REQUIRED" && item.outcome === "GAP").length };
+  return {
+    assessed: known.length,
+    met: known.filter((item) => item.outcome === "MET").length,
+    unknown: items.length - known.length,
+    requiredGaps: known.filter((item) => item.type === "REQUIRED" && item.outcome === "GAP").length,
+  };
 }
 
 export function requirementLabel(item: Pick<Requirement, "kind" | "value">) {
@@ -75,50 +86,91 @@ function evidenceFor(profile: Evidence | null, kind: Requirement["kind"]): strin
 function explain(profile: Evidence | null, requirement: Requirement, outcome: Outcome): string {
   if (requirement.type === "UNCLEAR") return "Chưa rõ mức độ quan trọng của yêu cầu. Tiêu chí này chưa được tính điểm; bạn có thể hỏi nhà tuyển dụng trước khi quyết định.";
   if (!profile) return "Chưa có hồ sơ để đối chiếu. Bổ sung thông tin sẽ giúp làm rõ yêu cầu này.";
-  if (outcome === "UNKNOWN") return requirement.kind === "OTHER" || (requirement.kind === "AVAILABILITY" && !parseSlot(requirement.value))
-    ? "Chưa thể tự động đối chiếu điều kiện này. Bạn có thể xác nhận với nhà tuyển dụng hoặc tự đánh giá khi đã có đủ thông tin."
-    : "Hồ sơ chưa có đủ thông tin cho tiêu chí này. Trạng thái chưa xác định không đồng nghĩa với việc bạn thiếu năng lực.";
+  if (outcome === "UNKNOWN") {
+    return requirement.kind === "OTHER" || (requirement.kind === "AVAILABILITY" && !parseSlot(normalizeSlotText(requirement.value))) || (requirement.kind === "SESSIONS" && !isSessionCount(requirement.value))
+      ? "Chưa thể tự động đối chiếu điều kiện này. Bạn có thể xác nhận với nhà tuyển dụng hoặc tự đánh giá khi đã có đủ thông tin."
+      : "Hồ sơ chưa có đủ thông tin cho tiêu chí này. Trạng thái chưa xác định không đồng nghĩa với việc bạn thiếu năng lực.";
+  }
   switch (requirement.kind) {
-    case "SKILL": return outcome === "MET" ? "Kỹ năng này xuất hiện trong hồ sơ đã khai báo." : "Chưa tìm thấy tên kỹ năng này trong hồ sơ. Bạn có thể bổ sung thông tin, kiểm tra cách gọi tương đương hoặc tạo một mục tiêu học tập.";
-    case "MAJOR": return outcome === "MET" ? "Tên chuyên ngành trong hồ sơ trùng với yêu cầu đã xác nhận." : "Tên chuyên ngành chưa trùng theo cách ghi hiện tại. Hãy kiểm tra nhà tuyển dụng có chấp nhận ngành tương đương không.";
-    case "EXPERIENCE": return outcome === "MET" ? "Số tháng kinh nghiệm đã khai báo đạt mức yêu cầu." : "Số tháng đã khai báo thấp hơn yêu cầu. Bạn có thể hỏi xem dự án cá nhân hoặc hoạt động liên quan có được tính không.";
-    case "AVAILABILITY": return outcome === "MET" ? "Các khoảng rảnh đã khai báo bao phủ toàn bộ ca làm này." : "Lịch rảnh hiện chưa bao phủ toàn bộ ca làm. Bạn có thể hỏi khả năng đổi ca hoặc điều chỉnh theo lịch học.";
-    case "SESSIONS": return outcome === "MET" ? "Số buổi bạn có thể làm đạt yêu cầu." : "Số buổi bạn có thể làm thấp hơn yêu cầu. Bạn có thể hỏi về cách sắp xếp ca.";
-    case "OTHER": return "Bạn đã xác nhận điều kiện này.";
+    case "SKILL":
+      return outcome === "MET"
+        ? "Kỹ năng này xuất hiện trong hồ sơ đã khai báo (đã chuẩn hóa từ đồng nghĩa)."
+        : "Chưa tìm thấy tên kỹ năng này trong hồ sơ. Bạn có thể bổ sung thông tin, kiểm tra cách gọi tương đương hoặc tạo một mục tiêu học tập.";
+    case "MAJOR":
+      return outcome === "MET"
+        ? "Tên chuyên ngành trong hồ sơ trùng với yêu cầu đã xác nhận (đã chuẩn hóa từ đồng nghĩa)."
+        : "Tên chuyên ngành chưa trùng theo cách ghi hiện tại. Hãy kiểm tra nhà tuyển dụng có chấp nhận ngành tương đương không.";
+    case "EXPERIENCE":
+      return outcome === "MET"
+        ? "Số tháng kinh nghiệm đã khai báo đạt mức yêu cầu."
+        : "Số tháng đã khai báo thấp hơn yêu cầu. Bạn có thể hỏi xem dự án cá nhân hoặc hoạt động liên quan có được tính không.";
+    case "AVAILABILITY":
+      return outcome === "MET"
+        ? "Các khoảng rảnh đã khai báo bao phủ toàn bộ ca làm này."
+        : "Lịch rảnh hiện chưa bao phủ toàn bộ ca làm. Bạn có thể hỏi khả năng đổi ca hoặc điều chỉnh theo lịch học.";
+    case "SESSIONS":
+      return outcome === "MET"
+        ? "Số buổi bạn có thể làm đạt yêu cầu."
+        : "Số buổi bạn có thể làm thấp hơn yêu cầu. Bạn có thể hỏi về cách sắp xếp ca.";
+    case "OTHER":
+      return "Bạn đã xác nhận điều kiện này.";
   }
 }
 
 export function selfAssessmentExplanation(outcome: Outcome) {
-  return outcome === "MET" ? "Bạn đã tự xác nhận đáp ứng tiêu chí này."
-    : outcome === "GAP" ? "Bạn đã tự xác nhận còn điều cần bổ sung ở tiêu chí này."
+  return outcome === "MET"
+    ? "Bạn đã tự xác nhận đáp ứng tiêu chí này."
+    : outcome === "GAP"
+      ? "Bạn đã tự xác nhận còn điều cần bổ sung ở tiêu chí này."
       : "Bạn đã đánh dấu cần thêm thông tin trước khi kết luận tiêu chí này.";
 }
 
 export class MatchingService {
   assess(profile: Evidence | null, requirements: Requirement[]): Item[] {
     return requirements.map((requirement) => {
-      const outcome = this.compare(profile, requirement);
-      return { ...requirement, outcome, explanation: explain(profile, requirement, outcome), evidence: evidenceFor(profile, requirement.kind), method: "AUTOMATIC" };
+      const outcome = this.evaluate(profile, requirement);
+      return {
+        ...requirement,
+        outcome,
+        explanation: explain(profile, requirement, outcome),
+        evidence: evidenceFor(profile, requirement.kind),
+        method: "AUTOMATIC",
+      };
     });
   }
 
-  private compare(profile: Evidence | null, { type, kind, value }: Requirement): Outcome {
-    if (!profile || type === "UNCLEAR") return "UNKNOWN";
-    const compare = (known: boolean, matches: boolean): Outcome => known ? (matches ? "MET" : "GAP") : "UNKNOWN";
-    switch (kind) {
-      case "SKILL":
-        return compare(profile.skills.length > 0, profile.skills.some((skill) => normalize(skill) === normalize(value)));
-      case "MAJOR":
-        return compare(Boolean(profile.major), normalize(profile.major) === normalize(value));
-      case "EXPERIENCE":
-        return compare(profile.months !== null && /^\d+$/.test(value), (profile.months ?? 0) >= Number(value));
-      case "AVAILABILITY": {
-        const slot = parseSlot(value);
-        if (!slot) return "UNKNOWN";
-        return compare(profile.availability.length > 0, coversSlot(profile.availability, slot));
+  private evaluate(profile: Evidence | null, requirement: Requirement): Outcome {
+    if (requirement.type === "UNCLEAR" || !profile) return "UNKNOWN";
+    switch (requirement.kind) {
+      case "SKILL": {
+        const cleanSkills = profile.skills.filter((skill) => skill.trim().length > 0);
+        return !cleanSkills.length
+          ? "UNKNOWN"
+          : cleanSkills.some((skill) => skillMatches(skill, requirement.value))
+            ? "MET"
+            : "GAP";
       }
-      case "SESSIONS":
-        return compare(profile.weeklySessions != null && isSessionCount(value), (profile.weeklySessions ?? 0) >= Number(value));
+      case "MAJOR":
+        return !profile.major.trim()
+          ? "UNKNOWN"
+          : majorMatches(profile.major, requirement.value)
+            ? "MET"
+            : "GAP";
+      case "EXPERIENCE": {
+        const normalized = normalizeExperienceValue(requirement.value);
+        const needed = /^\d+$/.test(normalized) ? Number(normalized) : NaN;
+        if (profile.months === null || Number.isNaN(needed)) return "UNKNOWN";
+        return profile.months >= needed ? "MET" : "GAP";
+      }
+      case "AVAILABILITY": {
+        const slot = parseSlot(normalizeSlotText(requirement.value));
+        if (!slot || !profile.availability.length) return "UNKNOWN";
+        return coversSlot(profile.availability, slot) ? "MET" : "GAP";
+      }
+      case "SESSIONS": {
+        if (profile.weeklySessions == null || !isSessionCount(requirement.value)) return "UNKNOWN";
+        return profile.weeklySessions >= Number(requirement.value) ? "MET" : "GAP";
+      }
       case "OTHER":
         return "UNKNOWN";
     }

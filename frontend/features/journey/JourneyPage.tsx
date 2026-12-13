@@ -5,19 +5,21 @@ import { dateLabel, Heading, RowLink, SectionTitle } from "@/frontend/components
 import { singleValues, type SearchParams } from "@/frontend/routing/SearchParams";
 import { JourneyMilestoneList } from "./JourneyMilestoneList";
 import { JourneyActivitySidebar } from "./JourneyActivitySidebar";
-
+import { GrowthProgressPanel } from "./GrowthProgressPanel";
+import { GrowthRecordForm } from "./GrowthRecordForm";
+import { GrowthTimeline } from "./GrowthTimeline";
 
 function nextStep({ profile, assessed }: Journey) {
   if (!profile) {
     return {
-      text: "Thêm kỹ năng và kinh nghiệm để Michii có dữ liệu đối chiếu.",
+      text: "Thêm kỹ năng, kinh nghiệm và lịch học/giờ rảnh để Michii có dữ liệu đối chiếu.",
       href: "/profile",
       label: "Tạo hồ sơ năng lực",
     };
   }
   if (!assessed) {
     return {
-      text: "Chọn một tin để xem hồ sơ của bạn đáp ứng những yêu cầu nào.",
+      text: "Chọn một tin tuyển dụng để xem hồ sơ của bạn đáp ứng những yêu cầu nào.",
       href: "/jobs",
       label: "Khám phá tuyển dụng",
     };
@@ -34,7 +36,10 @@ function AssessmentHistory({ jobs }: { jobs: Journey["assessedJobs"] }) {
         <div key={job.id} className="stack compact">
           <div>
             <strong>{job.title}</strong>
-            <p className="muted">{job.company}{job.saved && " · Đã lưu"}</p>
+            <p className="muted">
+              {job.company}
+              {job.saved && " · Đã lưu"}
+            </p>
           </div>
           {job.assessments.map((assessment) => (
             <RowLink
@@ -60,18 +65,31 @@ export default async function JourneyPage({ searchParams }: { searchParams: Prom
       <Heading
         japanese="就職活動の歩み"
         title="Hành trình tìm việc"
-        action={journey.profile && <Link className="button quiet" href="/profile">Cập nhật hồ sơ</Link>}
+        action={
+          journey.profile && (
+            <Link className="button quiet" href="/profile">
+              Cập nhật hồ sơ
+            </Link>
+          )
+        }
       >
-        Theo dõi cột mốc và xem lại các tin bạn đã đối chiếu.
+        Theo dõi cột mốc, ghi nhận thành quả theo timeline và đối chiếu tiến bộ so với mốc xuất phát.
       </Heading>
       {next && (
         <section className="card next-step">
-          <div><h2>Bước tiếp theo</h2><p>{next.text}</p></div>
-          <Link className="button primary" href={next.href}>{next.label}<ArrowRight size={17} /></Link>
+          <div>
+            <h2>Bước tiếp theo</h2>
+            <p>{next.text}</p>
+          </div>
+          <Link className="button primary" href={next.href}>
+            {next.label}
+            <ArrowRight size={17} />
+          </Link>
         </section>
       )}
       <div className="journey-grid">
         <div className="stack">
+          <GrowthProgressPanel summary={journey.growthProgress} />
           <JourneyMilestoneList
             milestones={journey.milestones}
             completed={journey.completed}
@@ -79,6 +97,11 @@ export default async function JourneyPage({ searchParams }: { searchParams: Prom
             status={status}
             primaryAction={!next}
           />
+          <GrowthRecordForm
+            milestones={journey.milestones.map((m) => ({ id: m.id, title: m.title }))}
+            jobs={journey.assessedJobs.map((j) => ({ id: j.id, title: j.title, company: j.company }))}
+          />
+          <GrowthTimeline records={journey.growthRecords} />
           <AssessmentHistory jobs={journey.assessedJobs} />
         </div>
         <JourneyActivitySidebar journey={journey} />

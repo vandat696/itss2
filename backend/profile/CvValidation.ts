@@ -1,11 +1,16 @@
 import { FormError } from "@/shared/FormValidation";
-import { maxCvSizeBytes } from "@/shared/profile/CvUploadRules";
+import { detectCvFileType, maxCvSizeBytes, type SupportedCvType } from "@/shared/profile/CvUploadRules";
+
+export async function validatedCvFile(file: File): Promise<{ bytes: Buffer; fileType: SupportedCvType }> {
+  if (!file.size) throw new FormError("Tệp CV đang trống.");
+  if (file.size > maxCvSizeBytes) throw new FormError("Tệp CV tối đa 5 MB.");
+  const bytes = Buffer.from(await file.arrayBuffer());
+  const fileType = detectCvFileType(file.name, file.type, bytes.subarray(0, 8));
+  if (!fileType) throw new FormError("CV cần là tệp PDF hoặc DOCX hợp lệ (tối đa 5 MB).");
+  return { bytes, fileType };
+}
 
 export async function validatedCvBytes(file: File) {
-  if (!file.size || file.size > maxCvSizeBytes || !file.name.toLowerCase().endsWith(".pdf")
-    || (file.type && file.type !== "application/pdf")
-    || Buffer.from(await file.slice(0, 5).arrayBuffer()).toString() !== "%PDF-") {
-    throw new FormError("CV cần là tệp PDF hợp lệ, tối đa 5 MB. Bạn có thể bỏ tệp và lưu hồ sơ thủ công.");
-  }
-  return Buffer.from(await file.arrayBuffer());
+  const { bytes } = await validatedCvFile(file);
+  return bytes;
 }

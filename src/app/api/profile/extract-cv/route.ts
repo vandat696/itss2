@@ -1,22 +1,53 @@
-import { extractText, getDocumentProxy } from "unpdf";
-import { ApiError, handleApi, json, readBytes, requireMediaType } from "@/backend/http/JsonApi";
-import { extractCvDraft } from "@/shared/profile/CvDraft";
-import { maxCvSizeBytes } from "@/shared/profile/CvUploadRules";
+import { ApiError, handleApi, json, readBytes } from "@/backend/http/JsonApi";
+import { extractCvFromBuffer } from "@/backend/profile/CvExtractor";
+import { detectCvFileType, maxCvSizeBytes, type SupportedCvType } from "@/shared/profile/CvUploadRules";
+import type { CvDraft } from "@/shared/profile/CvDraft";
 
-export const POST = (request: Request) => handleApi(async () => {
-  requireMediaType(request, "application/pdf");
-  const bytes = await readBytes(request, maxCvSizeBytes);
-  if (bytes.subarray(0, 5).toString() !== "%PDF-") throw new ApiError("CV cần là tệp PDF hợp lệ.", 400);
-  const document = await getDocumentProxy(new Uint8Array(bytes), {
-    disableFontFace: true, useSystemFonts: false,
-  }).catch(() => { throw new ApiError("Chưa đọc được PDF. Hãy thử tệp khác hoặc nhập hồ sơ thủ công.", 422); });
-  try {
-    if (document.numPages > 12) throw new ApiError("Có thể đọc CV tối đa 12 trang. Bạn vẫn có thể nhập thủ công.", 422);
-    const { text } = await extractText(document).catch(() => {
-      throw new ApiError("Chưa đọc được văn bản trong PDF. Hãy thử tệp khác hoặc nhập hồ sơ thủ công.", 422);
+export const dynamic = "force-dynamic";
+
+export const POST = (request: Request) =>
+  handleApi(async () => {
+    const contentType = request.headers.get("content-type")?.split(";")[0].trim().toLowerCase() ?? "";
+    let buffer: Buffer;
+    let fileName = "cv.pdf";
+    let fileType: SupportedCvType | null = null;
+
+    if (contentType === "multipart/form-data") {
+      const formData = await request.formData();
+      const file = formData.get("cv");
+      if (!(file instanceof File) || !file.size) {
+        throw new ApiError("Vui lòng chọn tệp CV định dạng PDF hoặc DOCX để trích xuất.", 400);
+      }
+      if (file.size > maxCvSizeBytes) {
+        throw new ApiError("Tệp CV vượt quá 5 MB. Hãy chọn tệp nhỏ hơn hoặc nhập thông tin thủ công.", 413);
+      }
+      buffer = Buffer.from(await file.arrayBuffer());
+      fileName = file.name.slice(0, 200);
+      fileType = detectCvFileType(file.name, file.type, buffer.subarray(0, 8));
+    } else if (contentType === "application/pdf") {
+      buffer = await readBytes(request, maxCvSizeBytes);
+      fileType = detectCvFileType("cv.pdf", "application/pdf", buffer.subarray(0, 8));
+    } else {
+      throw new ApiError("Dữ liệu cần có định dạng multipart/form-data hoặc application/pdf.", 415);
+    }
+
+    if (!fileType) {
+      throw new ApiError(
+        "Định dạng CV không hợp lệ. Chỉ hỗ trợ tệp PDF (có text) hoặc DOCX tối đa 5 MB.",
+        400,
+      );
+    }
+
+    const result = await extractCvFromBuffer(buffer, fileName, fileType);
+    const draft: CvDraft = {};
+    if (result.extracted.major) draft.major = result.extracted.major;
+    if (result.extracted.skills.length) draft.skills = result.extracted.skills.join(", ");
+    if (result.extracted.experienceSnippet) draft.experience = result.extracted.experienceSnippet;
+    if (result.extracted.projectsSnippet) draft.projects = result.extracted.projectsSnippet;
+
+    return json({
+      ...result,
+      draft,
+      hasText: result.rawTextLength > 0,
     });
-    return json({ draft: extractCvDraft(text.join("\n")), hasText: text.some((page) => page.trim()) });
-  } finally {
-    await document.loadingTask.destroy();
-  }
-});
+  });

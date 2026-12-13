@@ -1,17 +1,51 @@
-import { readJob } from "@/backend/jobs/JobPostingQueries";
-import { ApiError, handleApi, json } from "@/backend/http/JsonApi";
+import { z } from "zod";
+import { db } from "@/backend/database/PrismaClient";
+import { ApiError, handleApi, json, readJson } from "@/backend/http/JsonApi";
 import { readAssessmentHistory, recordAssessment } from "@/backend/matching/AssessmentData";
+import { classifyEvaluatedItems } from "@/shared/matching/EvaluationSummary";
 
-type Context = { params: Promise<{ id: string }> };
-export const GET = (_: Request, { params }: Context) => handleApi(async () => {
-  const { id } = await params;
-  if (!await readJob(id)) throw new ApiError("Không tìm thấy tin tuyển dụng.", 404);
-  return json(await readAssessmentHistory(id));
+export const dynamic = "force-dynamic";
+
+const postBodySchema = z.object({
+  note: z.string().trim().max(500).optional().default(""),
+  forceNew: z.boolean().optional().default(false),
 });
 
-export const POST = (_: Request, { params }: Context) => handleApi(async () => {
-  const { job, assessment } = await recordAssessment((await params).id);
-  if (!job) throw new ApiError("Không tìm thấy tin tuyển dụng.", 404);
-  if (!assessment) throw new ApiError("Hãy kiểm tra và xác nhận yêu cầu trước khi đối chiếu.", 409);
-  return json(assessment);
-});
+export const GET = (_: Request, { params }: { params: Promise<{ id: string }> }) =>
+  handleApi(async () => {
+    const { id } = await params;
+    if (!(await db.jobPosting.findUnique({ where: { id }, select: { id: true } }))) {
+      throw new ApiError("Không tìm thấy tin tuyển dụng.", 404);
+    }
+    const history = await readAssessmentHistory(id);
+    return json({
+      jobId: id,
+      count: history.length,
+      latest: history[0] ? { ...history[0], ...classifyEvaluatedItems(history[0].items) } : null,
+      assessments: history,
+    });
+  });
+
+export const POST = (request: Request, { params }: { params: Promise<{ id: string }> }) =>
+  handleApi(async () => {
+    const { id } = await params;
+    let options = { note: "", forceNew: false };
+    if (request.headers.get("content-type")?.toLowerCase().includes("application/json")) {
+      const raw = await readJson(request);
+      const parsed = postBodySchema.safeParse(raw);
+      if (!parsed.success) throw new ApiError("Dữ liệu đối chiếu không hợp lệ.", 400);
+      options = parsed.data;
+    }
+    const { job, assessment } = await recordAssessment(id, options);
+    if (!job) throw new ApiError("Không tìm thấy tin tuyển dụng.", 404);
+    if (!assessment) throw new ApiError("Hãy xác nhận các điều kiện của tin tuyển dụng trước khi đối chiếu.", 409);
+    const classified = classifyEvaluatedItems(assessment.items);
+    return json(
+      {
+        assessment,
+        ...classified,
+        scheduleReport: assessment.scheduleReport,
+      },
+      201,
+    );
+  });
