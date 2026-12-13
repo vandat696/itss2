@@ -20,6 +20,7 @@ export function JobMatchScoreSummary({ percent, items }: { percent: number | nul
         </div>
         {percent !== null && <strong className="score-number">{percent}%</strong>}
       </section>
+      {percent !== null && <progress className="progress match-progress" aria-label="Mức độ phù hợp ước tính" value={percent} max={100} />}
       <section className="assessment-overview card stack" aria-label="Phạm vi kết quả đánh giá">
         <p><strong>{assessed} / {items.length} tiêu chí đủ thông tin</strong> để tính tỷ lệ theo trọng số.</p>
         <div className="assessment-totals">

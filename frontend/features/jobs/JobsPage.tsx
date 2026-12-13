@@ -1,22 +1,31 @@
 import Link from "next/link";
-import { BriefcaseBusiness, ChevronRight, Plus, Search } from "lucide-react";
+import { BriefcaseBusiness, CalendarDays, ChevronRight, Link2, Plus, Search } from "lucide-react";
+import { readProfile } from "@/backend/profile/ProfileData";
+import { fitsProfileSchedule, scheduleSlots } from "@/backend/jobs/JobScheduleFilter";
 import { readJobs } from "@/backend/jobs/JobPostingQueries";
 import { jobTypes, jobLabels } from "@/shared/jobs/JobTypes";
 import { JobForm } from "./JobPostingForm";
-import { normalize } from "@/shared/matching/JobMatchingRules";
+import { dayLabel, days, normalize } from "@/shared/matching/JobMatchingRules";
 import { Back, Disclosure, Empty, Field, Heading, SectionTitle } from "@/frontend/components/SharedUi";
 
 import { SearchParams, singleValues } from "@/frontend/routing/SearchParams";
 
-const filters = ["q", "major", "type", "skill", "time"] as const;
+const filters = ["q", "major", "type", "skill", "time", "day", "available"] as const;
+const searchKey = (value: string) => normalize(value).normalize("NFD").replace(/\p{M}/gu, "").replace(/đ/g, "d");
+const matches = (text: string, term: string | undefined) => searchKey(text).includes(searchKey(term ?? ""));
+
 export default async function JobsPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const [jobs, rawQuery] = await Promise.all([readJobs(), searchParams]);
   const query = singleValues(rawQuery, ["job", ...filters]);
-  const matches = (text: string, term: string | undefined) => normalize(text).includes(normalize(term ?? ""));
+  const available = query.available === "1";
+  const profile = available ? await readProfile() : null;
+  const filterDay = days.find((day) => String(day) === query.day);
   const shown = jobs.filter((job) => matches(`${job.title} ${job.company} ${job.description}`, query.q)
     && matches(job.major, query.major) && (!query.type || query.type === job.type)
     && matches(job.requirements.filter((item) => item.kind === "SKILL").map((item) => item.value).join(" "), query.skill)
-    && matches(job.schedule, query.time));
+    && matches(job.schedule, query.time)
+    && (!filterDay || scheduleSlots(job).some((slot) => slot.day === filterDay))
+    && (!available || fitsProfileSchedule(job, profile)));
   const selected = jobs.find((job) => job.id === query.job);
   const filter = new URLSearchParams();
   for (const key of filters) if (query[key]) filter.set(key, query[key]);
@@ -34,11 +43,12 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
   return <>
     <Heading japanese="求人情報・応募条件" title="Tin tuyển dụng" action={<Link className="button secondary" href={href("new")}><Plus size={17} /> Nhập JD thủ công</Link>}>Chọn một tin để kiểm tra yêu cầu và đối chiếu với hồ sơ.</Heading>
     {query.job && <p className="notice amber" role="status">Không tìm thấy tin này.</p>}
+    {available && !profile && <div className="notice amber">Hãy thêm lịch rảnh vào <Link href="/profile" className="text-link">hồ sơ</Link> để dùng bộ lọc này.</div>}
     <form className="card filters">
       <Field label="Tìm kiếm"><input name="q" placeholder="Vị trí hoặc doanh nghiệp" defaultValue={query.q} /></Field>
       <button className="button primary"><Search size={16} /> Lọc tin</button>
       <div className="filter-options">
-        <Disclosure label="Bộ lọc nâng cao" open={Boolean(query.major || query.type || query.skill || query.time)}>
+        <Disclosure label="Bộ lọc nâng cao" open={Boolean(query.major || query.type || query.skill || query.time || filterDay || available)}>
           <div className="two">
             <Field label="Chuyên ngành"><input name="major" defaultValue={query.major} /></Field>
             <Field label="Loại công việc"><select name="type" defaultValue={query.type ?? ""}>
@@ -46,7 +56,15 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
               {jobTypes.map((type) => <option key={type} value={type}>{jobLabels[type]}</option>)}
             </select></Field>
             <Field label="Kỹ năng"><input name="skill" placeholder="Ví dụ React" defaultValue={query.skill} /></Field>
-            <Field label="Lịch làm việc"><input name="time" placeholder="Ví dụ Thứ 2" defaultValue={query.time} /></Field>
+            <Field label="Từ khóa lịch làm việc"><input name="time" placeholder="Ví dụ: linh hoạt" defaultValue={query.time} /></Field>
+            <Field label="Ngày có ca làm"><select name="day" defaultValue={filterDay ?? ""}>
+              <option value="">Tất cả các ngày</option>
+              {days.map((day) => <option key={day} value={day}>{dayLabel(day)}</option>)}
+            </select></Field>
+            <label className="inline-check">
+              <input type="checkbox" name="available" value="1" defaultChecked={available} />
+              <span><strong>Phù hợp lịch rảnh trong hồ sơ</strong><small>Chỉ hiện tin có điều kiện lịch bắt buộc đã rõ và bạn đáp ứng được.</small></span>
+            </label>
           </div>
         </Disclosure>
       </div>
@@ -56,7 +74,13 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
       {shown.length ? <ul className="job-grid">{shown.map((job) => <li key={job.id}>
         <Link href={href(job.id)} className="card job-card">
           <span className="tile-icon"><BriefcaseBusiness size={18} /></span>
-          <div><strong>{job.title}</strong><p>{job.company} · {jobLabels[job.type]}</p><div className="tags"><span className="tag neutral">{job.sample ? "Tin mẫu" : "Tin đã nhập"}</span>{job.major && <span className="tag">{job.major}</span>}</div></div>
+          <div className="job-card-content">
+            <div className="tags"><span className="tag lavender">{jobLabels[job.type]}</span>{job.major && <span className="tag neutral">{job.major}</span>}</div>
+            <strong>{job.title}</strong>
+            <p>{job.company}</p>
+            <span className="job-meta"><CalendarDays size={16} aria-hidden="true" />{job.schedule || "Lịch chưa rõ"}</span>
+            <span className="job-meta"><Link2 size={16} aria-hidden="true" />{job.sample ? "Tin mẫu" : job.applyUrl ? "Có liên kết tuyển dụng gốc" : "JD nhập thủ công"}</span>
+          </div>
           <ChevronRight size={17} aria-hidden="true" />
         </Link>
       </li>)}</ul> : <Empty title="Không có tin phù hợp"><p>Thử đổi bộ lọc hoặc nhập JD bạn đang quan tâm.</p><Link href={href("new")} className="text-link">Nhập JD</Link></Empty>}

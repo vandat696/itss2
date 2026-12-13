@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { FileSearch, Plus } from "lucide-react";
-import { extractRequirements, type Extraction, type Suggestion } from "./JobRequirementExtraction";
+import type { Extraction, Suggestion } from "@/backend/jobs/JobRequirementExtraction";
 import { categoryLabels, criterionLabels } from "./JobRequirementLabels";
 import { Field } from "@/frontend/components/SharedUi";
 
@@ -11,14 +11,30 @@ export function JDImporter({ initialText, remaining, onAdd, onTextChange }: { in
   const [result, setResult] = useState<Extraction | null>(null);
   const [selected, setSelected] = useState<number[]>([]);
   const [message, setMessage] = useState("");
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
+  async function analyze() {
+    setPending(true); setError(""); setResult(null); setMessage("");
+    try {
+      const response = await fetch("/api/jobs/extract", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }),
+      });
+      if (!response.ok) throw new Error("JD request failed");
+      const extraction: Extraction = await response.json();
+      setResult(extraction);
+      setSelected(extraction.suggestions.map((_, index) => index));
+      setMessage(extraction.suggestions.length ? `Có ${extraction.suggestions.length} gợi ý. Chọn các mục muốn thêm rồi kiểm tra với đoạn trích gốc.` : "Chưa nhận diện được tiêu chí. Bạn có thể thêm thủ công.");
+    } catch {
+      setError("Chưa phân tích được JD. Bạn có thể thử lại hoặc thêm tiêu chí thủ công.");
+    } finally {
+      setPending(false);
+    }
+  }
   return <section className="jd-import stack">
     <div className="aside-note"><span className="tile-icon lavender"><FileSearch size={21} /></span><div><h2>Bắt đầu từ nội dung JD</h2><p>Dán phần yêu cầu, kinh nghiệm và lịch làm việc để gợi ý tiêu chí.</p></div></div>
-    <Field label="Nội dung JD gốc" help="Gợi ý theo từ khóa chạy trên máy, chưa sử dụng AI. Mỗi tiêu chí cần được bạn kiểm tra trước khi đánh giá."><textarea name="jdText" rows={6} maxLength={20000} value={text} onChange={(event) => { setText(event.target.value); setResult(null); setMessage(""); onTextChange(); }} placeholder={'Yêu cầu bắt buộc:\n- Có kiến thức HTML, CSS và JavaScript\n- Tối thiểu 6 tháng kinh nghiệm\n- Thứ 2 09:00-12:00\nƯu tiên:\n- Biết React'} /></Field>
-    <button className="button secondary fit" type="button" disabled={!text.trim()} onClick={() => {
-      const extraction = extractRequirements(text);
-      setResult(extraction); setSelected(extraction.suggestions.map((_, index) => index));
-      setMessage(extraction.suggestions.length ? `Có ${extraction.suggestions.length} gợi ý. Chọn các mục muốn thêm rồi kiểm tra với đoạn trích gốc.` : "Chưa nhận diện được tiêu chí. Bạn có thể thêm thủ công và kiểm tra nội dung gốc bên dưới.");
-    }}><FileSearch size={16} /> Gợi ý yêu cầu từ JD</button>
+    <Field label="Nội dung JD gốc" help="Bạn có thể lưu URL ở ô liên kết và dán phần cần phân tích vào đây. Hãy kiểm tra từng tiêu chí trước khi đối chiếu."><textarea name="jdText" rows={6} readOnly={pending} maxLength={20000} value={text} onChange={(event) => { setText(event.target.value); setResult(null); setMessage(""); setError(""); onTextChange(); }} placeholder={'Yêu cầu bắt buộc:\n- Có kiến thức HTML, CSS và JavaScript\n- Tối thiểu 6 tháng kinh nghiệm\n- Thứ 2 09:00-12:00\nƯu tiên:\n- Biết React'} /></Field>
+    <button className="button secondary fit" type="button" disabled={pending || !text.trim()} onClick={analyze}><FileSearch size={16} aria-hidden="true" /> {pending ? "Đang phân tích JD…" : "Gợi ý yêu cầu từ JD"}</button>
+    {error && <p className="notice amber" role="alert">{error}</p>}
     {message && <p className="jd-feedback" role="status">{message}</p>}
     {result && <>
       {result.limited && <p className="notice amber">Đã đạt giới hạn 30 gợi ý. Hãy chia JD thành phần nhỏ hơn và kiểm tra những dòng chưa nhận diện.</p>}

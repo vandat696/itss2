@@ -16,6 +16,7 @@ enum Criterion {
   MAJOR
   EXPERIENCE
   AVAILABILITY
+  SESSIONS
   OTHER
 }
 enum JobType {
@@ -61,6 +62,7 @@ model StudentProfile {
   months      Int?
   projects    String
   availability Json
+  weeklySessions Int?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
   snapshots   CvSnapshot[]
@@ -132,6 +134,10 @@ model Milestone {
   type        MilestoneType
   status      MilestoneStatus @default(OPEN)
   learned     String
+  career      String @default("")
+  successCriteria String @default("")
+  result      ProgressRecord?
+  learningDraft Json?
   jobId       String?
   job         JobPosting? @relation(fields: [jobId], references: [id], onDelete: SetNull)
   createdAt   DateTime @default(now())
@@ -147,6 +153,10 @@ model ProgressRecord {
   title     String
   detail    String
   skills    Json?
+  profileSnapshot Json?
+  learningResult Json?
+  milestoneId String? @unique
+  milestone Milestone? @relation(fields: [milestoneId], references: [id], onDelete: SetNull)
   createdAt DateTime @default(now())
 }
 

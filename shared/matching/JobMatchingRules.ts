@@ -1,11 +1,11 @@
 export const requirementTypes = ["REQUIRED", "PREFERRED", "UNCLEAR"] as const;
-export const criteria = ["SKILL", "MAJOR", "EXPERIENCE", "AVAILABILITY", "OTHER"] as const;
+export const criteria = ["SKILL", "MAJOR", "EXPERIENCE", "AVAILABILITY", "SESSIONS", "OTHER"] as const;
 export const outcomes = ["MET", "GAP", "UNKNOWN"] as const;
 export type Outcome = typeof outcomes[number];
 export type Requirement = { id: string; type: typeof requirementTypes[number]; kind: typeof criteria[number]; value: string; sourceText?: string };
 export type Item = Requirement & { outcome: Outcome; explanation?: string; evidence?: string; method?: "AUTOMATIC" | "SELF" };
 export type Slot = { day: number; start: string; end: string };
-export type Evidence = { skills: string[]; major: string; months: number | null; availability: Slot[] };
+export type Evidence = { skills: string[]; major: string; months: number | null; availability: Slot[]; weeklySessions?: number | null };
 
 export const normalize = (value: string) => value.trim().normalize("NFC").toLocaleLowerCase("vi");
 export const timePattern = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
@@ -17,6 +17,19 @@ export function parseSlot(value: string): Slot | null {
   if (!match || !timePattern.test(match[2]) || !timePattern.test(match[3]) || match[2] >= match[3]) return null;
   return { day: Number(match[1]), start: match[2], end: match[3] };
 }
+
+export function coversSlot(availability: Slot[], slot: Slot) {
+  const ranges = availability.filter((range) => range.day === slot.day).sort((a, b) => a.start.localeCompare(b.start));
+  let coveredUntil = slot.start;
+  for (const range of ranges) {
+    if (range.start > coveredUntil) break;
+    if (range.end > coveredUntil) coveredUntil = range.end;
+    if (coveredUntil >= slot.end) return true;
+  }
+  return false;
+}
+
+export const isSessionCount = (value: string) => /^[1-7]$/.test(value);
 
 const weights = { REQUIRED: 2, PREFERRED: 1, UNCLEAR: 0 };
 export function score(items: Item[]): number | null {
@@ -39,6 +52,7 @@ export function assessmentSummary(items: Item[]) {
 
 export function requirementLabel(item: Pick<Requirement, "kind" | "value">) {
   if (item.kind === "EXPERIENCE" && /^\d+$/.test(item.value)) return `${item.value} tháng kinh nghiệm`;
+  if (item.kind === "SESSIONS" && isSessionCount(item.value)) return `${item.value} buổi mỗi tuần`;
   if (item.kind === "AVAILABILITY") {
     const slot = parseSlot(item.value);
     if (slot) return `${dayLabel(slot.day)} · ${slot.start}–${slot.end}`;
@@ -53,6 +67,7 @@ function evidenceFor(profile: Evidence | null, kind: Requirement["kind"]): strin
     case "MAJOR": return profile.major ? `Chuyên ngành đã khai báo: ${profile.major}.` : "Chưa khai báo chuyên ngành.";
     case "EXPERIENCE": return profile.months !== null ? `Kinh nghiệm đã khai báo: ${profile.months} tháng.` : "Chưa khai báo số tháng kinh nghiệm.";
     case "AVAILABILITY": return profile.availability.length ? `Lịch rảnh: ${profile.availability.map((slot) => `${dayLabel(slot.day)} ${slot.start}–${slot.end}`).join("; ")}.` : "Chưa khai báo lịch rảnh.";
+    case "SESSIONS": return profile.weeklySessions != null ? `Số buổi có thể làm: ${profile.weeklySessions} buổi/tuần.` : "Chưa khai báo số buổi có thể làm mỗi tuần.";
     case "OTHER": return "Điều kiện này cần được bạn kiểm tra trực tiếp.";
   }
 }
@@ -68,6 +83,7 @@ function explain(profile: Evidence | null, requirement: Requirement, outcome: Ou
     case "MAJOR": return outcome === "MET" ? "Tên chuyên ngành trong hồ sơ trùng với yêu cầu đã xác nhận." : "Tên chuyên ngành chưa trùng theo cách ghi hiện tại. Hãy kiểm tra nhà tuyển dụng có chấp nhận ngành tương đương không.";
     case "EXPERIENCE": return outcome === "MET" ? "Số tháng kinh nghiệm đã khai báo đạt mức yêu cầu." : "Số tháng đã khai báo thấp hơn yêu cầu. Bạn có thể hỏi xem dự án cá nhân hoặc hoạt động liên quan có được tính không.";
     case "AVAILABILITY": return outcome === "MET" ? "Các khoảng rảnh đã khai báo bao phủ toàn bộ ca làm này." : "Lịch rảnh hiện chưa bao phủ toàn bộ ca làm. Bạn có thể hỏi khả năng đổi ca hoặc điều chỉnh theo lịch học.";
+    case "SESSIONS": return outcome === "MET" ? "Số buổi bạn có thể làm đạt yêu cầu." : "Số buổi bạn có thể làm thấp hơn yêu cầu. Bạn có thể hỏi về cách sắp xếp ca.";
     case "OTHER": return "Bạn đã xác nhận điều kiện này.";
   }
 }
@@ -99,14 +115,10 @@ export class MatchingService {
       case "AVAILABILITY": {
         const slot = parseSlot(value);
         if (!slot) return "UNKNOWN";
-        const ranges = profile.availability.filter((range) => range.day === slot.day).sort((a, b) => a.start.localeCompare(b.start));
-        let coveredUntil = slot.start;
-        for (const range of ranges) {
-          if (range.start > coveredUntil) break;
-          if (range.end > coveredUntil) coveredUntil = range.end;
-        }
-        return compare(profile.availability.length > 0, coveredUntil >= slot.end);
+        return compare(profile.availability.length > 0, coversSlot(profile.availability, slot));
       }
+      case "SESSIONS":
+        return compare(profile.weeklySessions != null && isSessionCount(value), (profile.weeklySessions ?? 0) >= Number(value));
       case "OTHER":
         return "UNKNOWN";
     }

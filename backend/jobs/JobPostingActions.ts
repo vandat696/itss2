@@ -4,12 +4,13 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { db } from "@/backend/database/PrismaClient";
 import { ActionState, FormError, formFailure, input, long, required, short, validate } from "@/shared/FormValidation";
-import { criteria, parseSlot, requirementTypes } from "@/shared/matching/JobMatchingRules";
+import { criteria, isSessionCount, parseSlot, requirementTypes } from "@/shared/matching/JobMatchingRules";
 import { jobTypes } from "@/shared/jobs/JobTypes";
 
 const requirementSchema = z.object({ type: z.enum(requirementTypes), kind: z.enum(criteria), value: required("Hãy điền nội dung của từng yêu cầu."), sourceText: z.string().trim().max(1000), reviewed: z.boolean() }).superRefine((item, context) => {
   if (item.type === "UNCLEAR") return;
   if (item.kind === "AVAILABILITY" && !parseSlot(item.value)) context.addIssue({ code: "custom", message: "Lịch cần có dạng 2 09:00-12:00 (2–8, với 8 là Chủ nhật)." });
+  if (item.kind === "SESSIONS" && !isSessionCount(item.value)) context.addIssue({ code: "custom", message: "Số buổi mỗi tuần cần là số nguyên từ 1 đến 7." });
   if (item.kind === "EXPERIENCE" && !/^\d{1,3}$/.test(item.value)) context.addIssue({ code: "custom", message: "Kinh nghiệm cần là số tháng nguyên từ 0 đến 999." });
 });
 const jobSchema = z.object({

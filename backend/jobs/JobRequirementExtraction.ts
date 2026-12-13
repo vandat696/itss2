@@ -47,7 +47,8 @@ export function extractRequirements(text: string): Extraction {
       result.suggestions.push({ kind, type: override, value, sourceText, hint });
     };
     const before = result.suggestions.length;
-    if (ambiguous.test(line) || (required.test(line) && preferred.test(line))) {
+    const withoutScheduleUnits = line.replace(/\b(?:buoi|sessions?|shifts?|gio|hours?)\s*\/\s*(?:tuan|week)\b/g, " ");
+    if (ambiguous.test(withoutScheduleUnits) || (required.test(line) && preferred.test(line))) {
       add("OTHER", content.slice(0, 160), "Câu có lựa chọn hoặc điều kiện không bắt buộc. Hãy xác nhận cách đáp ứng với nhà tuyển dụng.", "UNCLEAR");
       continue;
     }
@@ -76,6 +77,15 @@ export function extractRequirements(text: string): Extraction {
         else add("OTHER", content.slice(0, 160), "Chưa chuyển được kinh nghiệm thành số tháng để đối chiếu.", "UNCLEAR");
       } else add("OTHER", content.slice(0, 160), "Kinh nghiệm chưa có mức tối thiểu rõ ràng; giữ lại để hỏi thêm.", "UNCLEAR");
     }
+    const sessionMatches = [...line.matchAll(/(\d+)\s*(?:buoi|sessions?|shifts?)\s*(?:\/|moi|mot|per|a)\s*(?:tuan|week)\b/g)];
+    const sessionText = /(?:buoi|sessions?|shifts?)\s*(?:\/|moi|mot|per|a)\s*(?:tuan|week)\b/.test(line);
+    if (sessionText) {
+      const count = sessionMatches[0]?.[1];
+      const uncertain = /\d\s*(?:-|–|den|to)\s*\d|toi da|khong qua|duoi|hon|tren|at most|maximum|more than|less than|linh hoat|flexible/.test(line);
+      if (count && /^[1-7]$/.test(count) && sessionMatches.length === 1 && !uncertain) {
+        add("SESSIONS", count, "Kiểm tra số buổi tối thiểu mỗi tuần và khả năng sắp xếp ca.");
+      } else add("SESSIONS", content.slice(0, 160), "Số buổi mỗi tuần chưa rõ; hãy hỏi nhà tuyển dụng.", "UNCLEAR");
+    }
     if (/thu\s*[2-7]|chu nhat|monday|tuesday|wednesday|thursday|friday|saturday|sunday|lich|ca lam|gio\/tuan|schedule|working hours/.test(line)) {
       const ranges = [...line.matchAll(/(\d{1,2})(?::(\d{2})|h(\d{2})?)\s*(?:-|–|—|den|to)\s*(\d{1,2})(?::(\d{2})|h(\d{2})?)/g)];
       const dayNames = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
@@ -93,7 +103,7 @@ export function extractRequirements(text: string): Extraction {
       const foreignZone = /utc|gmt|jst|日本時間/.test(line);
       if (dayNumbers.length && times.length && !compactDays && !englishRange && !ambiguousPairing && !reverseDays && !foreignZone && times.every((time) => parseSlot(`2 ${time}`))) {
         for (const day of new Set(dayNumbers)) for (const time of times) add("AVAILABILITY", `${day} ${time}`, "Lịch được tách theo ngày. Hãy xác nhận tất cả khoảng giờ đều cần đáp ứng.");
-      } else add("AVAILABILITY", content.slice(0, 160), "Lịch chưa đủ rõ để đối chiếu theo ngày và giờ; hãy hỏi nhà tuyển dụng.", "UNCLEAR");
+      } else if (!sessionText || dayNumbers.length || times.length || /linh hoat|flexible/.test(line)) add("AVAILABILITY", content.slice(0, 160), "Lịch chưa đủ rõ để đối chiếu theo ngày và giờ; hãy hỏi nhà tuyển dụng.", "UNCLEAR");
     }
     if (result.suggestions.length === before && !result.unparsed.includes(sourceText)) result.unparsed.push(sourceText);
   }

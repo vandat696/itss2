@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { readAssessment, recordAssessment } from "@/backend/matching/AssessmentData";
+import { readAssessment, readAssessmentHistory, recordAssessment } from "@/backend/matching/AssessmentData";
 import { AssessmentForm } from "./AssessmentForm";
 import { singleValues, type SearchParams } from "@/frontend/routing/SearchParams";
 import { Back, Heading } from "@/frontend/components/SharedUi";
 import { JobMatchNextSteps } from "./JobMatchNextSteps";
+import { MatchHistory } from "./MatchHistory";
 import { JobMatchScoreSummary } from "./JobMatchScoreSummary";
 
 
@@ -21,6 +22,7 @@ export default async function MatchPage({ params, searchParams }: Props) {
   if (!result.assessment) redirect(`/jobs?job=${id}`);
 
   const { job, profile, assessment } = result;
+  const history = await readAssessmentHistory(id);
   const revisionChanged = assessment.jobRevision !== job.revision
     || assessment.profileRevision.getTime() !== (profile?.updatedAt.getTime() ?? 0);
   const historical = Boolean(query.assessment && revisionChanged);
@@ -29,7 +31,9 @@ export default async function MatchPage({ params, searchParams }: Props) {
   return (
     <>
       <Back href="/jobs">Về danh sách tuyển dụng</Back>
-      <Heading japanese="適合度の評価結果" title="Kết quả độ phù hợp">
+      <Heading japanese="適合度の評価結果" title="Kết quả độ phù hợp" action={
+        history.length > 1 && <a href="#match-history" className="button secondary">Xem lịch sử đối chiếu</a>
+      }>
         {job.title} · {job.company}{job.sample && " · Tin mẫu"}
       </Heading>
       {!historical && ((query.saved && saved) || query.updated) && (
@@ -45,14 +49,6 @@ export default async function MatchPage({ params, searchParams }: Props) {
       )}
       <div className="layout-side match-layout">
         <JobMatchScoreSummary percent={assessment.percent} items={assessment.items} />
-        <JobMatchNextSteps
-          jobId={id}
-          assessmentId={query.assessment}
-          items={assessment.items}
-          hasProfile={Boolean(profile)}
-          saved={saved}
-          applyUrl={job.applyUrl}
-        />
         <AssessmentForm
           key={`${assessment.id}-${assessment.updatedAt.getTime()}`}
           id={assessment.id}
@@ -61,7 +57,16 @@ export default async function MatchPage({ params, searchParams }: Props) {
           historical={historical}
           saved={saved}
         />
+        <JobMatchNextSteps
+          jobId={id}
+          assessmentId={historical ? assessment.id : undefined}
+          items={assessment.items}
+          hasProfile={Boolean(profile)}
+          saved={saved}
+          applyUrl={job.applyUrl}
+        />
       </div>
+      <MatchHistory jobId={id} history={history} currentId={assessment.id} />
     </>
   );
 }

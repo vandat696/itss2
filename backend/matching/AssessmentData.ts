@@ -1,3 +1,4 @@
+import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { db } from "@/backend/database/PrismaClient";
 import { readProfile } from "@/backend/profile/ProfileData";
@@ -22,9 +23,12 @@ export async function recordAssessment(jobId: string) {
   let row = await db.matchAssessment.findUnique({ where: { jobId_jobRevision_profileRevision: key } });
   if (!row) {
     const items = new MatchingService().assess(profile, job.requirements.map(({ id, type, kind, value, sourceText }) => ({ id, type, kind, value, sourceText })));
-    row = await db.matchAssessment.upsert({
-      where: { jobId_jobRevision_profileRevision: key }, create: { ...key, percent: score(items), items }, update: {},
-    });
+    try {
+      row = await db.matchAssessment.create({ data: { ...key, percent: score(items), items } });
+    } catch (error) {
+      if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== "P2002") throw error;
+      row = await db.matchAssessment.findUniqueOrThrow({ where: { jobId_jobRevision_profileRevision: key } });
+    }
   }
   return { job, profile, assessment: { ...row, items: itemSchema.parse(row.items) } };
 }
@@ -37,3 +41,12 @@ export async function readAssessment(jobId: string, assessmentId: string) {
   if (!row) return null;
   return { job: row.job, profile, assessment: { ...row, items: itemSchema.parse(row.items) } };
 }
+
+export async function readAssessmentHistory(jobId: string) {
+  const rows = await db.matchAssessment.findMany({
+    where: { jobId }, orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+  });
+  return rows.map((row) => ({ ...row, items: itemSchema.parse(row.items) }));
+}
+
+export type AssessmentHistory = Awaited<ReturnType<typeof readAssessmentHistory>>;

@@ -37,7 +37,7 @@ export function JobForm({ job }: { job: Job | null }) {
       return added.length;
     }} />
     <div className="divider" />
-    <SectionTitle detail="Nếu chưa biết mức độ quan trọng, hãy chọn Chưa rõ. Với lịch, nhập 2 09:00-12:00 (8 là Chủ nhật). Với kinh nghiệm, nhập số tháng.">Các yêu cầu tuyển dụng</SectionTitle>
+    <SectionTitle detail="Nếu chưa biết mức độ quan trọng, hãy chọn Chưa rõ. Với lịch, nhập 2 09:00-12:00 (8 là Chủ nhật). Với kinh nghiệm, nhập số tháng. Với số buổi, nhập số buổi tối thiểu mỗi tuần (1–7).">Các yêu cầu tuyển dụng</SectionTitle>
     {!items.length && <p className="muted">Chưa có tiêu chí. Bạn vẫn có thể lưu tin để bổ sung sau.</p>}
     {items.some((item) => item.sourceText && !item.reviewed) && <p className="notice amber">Còn {items.filter((item) => item.sourceText && !item.reviewed).length} gợi ý chưa xác nhận. Bạn có thể lưu nháp; trước khi đánh giá, hãy kiểm tra và xác nhận từng mục.</p>}
     {items.map((item, index) => <fieldset className="requirement stack" key={item.key}>

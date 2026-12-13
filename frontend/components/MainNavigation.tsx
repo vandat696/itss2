@@ -26,7 +26,7 @@ export function Navigation() {
             const active = path.startsWith(href) || (href === "/journey" && path.startsWith("/milestones"));
             return (
               <Link key={href} href={href} aria-current={active ? "page" : undefined}>
-                <Icon size={16} />{label}
+                <Icon size={16} aria-hidden="true" />{label}
               </Link>
             );
           })}

@@ -47,3 +47,13 @@ describe("đối chiếu yêu cầu", () => {
     expect(assessmentSummary(missing).unknown).toBe(1);
   });
 });
+
+it("dùng số buổi khai báo; bỏ qua số buổi chưa rõ và xác định ca bị gián đoạn", () => {
+  const item = requirement("SESSIONS", "3");
+  expect(assess(profile, item)).toEqual(["UNKNOWN"]);
+  expect(assess({ ...profile, weeklySessions: 0 }, item)).toEqual(["GAP"]);
+  expect(assess({ ...profile, weeklySessions: 3 }, item)).toEqual(["MET"]);
+  expect(assess({ ...profile, weeklySessions: 5 }, requirement("SESSIONS", "2–4", "UNCLEAR"))).toEqual(["UNKNOWN"]);
+  expect(assess({ ...profile, availability: [{ day: 2, start: "09:00", end: "10:00" }, { day: 2, start: "10:01", end: "12:00" }] },
+    requirement("AVAILABILITY", "2 09:00-12:00"))).toEqual(["GAP"]);
+});

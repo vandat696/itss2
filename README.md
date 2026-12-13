@@ -4,6 +4,12 @@
 
 Đã tích hợp landing Michii từ `origin/main` cùng ứng dụng Next.js/Prisma. Trang `/` hiển thị UI mới; các nút bắt đầu mở `/journey`. Nút **Xem bản mẫu nhanh** giữ trải nghiệm minh họa độc lập, không thay đổi dữ liệu đã lưu. Hồ sơ ở `/profile`, tin tuyển dụng ở `/jobs`.
 
+## MVP Phase 2 · Team A
+
+Bản này bổ sung gợi ý hồ sơ từ CV PDF, lọc theo lịch rảnh và số buổi, so sánh lịch sử đối chiếu, cột mốc theo mẫu và nhật ký thành quả. Xem [phạm vi A01–A20 và hợp đồng API](docs/TeamAPhase2.md).
+
+Nếu đang dùng bản PostgreSQL cũ, chạy `npm run db:setup` để áp dụng migration Phase 2 trước khi khởi động.
+
 ## Theo dõi ứng tuyển
 
 Mở `/applications` hoặc mục **Ứng tuyển** trên thanh điều hướng. Có thể ghi nhận một đơn riêng, hoặc chọn **Theo dõi đơn ứng tuyển** từ tin tuyển dụng/kết quả đánh giá để điền sẵn thông tin.
@@ -18,7 +24,7 @@ Nếu cập nhật từ bản PostgreSQL cũ, chạy `npm run db:setup` trước
 
 ## Gợi ý yêu cầu từ JD và giải thích đánh giá
 
-Trong trang nhập/sửa tin, dán **Nội dung JD gốc** rồi chọn **Gợi ý yêu cầu từ JD**. Bộ quy tắc tại máy nhận diện một số kỹ năng phổ biến, chuyên ngành, số tháng/năm kinh nghiệm và ca làm rõ ngày giờ. Đề mục hoặc từ khóa bắt buộc/ưu tiên được dùng để gợi ý mức độ. Không gọi AI, tải URL hoặc gửi JD ra dịch vụ ngoài.
+Trong trang nhập/sửa tin, dán **Nội dung JD gốc** rồi chọn **Gợi ý yêu cầu từ JD**. Bộ quy tắc trên máy chủ nhận diện một số kỹ năng phổ biến, chuyên ngành, số tháng/năm kinh nghiệm, ca làm rõ ngày giờ và số buổi mỗi tuần. Đề mục hoặc từ khóa bắt buộc/ưu tiên được dùng để gợi ý mức độ. Không gọi AI, tải URL hoặc gửi JD ra dịch vụ ngoài.
 
 Chọn các gợi ý muốn thêm, sửa cách diễn đạt/mức độ nếu cần và đánh dấu **Đã kiểm tra nội dung và mức độ với JD gốc** cho từng mục. Lưu nháp được phép chưa xác nhận; server chặn đánh giá nếu còn mục gợi ý chưa kiểm tra. Sửa nội dung, loại, mức độ hoặc JD gốc sẽ yêu cầu xác nhận lại. Nếu đoạn trích không còn nằm trong JD mới, cần xóa mục cũ và gợi ý lại. JD gốc và đoạn trích được lưu cùng yêu cầu.
 
@@ -37,7 +43,7 @@ Kết quả chia thành **Điểm mạnh**, **Điều có thể cải thiện** 
 | `shared/` | Quy tắc đối chiếu, trạng thái ứng tuyển, hạn cột mốc và kiểm tra dữ liệu dùng chung. |
 | `src/app/` | Điểm vào của Next.js, gồm route, layout, trạng thái tải, lỗi và endpoint tải CV. |
 
-Frontend và backend chạy trong cùng ứng dụng Next.js. Các lệnh npm bên dưới chạy từ thư mục gốc.
+Frontend và backend chạy trong cùng ứng dụng Next.js. Tài liệu Phase 2 liệt kê các endpoint và dữ liệu đầu vào. Các lệnh npm bên dưới chạy từ thư mục gốc.
 
 ## Chạy trên máy cá nhân
 
@@ -85,12 +91,12 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-Có thể dùng Chrome đã cài bằng cách đặt `PLAYWRIGHT_CHANNEL=chrome`. Với PowerShell, dùng `$env:PLAYWRIGHT_CHANNEL = "chrome"`. Playwright dùng bản build production, cổng 3011 và cần một database Neon riêng cho test qua `E2E_DATABASE_URL` và `E2E_DIRECT_URL`. CV test nằm trong `data/e2e-*`, được Git bỏ qua.
+Có thể dùng Chrome đã cài bằng cách đặt `PLAYWRIGHT_CHANNEL=chrome`. Với PowerShell, dùng `$env:PLAYWRIGHT_CHANNEL = "chrome"`. Playwright dùng bản build production, cổng 3011 và cần một database PostgreSQL riêng cho test qua `E2E_DATABASE_URL` và `E2E_DIRECT_URL`. CV test nằm trong `data/e2e-*`, được Git bỏ qua.
 
 ## Dữ liệu và phạm vi
 
 - Database dùng PostgreSQL qua `DATABASE_URL`; `DIRECT_URL` là kết nối trực tiếp dùng cho migration. Tệp CV hiện được lưu dưới `data/cv/` với định danh riêng.
-- CV là PDF tối đa 5 MB. Quy tắc đối chiếu dùng dữ liệu nhập tay. Trang hồ sơ hiển thị 5 phiên bản gần nhất và cho phép tải lại tệp gốc, chưa trích xuất nội dung PDF. Route tải CV dùng bản ghi của hồ sơ demo, không chấp nhận đường dẫn tệp từ người dùng và không lưu cache.
+- CV là PDF tối đa 5 MB. Phần gợi ý đọc văn bản của PDF tối đa 12 trang. Bạn duyệt và áp dụng gợi ý cho các trường còn trống trước khi lưu. Đối chiếu dùng dữ liệu hồ sơ đã lưu. Trang hồ sơ hiển thị 5 CV gần nhất và cho phép tải lại.
 - Cột mốc có hạn hoàn thành tùy chọn. Hành trình đánh dấu đến hạn hôm nay, quá hạn và có bộ lọc đang mở / quá hạn / hoàn thành. Các mục đang mở được xếp theo hạn gần nhất. Ngày hạn được giữ nguyên theo lịch; trạng thái hôm nay dùng múi giờ Việt Nam (UTC+7).
 - Tin có nhãn **Tin mẫu** là dữ liệu giả lập. Không có liên kết ứng tuyển giả.
 - Đây là bản demo một người dùng, chạy trên loopback, không có xác thực. Thiết kế này không phù hợp để triển khai công khai cho nhiều người dùng.
