@@ -115,19 +115,23 @@ export function generateGoalCandidates(params: {
   };
 }
 
+function normalizedKeyText(value: string): string {
+  return plainText(value).replace(/\s+/g, " ");
+}
+
 export function isDuplicateMilestone(
   existing: ReadonlyArray<{ title: string; type: string; targetSkill?: string | null; jobId?: string | null }>,
   candidate: { title: string; type: string; targetSkill?: string | null; jobId?: string | null },
 ): boolean {
-  const targetTitle = plainText(candidate.title);
-  const targetSkill = candidate.targetSkill ? plainText(canonicalSkill(candidate.targetSkill)) : "";
+  const targetTitle = normalizedKeyText(candidate.title);
+  const targetSkill = candidate.targetSkill ? normalizedKeyText(canonicalSkill(candidate.targetSkill)) : "";
 
   return existing.some((item) => {
-    if (plainText(item.title) === targetTitle) return true;
+    if (normalizedKeyText(item.title) === targetTitle) return true;
     if (
       targetSkill &&
       item.targetSkill &&
-      plainText(canonicalSkill(item.targetSkill)) === targetSkill &&
+      normalizedKeyText(canonicalSkill(item.targetSkill)) === targetSkill &&
       item.type === candidate.type &&
       (item.jobId ?? "") === (candidate.jobId ?? "")
     ) {

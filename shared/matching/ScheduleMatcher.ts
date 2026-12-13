@@ -144,9 +144,15 @@ export function evaluateScheduleCompatibility(
   }
 
   const missingSessionComparison = jobSessions !== null && profile.sessionsPerWeek === null;
-  const missingAvailabilityCheck = concreteJobSlots.length > 0 && profile.availability.length === 0 && profile.classSchedule.length === 0;
+  const missingAvailabilityCheck = concreteJobSlots.length > 0 && profile.availability.length === 0;
   if (hasUnclearJobSchedule || missingSessionComparison || missingAvailabilityCheck) {
     const missingReasons: ScheduleConflictItem[] = [];
+    if (missingAvailabilityCheck) {
+      missingReasons.push({
+        kind: "MISSING_SCHEDULE",
+        reason: "Hồ sơ chưa khai báo khung giờ rảnh để xác nhận có thể đáp ứng ca làm việc của JD.",
+      });
+    }
     if (missingSessionComparison) {
       missingReasons.push({
         kind: "MISSING_SCHEDULE",
