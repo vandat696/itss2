@@ -31,6 +31,20 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
           </span>
         </div>
         <small>Dữ liệu và ID hồ sơ được lưu tách biệt hoàn toàn với Phương án A và giữ nguyên khi tải lại trang.</small>
+        {profile?.baseline && (
+          <div className="baseline-chip stack compact">
+            <div className="section-heading-row">
+              <strong>Mốc xuất phát ban đầu (bất biến)</strong>
+              <span className="tag lavender">Lưu ngày {dateLabel(profile.baseline.createdAt)}</span>
+            </div>
+            <small>
+              Kỹ năng ban đầu: {profile.baseline.skills.length ? profile.baseline.skills.join(", ") : "Chưa khai báo"} ·{" "}
+              Kinh nghiệm ban đầu: {profile.baseline.months !== null ? `${profile.baseline.months} tháng` : "Chưa xác định"} ·{" "}
+              {profile.baseline.hasCv ? "Có đính kèm CV" : "Nhập thủ công (chưa có CV)"}
+            </small>
+            <small>Mốc gốc này chỉ được tạo một lần duy nhất và không bị ghi đè khi bạn cập nhật hồ sơ sau này.</small>
+          </div>
+        )}
       </div>
       <div className="stack">
         <ProfileForm profile={profile} origin={origin} />

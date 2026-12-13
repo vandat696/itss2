@@ -10,6 +10,7 @@ import { dedupeCanonicalSkills } from "@/shared/matching/SkillDictionary";
 import { profileId } from "./ProfileData";
 import { detectCvFileType, maxCvSizeBytes } from "@/shared/profile/CvUploadRules";
 import { parseOptionalNonNegativeInt, profileFormSchema } from "@/shared/profile/ProfileValidation";
+import { resolveImmutableBaseline } from "@/shared/profile/BaselineProfileRules";
 import { cvDirectory } from "./CvStorage";
 
 function readSlots(form: FormData, dayField: string, startField: string, endField: string) {
@@ -56,7 +57,10 @@ export async function saveProfile(job: string, _: ActionState, form: FormData): 
     }
 
     await db.$transaction(async (tx) => {
-      const previous = await tx.studentProfile.findUnique({ where: { id: profileId } });
+      const [previous, existingBaseline] = await Promise.all([
+        tx.studentProfile.findUnique({ where: { id: profileId } }),
+        tx.baselineProfile.findUnique({ where: { profileId } }),
+      ]);
       const firstCv = uploaded && !(await tx.cvSnapshot.count({ where: { profileId } }));
       await tx.studentProfile.upsert({ where: { id: profileId }, create: { id: profileId, ...data }, update: data });
       if (uploaded) {
@@ -64,11 +68,35 @@ export async function saveProfile(job: string, _: ActionState, form: FormData): 
           data: { profileId, original: uploaded.original, fileKey: uploaded.key, skills: data.skills },
         });
       }
+
+      const baselineResolution = resolveImmutableBaseline(
+        existingBaseline
+          ? {
+              ...existingBaseline,
+              skills: Array.isArray(existingBaseline.skills) ? (existingBaseline.skills as string[]) : [],
+            }
+          : null,
+        profileId,
+        data,
+        Boolean(uploaded),
+      );
+      if (baselineResolution.action === "CREATE") {
+        await tx.baselineProfile.create({ data: baselineResolution.data });
+      }
+
       await tx.progressRecord.create({
         data: {
           profileId,
-          kind: previous && !firstCv ? "PROFILE" : "BASELINE",
-          title: firstCv ? "Lưu CV đầu tiên" : previous ? "Cập nhật hồ sơ năng lực" : "Tạo hồ sơ đầu tiên",
+          kind: existingBaseline ? "PROFILE" : "BASELINE",
+          title: !existingBaseline
+            ? uploaded
+              ? "Tạo hồ sơ đầu tiên (kèm CV)"
+              : "Tạo hồ sơ đầu tiên"
+            : firstCv
+              ? "Lưu CV đầu tiên"
+              : previous
+                ? "Cập nhật hồ sơ năng lực"
+                : "Tạo hồ sơ đầu tiên",
           detail: uploaded
             ? `CV: ${uploaded.original}`
             : [data.major, data.year].filter(Boolean).join(" · ") || "Hồ sơ nhập thủ công",
