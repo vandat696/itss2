@@ -103,3 +103,18 @@ export async function readAssessment(jobId: string, assessmentId: string) {
     assessment: { ...row, items: itemSchema.parse(row.items) },
   };
 }
+
+export async function readAssessmentHistory(jobId: string) {
+  const rows = await db.matchAssessment.findMany({
+    where: { jobId, planVariant: PLAN_VARIANT },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take: 25,
+  });
+  return rows.map((row) => ({
+    id: row.id,
+    percent: row.percent,
+    note: row.note,
+    createdAt: row.createdAt,
+    items: itemSchema.parse(row.items),
+  }));
+}

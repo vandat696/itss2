@@ -330,3 +330,5 @@ textarea { resize: vertical; }
 .jd-source-body { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; }
 .jd-quote-toggle { margin-top: 6px; padding: 0; border: 0; background: transparent; cursor: pointer; font: inherit; font-size: .83rem; }
 .action-hint { font-size: .84rem; color: var(--muted); margin-top: 4px; }
+.compare-box { border: 1px solid var(--line); border-radius: 12px; padding: 14px; background: #fbfcff; }
+.compare-list { margin: 4px 0 0; padding-left: 18px; display: grid; gap: 3px; font-size: .87rem; }

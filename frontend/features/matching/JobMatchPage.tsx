@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { readAssessment, recordAssessment } from "@/backend/matching/AssessmentData";
+import { readAssessment, readAssessmentHistory, recordAssessment } from "@/backend/matching/AssessmentData";
 import { AssessmentForm } from "./AssessmentForm";
+import { AssessmentHistoryCompare } from "./AssessmentHistoryCompare";
 import { singleValues, type SearchParams } from "@/frontend/routing/SearchParams";
 import { Back, Heading } from "@/frontend/components/SharedUi";
 import { JobMatchNextSteps } from "./JobMatchNextSteps";
@@ -16,10 +17,11 @@ type Props = {
 
 export default async function MatchPage({ params, searchParams }: Props) {
   const [{ id }, rawQuery] = await Promise.all([params, searchParams]);
-  const query = singleValues(rawQuery, ["assessment", "saved", "updated"]);
+  const query = singleValues(rawQuery, ["assessment", "saved", "updated", "reassessed"]);
   const result = query.assessment ? await readAssessment(id, query.assessment) : await recordAssessment(id);
   if (!result?.job) redirect("/jobs");
   if (!result.assessment) redirect(`/jobs?job=${id}`);
+  const history = await readAssessmentHistory(id);
 
   const { job, profile, assessment, scheduleReport } = result;
   const revisionChanged = assessment.jobRevision !== job.revision
@@ -33,9 +35,13 @@ export default async function MatchPage({ params, searchParams }: Props) {
       <Heading japanese="適合度の評価結果" title="Kết quả độ phù hợp">
         {job.title} · {job.company}{job.sample && " · Tin mẫu"}
       </Heading>
-      {!historical && ((query.saved && saved) || query.updated) && (
+      {((query.saved && saved) || query.updated || query.reassessed) && (
         <p className="notice green" role="status">
-          {query.saved ? "Đã lưu kết quả vào hành trình." : "Đã cập nhật kết quả đối chiếu."}
+          {query.reassessed
+            ? "Đã lưu bản đối chiếu mới theo ngày mà không ghi đè kết quả trước đó."
+            : query.saved
+              ? "Đã lưu kết quả vào hành trình."
+              : "Đã cập nhật kết quả đối chiếu."}
         </p>
       )}
       {historical && (
@@ -57,14 +63,23 @@ export default async function MatchPage({ params, searchParams }: Props) {
           saved={saved}
           applyUrl={job.applyUrl}
         />
-        <AssessmentForm
-          key={`${assessment.id}-${assessment.updatedAt.getTime()}`}
-          id={assessment.id}
-          jobId={id}
-          items={assessment.items}
-          historical={historical}
-          saved={saved}
-        />
+        <div className="stack">
+          <AssessmentForm
+            key={`${assessment.id}-${assessment.updatedAt.getTime()}`}
+            id={assessment.id}
+            jobId={id}
+            items={assessment.items}
+            historical={historical}
+            saved={saved}
+          />
+          <AssessmentHistoryCompare
+            jobId={id}
+            history={history.map((entry) => ({
+              ...entry,
+              createdAt: entry.createdAt.toISOString(),
+            }))}
+          />
+        </div>
       </div>
     </>
   );
