@@ -3,6 +3,7 @@ import { ArrowUpRight } from "lucide-react";
 import { statusLabels, statusTones } from "@/shared/applications/ApplicationRules";
 import type { Journey } from "@/backend/journey/JourneyQueries";
 import { dateLabel, Disclosure, RowLink, SectionTitle } from "@/frontend/components/SharedUi";
+import { PlanBResetButton } from "@/frontend/components/PlanBResetButton";
 
 function RecentApplications({ applications }: Pick<Journey, "applications">) {
   return (
@@ -25,7 +26,6 @@ function RecentApplications({ applications }: Pick<Journey, "applications">) {
 export function JourneyActivitySidebar({ journey }: { journey: Journey }) {
   const { applications, timeline, initial, initialSkills, profile } = journey;
   const showProgress = Boolean(profile || timeline.length || journey.assessed);
-  if (!showProgress && !applications.length) return null;
 
   const latestCv = profile?.snapshots[0];
   const stats = [
@@ -72,6 +72,12 @@ export function JourneyActivitySidebar({ journey }: { journey: Journey }) {
           </div>
         </Disclosure>
       </section>}
+      <section className="card stack compact" aria-label="Đặt lại dữ liệu kiểm thử Phương án B">
+        <SectionTitle detail="Dùng giữa các lượt thử nghiệm người dùng để khôi phục trạng thái sạch (giữ nguyên 5 JD mẫu và dữ liệu Phương án A).">
+          Quản lý phiên kiểm thử (Phương án B)
+        </SectionTitle>
+        <PlanBResetButton />
+      </section>
     </aside>
   );
 }

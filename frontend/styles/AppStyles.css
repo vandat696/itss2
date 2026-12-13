@@ -346,3 +346,9 @@ textarea { resize: vertical; }
 @media (max-width: 680px) {
   .growth-stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* Plan B: Flow stepper */
+.flow-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.flow-pill { display: inline-flex; align-items: center; gap: 5px; padding: 6px 10px; border-radius: 999px; border: 1px solid var(--line); background: #fbfcff; color: var(--navy); font-size: .8rem; font-weight: 640; }
+.flow-pill:hover { border-color: #aaa2ee; background: #f4f1fc; }
+.flow-pill.done { background: #e9f6ef; border-color: #b7e1cd; color: #206247; }

@@ -8,6 +8,7 @@ import { JourneyActivitySidebar } from "./JourneyActivitySidebar";
 import { GrowthRecordForm } from "./GrowthRecordForm";
 import { GrowthTimeline } from "./GrowthTimeline";
 import { GrowthProgressPanel } from "./GrowthProgressPanel";
+import { PlanBFlowStepper } from "@/frontend/components/PlanBFlowStepper";
 import { calendarToday } from "@/shared/milestones/MilestoneRules";
 
 
@@ -37,8 +38,13 @@ function AssessmentHistory({ jobs }: { jobs: Journey["assessedJobs"] }) {
       {jobs.map((job) => (
         <div key={job.id} className="stack compact">
           <div>
-            <strong>{job.title}</strong>
-            <p className="muted">{job.company}{job.saved && " · Đã lưu"}</p>
+            <div className="section-heading-row">
+              <div>
+                <strong>{job.title}</strong>
+                <p className="muted">{job.company}{job.saved && " · Đã lưu"}</p>
+              </div>
+              <Link className="text-link" href={`/jobs/${job.id}/goals`}>Gợi ý mục tiêu →</Link>
+            </div>
           </div>
           {job.assessments.map((assessment) => (
             <RowLink
@@ -56,7 +62,12 @@ function AssessmentHistory({ jobs }: { jobs: Journey["assessedJobs"] }) {
 
 export default async function JourneyPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const [journey, rawQuery] = await Promise.all([readJourney(), searchParams]);
-  const { status, goalsSaved, growthSaved } = singleValues(rawQuery, ["status", "goalsSaved", "growthSaved"]);
+  const { status, goalsSaved, growthSaved, reset } = singleValues(rawQuery, [
+    "status",
+    "goalsSaved",
+    "growthSaved",
+    "reset",
+  ]);
   const next = nextStep(journey);
   const today = calendarToday();
 
@@ -69,6 +80,11 @@ export default async function JourneyPage({ searchParams }: { searchParams: Prom
       >
         Theo dõi cột mốc và xem lại các tin bạn đã đối chiếu.
       </Heading>
+      {reset && (
+        <p className="notice green" role="status">
+          Đã đặt lại sạch sẽ dữ liệu Phương án B. Bộ 5 JD mẫu dùng chung đã sẵn sàng cho lượt kiểm thử mới.
+        </p>
+      )}
       {goalsSaved && (
         <p className="notice green" role="status">
           Đã lưu {goalsSaved} mục tiêu mới ở trạng thái Đang mở kèm hạn hoàn thành và tiêu chí cụ thể.
@@ -79,6 +95,9 @@ export default async function JourneyPage({ searchParams }: { searchParams: Prom
           Đã lưu bản ghi thành quả vào Timeline phát triển.
         </p>
       )}
+      <div style={{ marginBottom: 20 }}>
+        <PlanBFlowStepper journey={journey} />
+      </div>
       {next && (
         <section className="card next-step">
           <div><h2>Bước tiếp theo</h2><p>{next.text}</p></div>
