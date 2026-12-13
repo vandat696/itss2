@@ -46,7 +46,7 @@ export default async function MatchPage({ params, searchParams }: Props) {
       )}
       <div className="layout-side match-layout">
         <div className="stack">
-          <JobMatchScoreSummary percent={assessment.percent} items={assessment.items} />
+          <JobMatchScoreSummary percent={assessment.percent} items={assessment.items} sourceUrl={job.sourceUrl ?? job.applyUrl} />
           {scheduleReport && <ScheduleConflictBanner report={scheduleReport} />}
         </div>
         <JobMatchNextSteps
