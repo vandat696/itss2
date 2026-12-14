@@ -16,6 +16,7 @@ enum Criterion {
   MAJOR
   EXPERIENCE
   AVAILABILITY
+  SESSIONS
   OTHER
 }
 enum JobType {
@@ -53,18 +54,37 @@ enum ApplicationStatus {
   WITHDRAWN
 }
 model StudentProfile {
-  id          String @id
-  major       String
-  year        String
-  skills      Json
-  experience  String
-  months      Int?
-  projects    String
-  availability Json
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-  snapshots   CvSnapshot[]
-  progress    ProgressRecord[]
+  id             String @id
+  major          String
+  year           String
+  skills         Json
+  experience     String
+  months         Int?
+  projects       String
+  availability   Json
+  classSchedule  Json @default("[]")
+  weeklySessions Int?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  baseline       BaselineProfile?
+  snapshots      CvSnapshot[]
+  progress       ProgressRecord[]
+}
+model BaselineProfile {
+  id             String @id @default(cuid())
+  profileId      String @unique
+  profile        StudentProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  major          String
+  year           String
+  skills         Json
+  experience     String
+  months         Int?
+  projects       String
+  availability   Json @default("[]")
+  classSchedule  Json @default("[]")
+  weeklySessions Int?
+  hasCv          Boolean @default(false)
+  createdAt      DateTime @default(now())
 }
 model CvSnapshot {
   id         String @id @default(cuid())
@@ -76,37 +96,40 @@ model CvSnapshot {
   createdAt  DateTime @default(now())
 }
 model JobPosting {
-  id           String @id @default(cuid())
-  title        String
-  company      String
-  major        String
-  type         JobType
-  description  String
-  jdText       String @default("")
-  schedule     String
-  experience   String
-  applyUrl     String?
-  sample       Boolean @default(false)
-  revision     Int @default(1)
-  confirmedAt  DateTime?
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
-  requirements JobRequirement[]
-  assessments  MatchAssessment[]
-  saved        SavedJob?
-  milestones   Milestone[]
-  application  JobApplication?
+  id              String @id @default(cuid())
+  title           String
+  company         String
+  major           String
+  type            JobType
+  description     String
+  jdText          String @default("")
+  schedule        String
+  sessionsPerWeek Int?
+  experience      String
+  applyUrl        String?
+  sourceUrl       String?
+  sample          Boolean @default(false)
+  revision        Int @default(1)
+  confirmedAt     DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  requirements    JobRequirement[]
+  assessments     MatchAssessment[]
+  saved           SavedJob?
+  milestones      Milestone[]
+  application     JobApplication?
+  growthRecords   GrowthRecord[]
 }
 model JobRequirement {
-  id     String @id @default(cuid())
-  jobId  String
-  job    JobPosting @relation(fields: [jobId], references: [id], onDelete: Cascade)
-  type   RequirementType
-  kind   Criterion
-  value  String
+  id         String @id @default(cuid())
+  jobId      String
+  job        JobPosting @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  type       RequirementType
+  kind       Criterion
+  value      String
   sourceText String @default("")
-  reviewed Boolean @default(false)
-  order  Int
+  reviewed   Boolean @default(false)
+  order      Int
 }
 model MatchAssessment {
   id              String @id @default(cuid())
@@ -116,9 +139,11 @@ model MatchAssessment {
   profileRevision DateTime
   percent         Int?
   items           Json
+  scheduleReport  Json?
+  note            String @default("")
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
-  @@unique([jobId, jobRevision, profileRevision])
+  @@index([jobId, createdAt])
 }
 model SavedJob {
   jobId     String @id
@@ -126,28 +151,55 @@ model SavedJob {
   createdAt DateTime @default(now())
 }
 model Milestone {
-  id          String @id @default(cuid())
-  title       String
-  description String
-  type        MilestoneType
-  status      MilestoneStatus @default(OPEN)
-  learned     String
-  jobId       String?
-  job         JobPosting? @relation(fields: [jobId], references: [id], onDelete: SetNull)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-  completedAt DateTime?
-  dueDate     String?
+  id              String @id @default(cuid())
+  title           String
+  description     String
+  type            MilestoneType
+  status          MilestoneStatus @default(OPEN)
+  learned         String
+  career          String @default("")
+  successCriteria String @default("")
+  rationale       String @default("")
+  targetSkill     String @default("")
+  result          ProgressRecord?
+  learningDraft   Json?
+  jobId           String?
+  job             JobPosting? @relation(fields: [jobId], references: [id], onDelete: SetNull)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  completedAt     DateTime?
+  dueDate         String?
+  growthRecords   GrowthRecord[]
+}
+model GrowthRecord {
+  id               String @id @default(cuid())
+  title            String
+  knowledge        String
+  skillsGained     Json @default("[]")
+  experienceGained String @default("")
+  projectsGained   String @default("")
+  evidenceUrl      String?
+  achievedOn       String
+  milestoneId      String?
+  milestone        Milestone? @relation(fields: [milestoneId], references: [id], onDelete: SetNull)
+  jobId            String?
+  job              JobPosting? @relation(fields: [jobId], references: [id], onDelete: SetNull)
+  createdAt        DateTime @default(now())
+  @@index([achievedOn])
 }
 model ProgressRecord {
-  id        String @id @default(cuid())
-  profileId String?
-  profile   StudentProfile? @relation(fields: [profileId], references: [id])
-  kind      ProgressKind
-  title     String
-  detail    String
-  skills    Json?
-  createdAt DateTime @default(now())
+  id              String @id @default(cuid())
+  profileId       String?
+  profile         StudentProfile? @relation(fields: [profileId], references: [id])
+  kind            ProgressKind
+  title           String
+  detail          String
+  skills          Json?
+  profileSnapshot Json?
+  learningResult  Json?
+  milestoneId     String? @unique
+  milestone       Milestone? @relation(fields: [milestoneId], references: [id], onDelete: SetNull)
+  createdAt       DateTime @default(now())
 }
 
 model JobApplication {

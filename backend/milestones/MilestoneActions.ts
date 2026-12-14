@@ -1,40 +1,23 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { z } from "zod";
-import { db } from "@/backend/database/PrismaClient";
-import { ActionState, FormError, formFailure, input, long, required, validate } from "@/shared/FormValidation";
-import { completeMilestone, milestoneTypes, validDueDate } from "@/shared/milestones/MilestoneRules";
-
-const schema = z.object({
-  title: required("Hãy nhập tên cột mốc."), description: long, learned: long,
-  type: z.enum(milestoneTypes), jobId: z.string().max(120).nullable(),
-  dueDate: z.string().refine(validDueDate, "Hạn hoàn thành không hợp lệ.").nullable(),
-});
+import { type ActionState, formFailure, input } from "@/shared/FormValidation";
+import { parseSkills } from "@/backend/profile/ProfileService";
+import { removeMilestone, writeMilestone } from "./MilestoneService";
 
 export async function saveMilestone(id: string, _: ActionState, form: FormData): Promise<ActionState> {
   try {
     const intent = input(form, "intent");
-    if (intent === "delete" && id) {
-      await db.milestone.delete({ where: { id } });
-    } else {
-      const data = validate(schema, {
-        title: input(form, "title"), description: input(form, "description"), learned: input(form, "learned"),
-        type: input(form, "type"), jobId: input(form, "job") || null,
-        dueDate: input(form, "dueDate") || null,
-      });
-      await db.$transaction(async (tx) => {
-        const previous = id ? await tx.milestone.findUnique({ where: { id } }) : null;
-        if (id && !previous) throw new FormError("Cột mốc này không còn tồn tại.");
-        const completion = intent === "complete" ? completeMilestone(previous?.completedAt ?? null, new Date()) : null;
-        const fields = completion ? { ...data, status: completion.status, completedAt: completion.completedAt } : data;
-        if (previous) await tx.milestone.update({ where: { id }, data: fields });
-        else await tx.milestone.create({ data: fields });
-        if (completion?.recordCompletion) await tx.progressRecord.create({
-          data: { kind: "MILESTONE", title: data.title, detail: data.learned || "Đã hoàn thành cột mốc." },
-        });
-      });
-    }
+    if (intent === "delete" && id) await removeMilestone(id);
+    else await writeMilestone(id, {
+      title: input(form, "title"), description: input(form, "description"), career: input(form, "career"),
+      successCriteria: input(form, "successCriteria"), type: input(form, "type"), jobId: input(form, "job") || null,
+      dueDate: input(form, "dueDate") || null, complete: intent === "complete",
+      result: {
+        learned: input(form, "learned"), skills: parseSkills(input(form, "learnedSkills")),
+        experience: input(form, "learnedExperience"), projects: input(form, "learnedProjects"),
+      },
+    });
   } catch (error) {
     return formFailure(error);
   }

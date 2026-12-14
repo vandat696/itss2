@@ -1,4 +1,5 @@
 export const milestoneTypes = ["CV", "SKILL", "PROJECT", "RESEARCH", "INTERVIEW", "CLARIFY"] as const;
+export type MilestoneType = (typeof milestoneTypes)[number];
 export const milestoneLabels = {
   CV: "Cải thiện CV", SKILL: "Học thêm kỹ năng", PROJECT: "Hoàn thành dự án",
   RESEARCH: "Tìm hiểu công việc", INTERVIEW: "Chuẩn bị phỏng vấn", CLARIFY: "Làm rõ điều kiện tuyển dụng",
@@ -29,3 +30,9 @@ export function deadlineState(item: { status: string; dueDate: string | null }, 
 export function dueDateLabel(value: string) {
   return value.split("-").reverse().join("/");
 }
+
+export const milestoneTemplates = [
+  { type: "CV", title: "Bổ sung một dự án vào CV", description: "Chọn một dự án có liên quan đến công việc bạn muốn làm.", successCriteria: "CV có hai dòng mô tả việc bạn đã làm và kết quả đạt được." },
+  { type: "SKILL", title: "Thực hành một kỹ năng", description: "Chọn một kỹ năng từ JD, dành 30 phút thực hành.", successCriteria: "Hoàn thành một bài tập ngắn và ghi lại cách giải." },
+  { type: "PROJECT", title: "Hoàn thành một dự án nhỏ", description: "Chọn một bài toán phù hợp với vị trí bạn quan tâm.", successCriteria: "Có bản chạy thử và một đoạn mô tả kết quả." },
+] as const;

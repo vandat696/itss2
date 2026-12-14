@@ -10,16 +10,18 @@
     "start": "next start --hostname 127.0.0.1",
     "lint": "eslint .",
     "typecheck": "next typegen && tsc --noEmit",
-    "test": "vitest run",
-    "test:e2e": "playwright test",
+    "test": "vitest run --config tests/vitest.config.mts",
+    "test:e2e": "playwright test --config tests/playwright.config.ts",
     "db:setup": "node --env-file-if-exists=.env scripts/ValidateDatabaseConfig.mjs && prisma generate && prisma migrate deploy && tsx --env-file-if-exists=.env backend/prisma/SeedDemoJobs.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.19.0",
     "lucide-react": "^0.468.0",
+    "mammoth": "^1.13.1",
     "next": "^16.2.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
+    "unpdf": "^3.1.0",
     "zod": "^4.0.0"
   },
   "devDependencies": {

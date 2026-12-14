@@ -4,6 +4,8 @@ import { statusLabels, statusTones } from "@/shared/applications/ApplicationRule
 import type { Journey } from "@/backend/journey/JourneyQueries";
 import { dateLabel, Disclosure, RowLink, SectionTitle } from "@/frontend/components/SharedUi";
 
+import { learningDetailsSchema } from "@/backend/milestones/MilestoneService";
+
 function RecentApplications({ applications }: Pick<Journey, "applications">) {
   return (
     <section className="card stack">
@@ -23,13 +25,11 @@ function RecentApplications({ applications }: Pick<Journey, "applications">) {
 }
 
 export function JourneyActivitySidebar({ journey }: { journey: Journey }) {
-  const { applications, timeline, initial, initialSkills, profile } = journey;
+  const { applications, timeline, profile } = journey;
   const showProgress = Boolean(profile || timeline.length || journey.assessed);
   if (!showProgress && !applications.length) return null;
 
-  const latestCv = profile?.snapshots[0];
   const stats = [
-    { label: "Kỹ năng bổ sung", value: journey.added },
     { label: "Tin đã đánh giá", value: journey.assessed },
     { label: "Cơ hội đã lưu", value: journey.saved },
     { label: "Lần cập nhật CV", value: journey.cvUpdates },
@@ -37,18 +37,21 @@ export function JourneyActivitySidebar({ journey }: { journey: Journey }) {
 
   return (
     <aside className="stack">
-      {applications.length > 0 && <RecentApplications applications={applications} />}
       {showProgress && <section className="card stack">
         <SectionTitle>Nhật ký tiến bộ</SectionTitle>
         {timeline.length ? (
           <ol className="timeline">
-            {timeline.map((event) => (
-              <li key={event.id}>
+            {timeline.map((event) => {
+              const learning = learningDetailsSchema.safeParse(event.learningResult).data;
+              return <li key={event.id}>
                 <time dateTime={event.createdAt.toISOString()}>{dateLabel(event.createdAt)}</time>
                 <strong>{event.title}</strong>
                 <p>{event.detail}</p>
-              </li>
-            ))}
+                {learning?.experience && <p>Kinh nghiệm · {learning.experience}</p>}
+                {learning?.projects && <p>Dự án · {learning.projects}</p>}
+                {event.milestoneId && <Link className="text-link" href={`/milestones/${event.milestoneId}`}>Xem thành quả</Link>}
+              </li>;
+            })}
           </ol>
         ) : (
           <p className="muted">Các lần cập nhật hồ sơ và cột mốc hoàn thành sẽ xuất hiện ở đây.</p>
@@ -57,21 +60,9 @@ export function JourneyActivitySidebar({ journey }: { journey: Journey }) {
           <dl className="metrics">
             {stats.map(({ label, value }) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
           </dl>
-          <div className="stack compact">
-            <strong>Điểm xuất phát</strong>
-            {initial ? (
-              <>
-                <span>{initial.title}</span>
-                <p className="muted">{dateLabel(initial.createdAt)} · {initial.detail}</p>
-                {initialSkills.length > 0 && <p className="muted">Kỹ năng ban đầu · {initialSkills.join(", ")}</p>}
-                <small>{latestCv ? `CV gần nhất: ${latestCv.original}` : "Chưa đính kèm CV"}</small>
-              </>
-            ) : (
-              <Link className="text-link" href="/profile">Thiết lập hồ sơ</Link>
-            )}
-          </div>
         </Disclosure>
       </section>}
+      {applications.length > 0 && <RecentApplications applications={applications} />}
     </aside>
   );
 }
