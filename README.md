@@ -63,6 +63,8 @@ Frontend và backend chạy trong cùng ứng dụng Next.js. Tài liệu Phase 
 
 Cần Node.js 22.13+ hoặc Node.js 24, npm và một database PostgreSQL (khuyến nghị Neon).
 
+Khi cập nhật từ bản SQLite, giữ lại tệp `.db` và sao lưu `.env` trước khi thay cấu hình. Nếu `DATABASE_URL` còn bắt đầu bằng `file:`, hãy đổi sang PostgreSQL. Chạy lại `npm ci` để cài các thư viện đọc CV và `npm run db:setup` để cập nhật cơ sở dữ liệu. Dữ liệu SQLite cũ không tự chuyển sang PostgreSQL.
+
 ```powershell
 npm ci
 Copy-Item .env.example .env
@@ -76,6 +78,8 @@ Trên macOS/Linux, dùng `cp .env.example .env`. Mở [Michii](http://127.0.0.1:
 `npm run dev` và `npm run build` sao chép trang giới thiệu từ `frontend/landing/` vào `public/landing/`. Sau khi sửa nguồn, khởi động lại dev server để cập nhật bản sao. `npm run check` kiểm tra nguồn landing. `npm run build:landing` tạo bản tĩnh ở `dist/`. Các liên kết đến `/journey` cần ứng dụng Next.js. Xem [hướng dẫn landing](docs/LandingPageGuide.md).
 
 Để chạy bản production trên máy cá nhân, dùng `npm run build` rồi `npm start`.
+
+Nếu đã có bộ PostgreSQL cục bộ dạng đóng gói, có thể đặt `MICHII_LOCAL_POSTGRES` trong `.env` trỏ đến thư mục chứa `package/native/bin/pg_ctl` và cụm dữ liệu `cluster/` đã khởi tạo. Khi `DATABASE_URL` trỏ tới `127.0.0.1`, các lệnh `npm run db:setup`, `npm run dev` và `npm start` sẽ khởi động cụm này nếu cần. Bỏ trống biến đó nếu dùng dịch vụ PostgreSQL đã chạy sẵn hoặc Neon.
 
 ## Deploy lên Vercel với Neon
 

@@ -49,6 +49,10 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
             </div>
           </section>
         )}
+        <p className="muted">
+          Ứng dụng lưu hồ sơ trong PostgreSQL và tệp CV trên máy chủ chạy Michii.
+          Bản demo dùng chung một hồ sơ. Ai truy cập được ứng dụng cũng có thể xem hồ sơ và tải CV.
+        </p>
         <ProfileForm profile={profile} origin={origin} />
         {!!profile?.snapshots.length && (
           <div className="card">

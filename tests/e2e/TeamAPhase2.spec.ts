@@ -86,11 +86,15 @@ test("lọc lịch rảnh, phân tích số buổi và xem hai phiên bản đ�
   await page.getByRole("link", { name: "Sửa yêu cầu tuyển dụng" }).click();
   await page.getByLabel("Nội dung yêu cầu").fill("4");
   await page.getByRole("button", { name: "Xác nhận yêu cầu và xem mức độ phù hợp" }).click();
-  const history = page.getByRole("region", { name: "Lịch sử đối chiếu" });
-  await expect(history.getByText("100% phù hợp", { exact: true })).toBeVisible();
-  await expect(history.getByText("0% phù hợp", { exact: true })).toBeVisible();
+  const history = page.getByRole("region", { name: "Lịch sử và so sánh các lần đối chiếu" });
+  await history.getByText("Xem tất cả các lần đối chiếu đã lưu").click();
+  await expect(history.getByText("Lần 1 · 100% phù hợp", { exact: true })).toBeVisible();
+  await expect(history.getByText("Lần 2 · 0% phù hợp", { exact: true })).toBeVisible();
   const result = await request.get(`/api/jobs/${jobId}/assessments`);
-  expect((await result.json()).map((record: { percent: number }) => record.percent)).toEqual([0, 100]);
+  await expect(result).toBeOK();
+  expect(await result.json()).toMatchObject({
+    jobId, count: 2, latest: { percent: 0 }, assessments: [{ percent: 0 }, { percent: 100 }],
+  });
 });
 
 test("lưu nháp, hoàn thành, sửa thành quả và giữ nhật ký sau khi xóa cột mốc", async ({ page, request }) => {
@@ -110,17 +114,18 @@ test("lưu nháp, hoàn thành, sửa thành quả và giữ nhật ký sau khi 
   await page.getByLabel("Điều đã học").fill("Làm quen với kiểu dữ liệu.");
   await page.getByRole("button", { name: "Hoàn thành và lưu ghi nhận" }).click();
   await expect(page.getByText("Kỹ năng đã luyện qua cột mốc")).toBeVisible();
-  await expect(page.getByText("Làm quen với kiểu dữ liệu.")).toBeVisible();
+  const timeline = page.getByRole("region", { name: "Timeline thành quả phát triển" });
+  await expect(timeline.getByText("Làm quen với kiểu dữ liệu.")).toBeVisible();
   const before = await (await request.get(`${path}/result`)).json();
 
   const edited = await request.put(`${path}/result`, { data: { learned: "Đã áp dụng kiểu dữ liệu.", skills: ["TypeScript"], projects: "Đã chạy thử" } });
   await expect(edited).toBeOK();
   expect(await edited.json()).toMatchObject({ id: before.id, milestoneId, detail: "Đã áp dụng kiểu dữ liệu." });
   await page.reload();
-  await expect(page.getByText("Đã áp dụng kiểu dữ liệu.")).toBeVisible();
+  await expect(timeline.getByText("Đã áp dụng kiểu dữ liệu.")).toBeVisible();
   expect((await request.delete(path)).status()).toBe(204);
   await page.reload();
-  await expect(page.getByText("Đã áp dụng kiểu dữ liệu.")).toBeVisible();
+  await expect(timeline.getByText("Đã áp dụng kiểu dữ liệu.")).toBeVisible();
   await expect(page.getByRole("link", { name: /Cột mốc Phase 2/ })).toHaveCount(0);
 });
 

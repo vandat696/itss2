@@ -25,7 +25,7 @@ Phần landing đã được ghép vào ứng dụng Next.js tại `/`. Dùng `n
 
 ## Phạm vi
 
-Dialog là trải nghiệm minh họa độc lập. Ứng dụng Next.js đi kèm có backend SQLite, lưu hồ sơ, CV và cột mốc; chưa có tài khoản hoặc phân tích AI thật. SPEC và PLAN là tài liệu đề xuất của nhánh UI; phạm vi đang chạy được mô tả trong README và MvpScope.md. Giao diện hiện dùng tiếng Việt.
+Dialog chỉ dùng dữ liệu minh họa trong trình duyệt. Ứng dụng Next.js lưu hồ sơ, đơn ứng tuyển và cột mốc trong PostgreSQL. Tệp CV nằm trên máy chủ chạy ứng dụng. Bản demo chưa có tài khoản riêng nên ai truy cập được ứng dụng đều có thể xem dữ liệu và tải CV. Phạm vi đang chạy được mô tả trong README và MvpScope.md.
 
 ## Cấu trúc
 

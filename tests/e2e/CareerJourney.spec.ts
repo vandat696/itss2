@@ -19,7 +19,7 @@ test("hồ sơ, JD, đối chiếu, cột mốc và lịch sử sau khi tải l�
   await page.getByRole("button", { name: "Thêm khoảng giờ" }).click();
   await page.locator('input[name="cv"]').setInputFiles({ name: "bad.pdf", mimeType: "application/pdf", buffer: Buffer.from("invalid") });
   await page.getByRole("button", { name: "Lưu hồ sơ" }).click();
-  await expect(page.getByRole("alert").filter({ hasText: "CV cần là tệp PDF hợp lệ" })).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: "CV cần là tệp PDF hoặc DOCX hợp lệ" })).toBeVisible();
   await expect(page.getByLabel("Chuyên ngành")).toHaveValue("Công nghệ thông tin");
   await page.getByRole("button", { name: "Bỏ tệp đã chọn" }).click();
   await page.getByRole("button", { name: "Lưu hồ sơ" }).click();
@@ -36,18 +36,19 @@ test("hồ sơ, JD, đối chiếu, cột mốc và lịch sử sau khi tải l�
   await expect(page.getByText("Yêu cầu bắt buộc cần bổ sung")).toBeVisible();
   await expect(page.getByText("40%", { exact: true })).toBeVisible();
 
-  await page.getByRole("link", { name: "Tạo cột mốc cải thiện" }).click();
+  await page.getByRole("link", { name: "Tạo cột mốc thủ công" }).click();
   await expect(page.getByLabel("Tên cột mốc")).toHaveValue("Bổ sung: HTML");
   await page.getByRole("link", { name: "Hủy", exact: true }).click();
   await expect(page).toHaveURL(/\/jobs\/frontend-demo\/match$/);
-  await page.getByRole("link", { name: "Tạo cột mốc cải thiện" }).click();
+  await page.getByRole("link", { name: "Tạo mục tiêu cho HTML" }).click();
   await page.getByLabel("Tên cột mốc").fill("Ôn HTML");
   await page.getByRole("button", { name: "Lưu cột mốc" }).click();
   await page.getByRole("link", { name: /Ôn HTML/ }).click();
   await page.getByLabel("Điều đã học").fill("Đã luyện thẻ HTML ngữ nghĩa.");
   await page.getByRole("button", { name: "Hoàn thành và lưu ghi nhận" }).click();
   await expect(page.getByText("1 / 1 cột mốc đã hoàn thành")).toBeVisible();
-  await expect(page.getByText("Đã luyện thẻ HTML ngữ nghĩa.")).toBeVisible();
+  const timeline = page.getByRole("region", { name: "Timeline thành quả phát triển" });
+  await expect(timeline.getByText("Đã luyện thẻ HTML ngữ nghĩa.")).toBeVisible();
 
   await page.getByRole("link", { name: "Cập nhật hồ sơ" }).click();
   await upload(page, "cv-dau.pdf");
@@ -59,15 +60,16 @@ test("hồ sơ, JD, đối chiếu, cột mốc và lịch sử sau khi tải l�
   await page.getByRole("button", { name: "Lưu hồ sơ" }).click();
   await expect(page.getByText("CV: cv-moi.pdf")).toBeVisible();
   await page.reload();
-  await expect(page.getByText("Đã luyện thẻ HTML ngữ nghĩa.")).toBeVisible();
+  await expect(timeline.getByText("Đã luyện thẻ HTML ngữ nghĩa.")).toBeVisible();
   await expect(page.getByText("CV: cv-moi.pdf")).toBeVisible();
   await page.getByRole("link", { name: /Phù hợp 40%/ }).click();
-  await expect(page.getByText(/Đây là kết quả đã ghi nhận/)).toBeVisible();
-  await page.getByRole("link", { name: "Mở kết quả hiện tại" }).click();
+  await expect(page.getByText(/Hồ sơ hoặc yêu cầu tuyển dụng đã thay đổi sau lần đối chiếu này/)).toBeVisible();
+  await page.getByRole("link", { name: "Xem kết quả hiện tại" }).click();
   await expect(page.getByText("100%", { exact: true })).toBeVisible();
 
   await page.getByRole("link", { name: "Sửa yêu cầu tuyển dụng" }).click();
   await page.getByLabel("Nội dung yêu cầu").first().fill("TypeScript");
+  await page.getByRole("checkbox", { name: "Đã kiểm tra tiêu chí 1", exact: true }).check();
   await page.getByRole("button", { name: "Xác nhận yêu cầu và xem mức độ phù hợp" }).click();
   await expect(page.getByText("60%", { exact: true })).toBeVisible();
   await expect(page.getByText("Yêu cầu bắt buộc cần bổ sung")).toBeVisible();
@@ -79,7 +81,7 @@ test("hồ sơ, JD, đối chiếu, cột mốc và lịch sử sau khi tải l�
   page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Xóa cột mốc" }).click();
   await expect(page).toHaveURL(/\/journey$/);
-  await expect(page.getByText("Đã luyện thẻ HTML ngữ nghĩa.")).toBeVisible();
+  await expect(timeline.getByText("Đã luyện thẻ HTML ngữ nghĩa.")).toBeVisible();
   await expect(page.getByRole("link", { name: /Ôn HTML ngữ nghĩa/ })).toHaveCount(0);
 });
 

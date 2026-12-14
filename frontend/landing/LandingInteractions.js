@@ -7,15 +7,13 @@ const icon = (name) => `<svg class="icon" aria-hidden="true"><use href="#i-${nam
 // Navigation is available without JavaScript; only the mobile disclosure needs it.
 const menuToggle = $('.menu-toggle');
 const mobileNav = $('#mobile-nav');
-function closeMenu() {
-  menuToggle.setAttribute('aria-expanded', 'false');
-  mobileNav.hidden = true;
+function setMenuOpen(open) {
+  menuToggle.setAttribute('aria-expanded', String(open));
+  menuToggle.setAttribute('aria-label', open ? 'Đóng menu' : 'Mở menu');
+  mobileNav.hidden = !open;
 }
-menuToggle.addEventListener('click', () => {
-  const isOpen = menuToggle.getAttribute('aria-expanded') === 'true';
-  menuToggle.setAttribute('aria-expanded', String(!isOpen));
-  mobileNav.hidden = isOpen;
-});
+const closeMenu = () => setMenuOpen(false);
+menuToggle.addEventListener('click', () => setMenuOpen(mobileNav.hidden));
 $$('a', mobileNav).forEach((link) => link.addEventListener('click', closeMenu));
 document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape' && !mobileNav.hidden) {
@@ -179,7 +177,9 @@ demoPanel.addEventListener('click', (event) => {
     demoState.milestone = demoState.job;
     if (changedJob) demoState.completed = false;
     renderDemo(2, true);
-    announce('Đã tạo cột mốc mẫu. Bạn có thể thử đánh dấu hoàn thành.');
+    announce(demoState.completed
+      ? 'Cột mốc mẫu này đã hoàn thành. Bạn có thể xem lại ghi nhận hoặc thử lại hành trình.'
+      : 'Đã tạo cột mốc mẫu. Bạn có thể thử đánh dấu hoàn thành.');
   }
   if (event.target.closest('[data-complete-milestone]')) {
     demoState.completed = true;

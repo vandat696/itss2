@@ -40,7 +40,7 @@ export default async function ApplicationsPage({ searchParams }: { searchParams:
     <div className="application-stats">{stats.map(({ label, value, icon: Icon, tone }) => <article className="card application-stat" key={label}><span className={`tile-icon ${tone}`}><Icon size={19} /></span><div><strong>{value}</strong><small>{label}</small></div></article>)}</div>
     <div className="application-layout">
       <section className="card stack">
-        <SectionTitle detail={`${shown.length} / ${applications.length} đơn · Dữ liệu được lưu trên máy`}>Những cơ hội bạn đã chọn</SectionTitle>
+        <SectionTitle detail={`${shown.length} / ${applications.length} đơn · Đơn được lưu trong PostgreSQL của ứng dụng.`}>Những cơ hội bạn đã chọn</SectionTitle>
         <form className="application-search" key={`${query.q ?? ""}-${status ?? ""}`}>
           {status && <input type="hidden" name="status" value={status} />}
           <Field label="Tìm đơn ứng tuyển"><input name="q" defaultValue={query.q} placeholder="Vị trí, công ty hoặc ghi chú…" /></Field><button className="button secondary"><Search size={17} /> Tìm</button>

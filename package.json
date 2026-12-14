@@ -3,10 +3,12 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
+    "predev": "node --env-file-if-exists=.env scripts/StartLocalPostgres.mjs",
     "dev": "node scripts/PrepareNextLanding.mjs && next dev --webpack --hostname 127.0.0.1",
     "build": "node scripts/PrepareNextLanding.mjs && next build --webpack",
     "build:landing": "node scripts/BuildStaticLanding.mjs",
     "check": "node --check frontend/landing/LandingInteractions.js && node scripts/CheckLandingAssets.mjs",
+    "prestart": "node --env-file-if-exists=.env scripts/StartLocalPostgres.mjs",
     "start": "next start --hostname 127.0.0.1",
     "lint": "eslint .",
     "typecheck": "next typegen && tsc --noEmit",
