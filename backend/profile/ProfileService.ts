@@ -6,7 +6,7 @@ import { db } from "@/backend/database/PrismaClient";
 import { FormError, long, short, validate } from "@/shared/FormValidation";
 import { dedupeCanonicalSkills } from "@/shared/matching/SkillDictionary";
 import { resolveImmutableBaseline } from "@/shared/profile/BaselineProfileRules";
-import { profileId, slotsSchema, skillsSchema } from "./ProfileData";
+import { slotsSchema, skillsSchema } from "./ProfileData";
 import { cvDirectory } from "./CvStorage";
 import { validatedCvFile } from "./CvValidation";
 
@@ -28,8 +28,12 @@ export function normalizeSkills(values: string[]) {
 
 export const parseSkills = (value: string) => normalizeSkills(value.split(","));
 
-export async function readBaseline() {
-  const row = await db.baselineProfile.findUnique({ where: { profileId } });
+export async function readBaseline(userId: string) {
+  const profileRow = await db.studentProfile.findUnique({
+    where: { userId },
+    select: { id: true, baseline: true },
+  });
+  const row = profileRow?.baseline;
   if (row) {
     const profile = {
       major: row.major,
@@ -53,7 +57,7 @@ export async function readBaseline() {
     };
   }
   const legacy = await db.progressRecord.findFirst({
-    where: { profileId, kind: "BASELINE" },
+    where: { userId, kind: "BASELINE" },
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
   });
   if (!legacy) return null;
@@ -66,7 +70,12 @@ export async function readBaseline() {
   };
 }
 
-export async function writeProfile(input: unknown, mode: "upsert" | "create" | "update", file?: File) {
+export async function writeProfile(
+  userId: string,
+  input: unknown,
+  mode: "upsert" | "create" | "update",
+  file?: File,
+) {
   const data = validate(profileSchema, input);
   data.skills = normalizeSkills(data.skills);
   if (
@@ -88,8 +97,8 @@ export async function writeProfile(input: unknown, mode: "upsert" | "create" | "
       uploaded = { key, path, original: file.name.slice(0, 200) };
     }
     return await db.$transaction(async (tx) => {
-      const where = { id: profileId };
-      const create = { id: profileId, ...data };
+      const where = { userId };
+      const create = { userId, ...data };
       const profile =
         mode === "create"
           ? await tx.studentProfile.create({ data: create })
@@ -97,7 +106,7 @@ export async function writeProfile(input: unknown, mode: "upsert" | "create" | "
             ? await tx.studentProfile.update({ where, data })
             : await tx.studentProfile.upsert({ where, create, update: data });
 
-      const existingBaselineRow = await tx.baselineProfile.findUnique({ where: { profileId } });
+      const existingBaselineRow = await tx.baselineProfile.findUnique({ where: { profileId: profile.id } });
       const existingBaseline = existingBaselineRow
         ? {
             id: existingBaselineRow.id,
@@ -116,25 +125,26 @@ export async function writeProfile(input: unknown, mode: "upsert" | "create" | "
           }
         : null;
 
-      const baselineResolution = resolveImmutableBaseline(existingBaseline, profileId, data, Boolean(uploaded));
+      const baselineResolution = resolveImmutableBaseline(existingBaseline, profile.id, data, Boolean(uploaded));
       if (baselineResolution.action === "CREATE") {
         await tx.baselineProfile.create({ data: baselineResolution.data });
       }
 
-      const firstCv = uploaded && !(await tx.cvSnapshot.count({ where: { profileId } }));
+      const firstCv = uploaded && !(await tx.cvSnapshot.count({ where: { profileId: profile.id } }));
       if (uploaded) {
         await tx.cvSnapshot.create({
-          data: { profileId, original: uploaded.original, fileKey: uploaded.key, skills: data.skills },
+          data: { profileId: profile.id, original: uploaded.original, fileKey: uploaded.key, skills: data.skills },
         });
       }
 
       const existingLegacyBaseline = await tx.progressRecord.findFirst({
-        where: { profileId, kind: "BASELINE" },
+        where: { userId, profileId: profile.id, kind: "BASELINE" },
         select: { id: true },
       });
       await tx.progressRecord.create({
         data: {
-          profileId,
+          userId,
+          profileId: profile.id,
           kind: existingLegacyBaseline ? "PROFILE" : "BASELINE",
           title: !existingLegacyBaseline
             ? "Tạo hồ sơ đầu tiên"

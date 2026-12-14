@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { requireUser } from "@/backend/auth/Session";
 import { SearchParams, singleValues } from "@/frontend/routing/SearchParams";
 import { readMilestonePage } from "@/backend/milestones/MilestoneQueries";
 import { Back, Heading } from "@/frontend/components/SharedUi";
@@ -9,11 +10,12 @@ import { milestoneTypes } from "@/shared/milestones/MilestoneRules";
 
 export default async function MilestonePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<SearchParams> }) {
   const [{ id }, rawQuery] = await Promise.all([params, searchParams]);
+  const user = await requireUser(`/milestones/${id}`);
   const query = singleValues(rawQuery, ["from", "job", "title", "type", "assessment"]);
   const isNew = id === "new";
-  const { milestone, jobs, assessment, job } = await readMilestonePage(id, query.job, query.assessment);
+  const { milestone, jobs, assessment, job } = await readMilestonePage(user.id, id, query.job, query.assessment);
   if (!isNew && !milestone) redirect("/journey");
-  const fromMatch = query.from === "match" && job && (job.confirmedAt || assessment);
+  const fromMatch = query.from === "match" && job && (job.confirmedAt || job.sample || assessment);
   const back = fromMatch ? `/jobs/${job.id}/match${assessment ? `?assessment=${assessment.id}` : ""}` : "/journey";
   const type = milestoneTypes.find((item) => item === query.type) ?? "RESEARCH";
   const details = learningDetailsSchema.safeParse(milestone?.result?.learningResult).data;

@@ -3,7 +3,6 @@ import { db } from "@/backend/database/PrismaClient";
 import { days, timePattern } from "@/shared/matching/JobMatchingRules";
 import type { BaselineSnapshotData } from "@/shared/career/CareerTypes";
 
-export const profileId = "student";
 export const slotSchema = z
   .object({
     day: z.number().refine((day) => days.includes(day)),
@@ -14,9 +13,9 @@ export const slotSchema = z
 export const slotsSchema = z.array(slotSchema).max(28);
 export const skillsSchema = z.array(z.string());
 
-export async function readProfile() {
+export async function readProfile(userId: string) {
   const profile = await db.studentProfile.findUnique({
-    where: { id: profileId },
+    where: { userId },
     include: {
       baseline: true,
       snapshots: {

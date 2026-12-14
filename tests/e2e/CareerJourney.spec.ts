@@ -1,4 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
+import { signUpTestUser } from "./AuthHelper";
+
+test.beforeEach(async ({ page }) => {
+  await signUpTestUser(page);
+});
 
 function cv(name: string) {
   return { name, mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.7\n%%EOF\n") };

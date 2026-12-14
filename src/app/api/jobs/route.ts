@@ -1,12 +1,16 @@
+import { requireApiUser } from "@/backend/auth/Session";
 import { db } from "@/backend/database/PrismaClient";
 import { ApiError, handleApi, json, readJson } from "@/backend/http/JsonApi";
+import { visibleJobsWhere } from "@/backend/jobs/JobPostingQueries";
 import { createJobApiSchema, findDuplicateJob } from "@/shared/jobs/CommonDemoJobs";
 
 export const dynamic = "force-dynamic";
 
 export const GET = () =>
   handleApi(async () => {
+    const user = await requireApiUser();
     const jobs = await db.jobPosting.findMany({
+      where: visibleJobsWhere(user.id),
       include: { requirements: { orderBy: { order: "asc" } } },
       orderBy: [{ sample: "desc" }, { updatedAt: "desc" }],
     });
@@ -18,6 +22,7 @@ export const GET = () =>
 
 export const POST = (request: Request) =>
   handleApi(async () => {
+    const user = await requireApiUser();
     const body = await readJson(request);
     const parsed = createJobApiSchema.safeParse(body);
     if (!parsed.success) {
@@ -26,6 +31,7 @@ export const POST = (request: Request) =>
 
     const input = parsed.data;
     const existing = await db.jobPosting.findMany({
+      where: visibleJobsWhere(user.id),
       select: { id: true, title: true, company: true, sourceUrl: true, applyUrl: true },
     });
     const duplicate = findDuplicateJob(existing, {
@@ -43,6 +49,7 @@ export const POST = (request: Request) =>
 
     const created = await db.jobPosting.create({
       data: {
+        userId: user.id,
         title: input.title,
         company: input.company,
         major: input.major,

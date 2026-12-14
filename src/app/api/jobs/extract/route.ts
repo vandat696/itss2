@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { requireApiUser } from "@/backend/auth/Session";
 import { handleApi, json, readJson } from "@/backend/http/JsonApi";
 import { extractStructuredJd } from "@/shared/jobs/JobRequirementExtraction";
 import { validate } from "@/shared/FormValidation";
@@ -28,6 +29,7 @@ const extractSchema = z.object({
 
 export const POST = (request: Request) =>
   handleApi(async () => {
+    await requireApiUser();
     const { text, sourceUrl } = validate(extractSchema, await readJson(request));
     return json(extractStructuredJd(text, sourceUrl || null));
   });

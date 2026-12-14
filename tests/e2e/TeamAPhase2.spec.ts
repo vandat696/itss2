@@ -1,4 +1,9 @@
 import { expect, test } from "@playwright/test";
+import { signUpTestUser } from "./AuthHelper";
+
+test.beforeEach(async ({ page }) => {
+  await signUpTestUser(page);
+});
 
 function textCv() {
   const stream = "BT /F1 12 Tf 72 740 Td (Major: Computer Science) Tj 0 -22 Td (Technical Skills: Python, Docker) Tj 0 -22 Td (Experience: Built a student portal) Tj ET";
@@ -20,7 +25,8 @@ function textCv() {
   return { name: "test-profile.pdf", mimeType: "application/pdf", buffer: Buffer.from(pdf) };
 }
 
-test("xem trước CV, giữ dữ liệu nhập tay và giữ nguyên bản chụp ban đầu", async ({ page, request }) => {
+test("xem trước CV, giữ dữ liệu nhập tay và giữ nguyên bản chụp ban đầu", async ({ page }) => {
+  const request = page.request;
   const baselineBefore = await request.get("/api/profile/baseline");
   expect([200, 404]).toContain(baselineBefore.status());
   const initial = baselineBefore.ok() ? await baselineBefore.json() : undefined;
@@ -56,7 +62,8 @@ test("xem trước CV, giữ dữ liệu nhập tay và giữ nguyên bản ch�
   expect(duplicate.status()).toBe(409);
 });
 
-test("lọc lịch rảnh, phân tích số buổi và xem hai phiên bản đối chiếu", async ({ page, request }) => {
+test("lọc lịch rảnh, phân tích số buổi và xem hai phiên bản đối chiếu", async ({ page }) => {
+  const request = page.request;
   const profile = {
     major: "Công nghệ thông tin", year: "", skills: ["HTML", "React"], experience: "",
     months: 0, projects: "", weeklySessions: 3, availability: [{ day: 2, start: "09:00", end: "12:00" }],
@@ -97,7 +104,8 @@ test("lọc lịch rảnh, phân tích số buổi và xem hai phiên bản đ�
   });
 });
 
-test("lưu nháp, hoàn thành, sửa thành quả và giữ nhật ký sau khi xóa cột mốc", async ({ page, request }) => {
+test("lưu nháp, hoàn thành, sửa thành quả và giữ nhật ký sau khi xóa cột mốc", async ({ page }) => {
+  const request = page.request;
   await page.goto("/milestones/new");
   await page.getByLabel("Mẫu cột mốc").selectOption("PROJECT");
   await page.getByRole("button", { name: "Áp dụng mẫu" }).click();

@@ -113,10 +113,10 @@ Có thể dùng Chrome đã cài bằng cách đặt `PLAYWRIGHT_CHANNEL=chrome`
 
 ## Dữ liệu và phạm vi
 
-- Database dùng PostgreSQL qua `DATABASE_URL`; `DIRECT_URL` là kết nối trực tiếp dùng cho migration. Tệp CV hiện được lưu dưới `data/cv/` với định danh riêng.
-- CV là PDF tối đa 5 MB. Phần gợi ý đọc văn bản của PDF tối đa 12 trang. Bạn duyệt và áp dụng gợi ý cho các trường còn trống trước khi lưu. Đối chiếu dùng dữ liệu hồ sơ đã lưu. Trang hồ sơ hiển thị 5 CV gần nhất và cho phép tải lại.
+- Database dùng PostgreSQL qua `DATABASE_URL`; `DIRECT_URL` là kết nối trực tiếp dùng cho migration. Tệp CV hiện được lưu dưới `data/cv/` với định danh riêng và chỉ tài khoản sở hữu mới có quyền tải xuống.
+- Ứng dụng hỗ trợ đăng ký (`/register`) và đăng nhập (`/login`) bằng email/mật khẩu (băm bằng `scrypt`, quản lý phiên qua bảng `Session` và cookie `HttpOnly`). Mỗi tài khoản có hồ sơ năng lực, CV, cột mốc, kết quả đối chiếu, tin tuyển dụng tự thêm và đơn ứng tuyển riêng biệt; chỉ các tin mẫu (`Tin mẫu`) được hiển thị chung và sẽ tự nhân bản sang bản riêng nếu người dùng chỉnh sửa.
+- CV là PDF hoặc DOCX tối đa 5 MB. Phần gợi ý đọc văn bản của PDF tối đa 12 trang. Bạn duyệt và áp dụng gợi ý cho các trường còn trống trước khi lưu. Đối chiếu dùng dữ liệu hồ sơ đã lưu. Trang hồ sơ hiển thị 5 CV gần nhất và cho phép tải lại.
 - Cột mốc có hạn hoàn thành tùy chọn. Hành trình đánh dấu đến hạn hôm nay, quá hạn và có bộ lọc đang mở / quá hạn / hoàn thành. Các mục đang mở được xếp theo hạn gần nhất. Ngày hạn được giữ nguyên theo lịch; trạng thái hôm nay dùng múi giờ Việt Nam (UTC+7).
 - Tin có nhãn **Tin mẫu** là dữ liệu giả lập. Không có liên kết ứng tuyển giả.
-- Đây là bản demo một người dùng, chạy trên loopback, không có xác thực. Thiết kế này không phù hợp để triển khai công khai cho nhiều người dùng.
 
 Xem thêm [Kiến trúc](docs/ApplicationArchitecture.md), [Luồng màn hình](docs/ScreenFlow.md) và [Phạm vi MVP](docs/MvpScope.md).

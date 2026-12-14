@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { signUpTestUser } from "./AuthHelper";
 
 test("UI Michii mới nối với ứng dụng và giữ bản trải nghiệm mẫu", async ({ page }) => {
   const errors: string[] = [];
@@ -17,6 +18,7 @@ test("UI Michii mới nối với ứng dụng và giữ bản trải nghiệm m
   const tabs = page.getByRole("tablist", { name: "Các bước trải nghiệm" });
   await tabs.getByRole("tab").first().press("ArrowRight");
   await expect(tabs.getByRole("tab").nth(1)).toHaveAttribute("aria-selected", "true");
+  await signUpTestUser(page);
   await page.getByRole("link", { name: "Bắt đầu hành trình", exact: true }).click();
   await expect(page).toHaveURL(/\/journey$/);
   await expect(page.getByRole("heading", { name: "Hành trình tìm việc", exact: true })).toBeVisible();

@@ -3,7 +3,9 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { requireUser } from "@/backend/auth/Session";
 import { db } from "@/backend/database/PrismaClient";
+import { visibleJobsWhere } from "@/backend/jobs/JobPostingQueries";
 import { ActionState, FormError, formFailure, input, long, required, short } from "@/shared/FormValidation";
 import { isDuplicateMilestone } from "@/shared/milestones/GoalSuggestionEngine";
 import { milestoneTypes, validDueDate } from "@/shared/milestones/MilestoneRules";
@@ -24,6 +26,7 @@ const selectedGoalSchema = z.object({
 });
 
 export async function saveSelectedGoals(jobId: string, _: ActionState, form: FormData): Promise<ActionState> {
+  const user = await requireUser(`/jobs/${jobId}/goals`);
   try {
     const raw = input(form, "selectedGoals");
     let parsedJson: unknown;
@@ -32,12 +35,24 @@ export async function saveSelectedGoals(jobId: string, _: ActionState, form: For
     } catch {
       throw new FormError("Dữ liệu mục tiêu gửi lên không hợp lệ.");
     }
-    const parsedList = z.array(selectedGoalSchema).min(1, "Hãy chọn ít nhất 1 mục tiêu gợi ý trước khi lưu.").safeParse(parsedJson);
+    const parsedList = z
+      .array(selectedGoalSchema)
+      .min(1, "Hãy chọn ít nhất 1 mục tiêu gợi ý trước khi lưu.")
+      .safeParse(parsedJson);
     if (!parsedList.success) {
       throw new FormError(parsedList.error.issues[0]?.message ?? "Hãy kiểm tra lại các mục tiêu đã chọn.");
     }
 
+    if (jobId) {
+      const visibleJob = await db.jobPosting.findFirst({
+        where: { id: jobId, ...visibleJobsWhere(user.id) },
+        select: { id: true },
+      });
+      if (!visibleJob) throw new FormError("Tin tuyển dụng này không còn tồn tại.");
+    }
+
     const existing = await db.milestone.findMany({
+      where: { userId: user.id },
       select: { title: true, type: true, targetSkill: true, jobId: true },
     });
 
@@ -64,6 +79,7 @@ export async function saveSelectedGoals(jobId: string, _: ActionState, form: For
       toCreate.map((goal) =>
         db.milestone.create({
           data: {
+            userId: user.id,
             title: goal.title,
             description: goal.description,
             successCriteria: goal.completionCriteria,

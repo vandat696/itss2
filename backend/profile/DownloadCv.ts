@@ -1,11 +1,20 @@
 import { readFile } from "node:fs/promises";
 import { resolve, sep } from "node:path";
+import { getCurrentUser } from "@/backend/auth/Session";
 import { db } from "@/backend/database/PrismaClient";
-import { profileId } from "./ProfileData";
 import { cvDirectory } from "./CvStorage";
 
 export async function downloadCv(id: string) {
-  const snapshot = await db.cvSnapshot.findFirst({ where: { id, profileId } });
+  const user = await getCurrentUser();
+  if (!user) {
+    return new Response("Vui lòng đăng nhập để tải CV.", {
+      status: 401,
+      headers: { "Cache-Control": "no-store" },
+    });
+  }
+  const snapshot = await db.cvSnapshot.findFirst({
+    where: { id, profile: { userId: user.id } },
+  });
   const missing = () =>
     new Response("Không tìm thấy tệp CV.", { status: 404, headers: { "Cache-Control": "no-store" } });
   if (!snapshot) return missing();

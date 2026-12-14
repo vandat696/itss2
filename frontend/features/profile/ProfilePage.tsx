@@ -1,4 +1,5 @@
 import { Download, Flag } from "lucide-react";
+import { requireUser } from "@/backend/auth/Session";
 import { readJob } from "@/backend/jobs/JobPostingQueries";
 import { readProfile } from "@/backend/profile/ProfileData";
 import { readBaseline } from "@/backend/profile/ProfileService";
@@ -7,13 +8,14 @@ import { Back, dateLabel, Disclosure, Heading } from "@/frontend/components/Shar
 import { SearchParams, singleValues } from "@/frontend/routing/SearchParams";
 
 export default async function ProfilePage({ searchParams }: { searchParams: Promise<SearchParams> }) {
-  const query = singleValues(await searchParams, ["job"]);
+  const [user, rawQuery] = await Promise.all([requireUser("/profile"), searchParams]);
+  const query = singleValues(rawQuery, ["job"]);
   const [profile, baseline, job] = await Promise.all([
-    readProfile(),
-    readBaseline(),
-    query.job ? readJob(query.job) : null,
+    readProfile(user.id),
+    readBaseline(user.id),
+    query.job ? readJob(user.id, query.job) : null,
   ]);
-  const origin = job?.confirmedAt ? job.id : "";
+  const origin = job && (job.confirmedAt || job.sample) ? job.id : "";
   return (
     <div className="reading-width">
       <Back href={origin ? `/jobs/${origin}/match` : "/journey"}>
@@ -50,8 +52,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
           </section>
         )}
         <p className="muted">
-          Ứng dụng lưu hồ sơ trong PostgreSQL và tệp CV trên máy chủ chạy Michii.
-          Bản demo dùng chung một hồ sơ. Ai truy cập được ứng dụng cũng có thể xem hồ sơ và tải CV.
+          Hồ sơ năng lực và tệp CV được lưu riêng theo tài khoản <strong>{user.email}</strong>. Chỉ tài khoản của bạn mới có quyền xem, chỉnh sửa và tải lại CV.
         </p>
         <ProfileForm profile={profile} origin={origin} />
         {!!profile?.snapshots.length && (

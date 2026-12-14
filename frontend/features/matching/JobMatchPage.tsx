@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { requireUser } from "@/backend/auth/Session";
 import { readAssessment, readAssessmentHistory, recordAssessment } from "@/backend/matching/AssessmentData";
 import { singleValues, type SearchParams } from "@/frontend/routing/SearchParams";
 import { Back, Heading } from "@/frontend/components/SharedUi";
@@ -13,13 +14,16 @@ type Props = { params: Promise<{ id: string }>; searchParams: Promise<SearchPara
 
 export default async function MatchPage({ params, searchParams }: Props) {
   const [{ id }, rawQuery] = await Promise.all([params, searchParams]);
+  const user = await requireUser(`/jobs/${id}/match`);
   const query = singleValues(rawQuery, ["assessment", "saved", "updated"]);
-  const result = query.assessment ? await readAssessment(id, query.assessment) : await recordAssessment(id);
+  const result = query.assessment
+    ? await readAssessment(user.id, id, query.assessment)
+    : await recordAssessment(user.id, id);
   if (!result?.job) redirect("/jobs");
   if (!result.assessment) redirect(`/jobs?job=${id}`);
 
   const { job, profile, assessment } = result;
-  const history = await readAssessmentHistory(id);
+  const history = await readAssessmentHistory(user.id, id);
   const revisionChanged =
     assessment.jobRevision !== job.revision ||
     assessment.profileRevision.getTime() !== (profile?.updatedAt.getTime() ?? 0);
