@@ -1,4 +1,9 @@
 import { expect, test } from "@playwright/test";
+import { signUpTestUser } from "./AuthHelper";
+
+test.beforeEach(async ({ page }) => {
+  await signUpTestUser(page);
+});
 
 test("gợi ý JD, xác nhận nguồn, giải thích và giữ nguyên đánh giá cũ", async ({ page }, testInfo) => {
   await page.goto("/profile");

@@ -2,20 +2,24 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { requireUser } from "@/backend/auth/Session";
 import { db } from "@/backend/database/PrismaClient";
 import { ActionState, FormError, formFailure, input } from "@/shared/FormValidation";
-import { profileId } from "@/backend/profile/ProfileData";
 import { outcomes, Outcome, score, selfAssessmentExplanation } from "@/shared/matching/JobMatchingRules";
 import { itemSchema, noProfileRevision, recordAssessment } from "./AssessmentData";
 
 export async function updateAssessment(id: string, _: ActionState, form: FormData): Promise<ActionState> {
+  const user = await requireUser("/jobs");
   let jobId: string;
   const save = input(form, "intent") === "save";
   try {
     jobId = await db.$transaction(async (tx) => {
-      const row = await tx.matchAssessment.findUnique({ where: { id }, include: { job: true } });
+      const row = await tx.matchAssessment.findFirst({
+        where: { id, userId: user.id },
+        include: { job: true },
+      });
       if (!row) throw new FormError("Không tìm thấy kết quả đánh giá.");
-      const profile = await tx.studentProfile.findUnique({ where: { id: profileId } });
+      const profile = await tx.studentProfile.findUnique({ where: { userId: user.id } });
       if (
         row.jobRevision !== row.job.revision ||
         row.profileRevision.getTime() !== (profile?.updatedAt ?? noProfileRevision).getTime()
@@ -31,7 +35,13 @@ export async function updateAssessment(id: string, _: ActionState, form: FormDat
           : { ...item, outcome: selected, method: "SELF" as const, explanation: selfAssessmentExplanation(selected) };
       });
       await tx.matchAssessment.update({ where: { id }, data: { percent: score(items), items } });
-      if (save) await tx.savedJob.upsert({ where: { jobId: row.jobId }, create: { jobId: row.jobId }, update: {} });
+      if (save) {
+        await tx.savedJob.upsert({
+          where: { userId_jobId: { userId: user.id, jobId: row.jobId } },
+          create: { userId: user.id, jobId: row.jobId },
+          update: {},
+        });
+      }
       return row.jobId;
     });
   } catch (error) {
@@ -42,9 +52,10 @@ export async function updateAssessment(id: string, _: ActionState, form: FormDat
 }
 
 export async function reassessWithNote(jobId: string, _: ActionState, form: FormData): Promise<ActionState> {
+  const user = await requireUser(`/jobs/${jobId}/match`);
   try {
     const note = input(form, "note").trim().slice(0, 500);
-    const { job, assessment } = await recordAssessment(jobId, { note, forceNew: true });
+    const { job, assessment } = await recordAssessment(user.id, jobId, { note, forceNew: true });
     if (!job || !assessment) {
       throw new FormError("Hãy xác nhận các điều kiện của tin tuyển dụng trước khi lưu bản đối chiếu mới.");
     }

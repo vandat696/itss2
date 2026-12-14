@@ -10,6 +10,7 @@ import {
   Plus,
   Search,
 } from "lucide-react";
+import { requireUser } from "@/backend/auth/Session";
 import { readProfile } from "@/backend/profile/ProfileData";
 import { fitsProfileSchedule, scheduleSlots } from "@/backend/jobs/JobScheduleFilter";
 import { readJobs, type Job } from "@/backend/jobs/JobPostingQueries";
@@ -101,7 +102,8 @@ function RecommendationCard({
 }
 
 export default async function JobsPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
-  const [jobs, profile, rawQuery] = await Promise.all([readJobs(), readProfile(), searchParams]);
+  const [user, rawQuery] = await Promise.all([requireUser("/jobs"), searchParams]);
+  const [jobs, profile] = await Promise.all([readJobs(user.id), readProfile(user.id)]);
   const query = singleValues(rawQuery, ["job", ...filters]);
   const available = query.available === "1";
   const filterDay = days.find((day) => String(day) === query.day);

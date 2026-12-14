@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { db } from "@/backend/database/PrismaClient";
+import { visibleJobsWhere } from "@/backend/jobs/JobPostingQueries";
 import { readProfile } from "@/backend/profile/ProfileData";
 import { MatchingService, criteria, outcomes, requirementTypes, score } from "@/shared/matching/JobMatchingRules";
 import { evaluateScheduleCompatibility } from "@/shared/matching/ScheduleMatcher";
@@ -34,7 +35,8 @@ export const scheduleReportSchema = z.object({
 });
 
 export const noProfileRevision = new Date(0);
-export const assessmentKey = (id: string, revision: number, updatedAt: Date | undefined) => ({
+export const assessmentKey = (userId: string, id: string, revision: number, updatedAt: Date | undefined) => ({
+  userId,
   jobId: id,
   jobRevision: revision,
   profileRevision: updatedAt ?? noProfileRevision,
@@ -45,16 +47,24 @@ function parseScheduleReport(raw: unknown): ScheduleConflictReport | null {
   return parsed.success ? parsed.data : null;
 }
 
-export async function recordAssessment(jobId: string, options?: { note?: string; forceNew?: boolean }) {
-  const [job, profile] = await Promise.all([
-    db.jobPosting.findUnique({
-      where: { id: jobId },
-      include: { requirements: { orderBy: { order: "asc" } }, saved: true },
+export async function recordAssessment(
+  userId: string,
+  jobId: string,
+  options?: { note?: string; forceNew?: boolean },
+) {
+  const [rawJob, profile] = await Promise.all([
+    db.jobPosting.findFirst({
+      where: { id: jobId, ...visibleJobsWhere(userId) },
+      include: {
+        requirements: { orderBy: { order: "asc" } },
+        saved: { where: { userId } },
+      },
     }),
-    readProfile(),
+    readProfile(userId),
   ]);
-  if (!job?.confirmedAt) return { job, profile, assessment: null };
-  const key = assessmentKey(job.id, job.revision, profile?.updatedAt);
+  const job = rawJob ? { ...rawJob, saved: rawJob.saved[0] ?? null } : null;
+  if (!job || (!job.confirmedAt && !job.sample)) return { job, profile, assessment: null };
+  const key = assessmentKey(userId, job.id, job.revision, profile?.updatedAt);
   const scheduleReport = evaluateScheduleCompatibility(
     profile
       ? {
@@ -109,13 +119,20 @@ export async function recordAssessment(jobId: string, options?: { note?: string;
   };
 }
 
-export async function readAssessment(jobId: string, assessmentId: string) {
+export async function readAssessment(userId: string, jobId: string, assessmentId: string) {
   const [row, profile] = await Promise.all([
     db.matchAssessment.findFirst({
-      where: { id: assessmentId, jobId },
-      include: { job: { include: { saved: true, requirements: { orderBy: { order: "asc" } } } } },
+      where: { id: assessmentId, jobId, userId },
+      include: {
+        job: {
+          include: {
+            saved: { where: { userId } },
+            requirements: { orderBy: { order: "asc" } },
+          },
+        },
+      },
     }),
-    readProfile(),
+    readProfile(userId),
   ]);
   if (!row) return null;
   const fallbackReport = evaluateScheduleCompatibility(
@@ -133,7 +150,7 @@ export async function readAssessment(jobId: string, assessmentId: string) {
     },
   );
   return {
-    job: row.job,
+    job: { ...row.job, saved: row.job.saved[0] ?? null },
     profile,
     assessment: {
       ...row,
@@ -143,9 +160,9 @@ export async function readAssessment(jobId: string, assessmentId: string) {
   };
 }
 
-export async function readAssessmentHistory(jobId: string) {
+export async function readAssessmentHistory(userId: string, jobId: string) {
   const rows = await db.matchAssessment.findMany({
-    where: { jobId },
+    where: { jobId, userId },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
   });
   return rows.map((row) => ({

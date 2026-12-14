@@ -1,5 +1,7 @@
 import { redirect } from "next/navigation";
+import { requireUser } from "@/backend/auth/Session";
 import { db } from "@/backend/database/PrismaClient";
+import { visibleJobsWhere } from "@/backend/jobs/JobPostingQueries";
 import { itemSchema } from "@/backend/matching/AssessmentData";
 import { readProfile } from "@/backend/profile/ProfileData";
 import { MatchingService } from "@/shared/matching/JobMatchingRules";
@@ -9,18 +11,20 @@ import { GoalSuggestionsForm } from "./GoalSuggestionsForm";
 
 export default async function GoalSuggestionsPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  const user = await requireUser(`/jobs/${id}/goals`);
 
   const [job, profile, latestAssessment, existingMilestones] = await Promise.all([
-    db.jobPosting.findUnique({
-      where: { id },
+    db.jobPosting.findFirst({
+      where: { id, ...visibleJobsWhere(user.id) },
       include: { requirements: { orderBy: { order: "asc" } } },
     }),
-    readProfile(),
+    readProfile(user.id),
     db.matchAssessment.findFirst({
-      where: { jobId: id },
+      where: { jobId: id, userId: user.id },
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     }),
     db.milestone.findMany({
+      where: { userId: user.id },
       select: { id: true, title: true, type: true, targetSkill: true, jobId: true },
     }),
   ]);

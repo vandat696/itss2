@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
+import { requireUser } from "@/backend/auth/Session";
 import { readJourney, type Journey } from "@/backend/journey/JourneyQueries";
 import { dateLabel, Heading, RowLink, SectionTitle } from "@/frontend/components/SharedUi";
 import { singleValues, type SearchParams } from "@/frontend/routing/SearchParams";
@@ -56,7 +57,8 @@ function AssessmentHistory({ jobs }: { jobs: Journey["assessedJobs"] }) {
 }
 
 export default async function JourneyPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
-  const [journey, rawQuery] = await Promise.all([readJourney(), searchParams]);
+  const [user, rawQuery] = await Promise.all([requireUser("/journey"), searchParams]);
+  const journey = await readJourney(user.id);
   const { status } = singleValues(rawQuery, ["status"]);
   const next = nextStep(journey);
 

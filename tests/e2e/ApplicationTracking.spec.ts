@@ -1,4 +1,9 @@
 import { expect, test } from "@playwright/test";
+import { signUpTestUser } from "./AuthHelper";
+
+test.beforeEach(async ({ page }) => {
+  await signUpTestUser(page);
+});
 
 test("theo dõi từ JD, lịch phỏng vấn, lịch sử, chống trùng và xóa đơn", async ({ page }, testInfo) => {
   await page.goto("/applications");

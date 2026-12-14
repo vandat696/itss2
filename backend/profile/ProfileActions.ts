@@ -1,10 +1,12 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { requireUser } from "@/backend/auth/Session";
 import { type ActionState, formFailure, input } from "@/shared/FormValidation";
 import { parseSkills, writeProfile } from "./ProfileService";
 
 export async function saveProfile(job: string, _: ActionState, form: FormData): Promise<ActionState> {
+  const user = await requireUser("/profile");
   try {
     const numberOrBlank = (name: string) => {
       const value = input(form, name).trim();
@@ -16,6 +18,7 @@ export async function saveProfile(job: string, _: ActionState, form: FormData): 
     const classEnds = form.getAll("classEnd");
     const file = form.get("cv");
     await writeProfile(
+      user.id,
       {
         major: input(form, "major"),
         year: input(form, "year"),

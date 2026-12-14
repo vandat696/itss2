@@ -1,4 +1,5 @@
 import { db } from "@/backend/database/PrismaClient";
+import { visibleJobsWhere } from "@/backend/jobs/JobPostingQueries";
 import { itemSchema } from "@/backend/matching/AssessmentData";
 import { readProfile, skillsSchema } from "@/backend/profile/ProfileData";
 import { readBaseline } from "@/backend/profile/ProfileService";
@@ -7,14 +8,15 @@ import { sortGrowthRecordsByDate } from "@/shared/journey/GrowthRecordRules";
 import type { GrowthRecordData } from "@/shared/career/CareerTypes";
 import { newSkills, progressMetrics } from "./JourneyProgressMetrics";
 
-export async function readJourney() {
-  const [profile, baseline, milestones, timeline, growthRows, assessedJobs, saved, cvCount, applications] =
+export async function readJourney(userId: string) {
+  const [profile, baseline, milestones, timeline, growthRows, rawAssessedJobs, saved, cvCount, applications] =
     await Promise.all([
-      readProfile(),
-      readBaseline(),
-      db.milestone.findMany({ orderBy: { createdAt: "desc" } }),
-      db.progressRecord.findMany({ orderBy: [{ createdAt: "desc" }, { id: "desc" }] }),
+      readProfile(userId),
+      readBaseline(userId),
+      db.milestone.findMany({ where: { userId }, orderBy: { createdAt: "desc" } }),
+      db.progressRecord.findMany({ where: { userId }, orderBy: [{ createdAt: "desc" }, { id: "desc" }] }),
       db.growthRecord.findMany({
+        where: { userId },
         include: {
           job: { select: { id: true, title: true, company: true } },
           milestone: { select: { id: true, title: true, successCriteria: true } },
@@ -22,24 +24,36 @@ export async function readJourney() {
         orderBy: [{ achievedOn: "desc" }, { createdAt: "desc" }],
       }),
       db.jobPosting.findMany({
-        where: { OR: [{ assessments: { some: {} } }, { saved: { isNot: null } }] },
+        where: {
+          AND: [
+            visibleJobsWhere(userId),
+            { OR: [{ assessments: { some: { userId } } }, { saved: { some: { userId } } }] },
+          ],
+        },
         include: {
-          saved: true,
+          saved: { where: { userId } },
           assessments: {
+            where: { userId },
             orderBy: { createdAt: "desc" },
             select: { id: true, percent: true, items: true, createdAt: true },
           },
         },
         orderBy: { updatedAt: "desc" },
       }),
-      db.savedJob.count(),
-      db.cvSnapshot.count(),
+      db.savedJob.count({ where: { userId } }),
+      db.cvSnapshot.count({ where: { profile: { userId } } }),
       db.jobApplication.findMany({
+        where: { userId },
         orderBy: { updatedAt: "desc" },
         take: 3,
         select: { id: true, title: true, company: true, status: true },
       }),
     ]);
+
+  const assessedJobs = rawAssessedJobs.map((job) => ({
+    ...job,
+    saved: job.saved[0] ?? null,
+  }));
 
   const growthRecords: GrowthRecordData[] = sortGrowthRecordsByDate(
     growthRows.map((row) => ({

@@ -2,11 +2,13 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { requireUser } from "@/backend/auth/Session";
 import { db } from "@/backend/database/PrismaClient";
 import { ActionState, FormError, formFailure, input, long, required, short, validate } from "@/shared/FormValidation";
 import { criteria, isSessionCount, parseSlot, requirementTypes } from "@/shared/matching/JobMatchingRules";
 import { findDuplicateJob } from "@/shared/jobs/CommonDemoJobs";
 import { jobTypes } from "@/shared/jobs/JobTypes";
+import { visibleJobsWhere } from "./JobPostingQueries";
 
 const requirementSchema = z
   .object({
@@ -47,6 +49,7 @@ const jobSchema = z.object({
 });
 
 export async function saveJob(id: string, _: ActionState, form: FormData): Promise<ActionState> {
+  const user = await requireUser("/jobs");
   let jobId: string;
   const confirm = input(form, "intent") === "confirm";
   try {
@@ -82,6 +85,7 @@ export async function saveJob(id: string, _: ActionState, form: FormData): Promi
     }
 
     const existingJobs = await db.jobPosting.findMany({
+      where: visibleJobsWhere(user.id),
       select: { id: true, title: true, company: true, sourceUrl: true, applyUrl: true },
     });
     const duplicate = findDuplicateJob(existingJobs, {
@@ -105,9 +109,13 @@ export async function saveJob(id: string, _: ActionState, form: FormData): Promi
     };
     const rows = requirements.map((item, order) => ({ ...item, order }));
     const job = await db.$transaction(async (tx) => {
-      if (!id) return tx.jobPosting.create({ data: { ...data, requirements: { create: rows } } });
-      const previous = await tx.jobPosting.findUnique({
-        where: { id },
+      if (!id) {
+        return tx.jobPosting.create({
+          data: { ...data, userId: user.id, sample: false, requirements: { create: rows } },
+        });
+      }
+      const previous = await tx.jobPosting.findFirst({
+        where: { id, ...visibleJobsWhere(user.id) },
         include: { requirements: { orderBy: { order: "asc" } } },
       });
       if (!previous) throw new FormError("Tin tuyển dụng này không còn tồn tại.");
@@ -126,6 +134,15 @@ export async function saveJob(id: string, _: ActionState, form: FormData): Promi
             old.reviewed !== row.reviewed
           );
         });
+
+      // Shared sample jobs stay immutable for other accounts: copy-on-write when edited.
+      if (previous.sample && previous.userId === null) {
+        if (!changed) return previous;
+        return tx.jobPosting.create({
+          data: { ...data, userId: user.id, sample: false, requirements: { create: rows } },
+        });
+      }
+
       if (!changed) {
         return tx.jobPosting.update({
           where: { id },

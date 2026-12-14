@@ -1,3 +1,4 @@
+import { requireApiUser } from "@/backend/auth/Session";
 import { ApiError, handleApi, json, readBytes } from "@/backend/http/JsonApi";
 import { extractCvFromBuffer } from "@/backend/profile/CvExtractor";
 import { detectCvFileType, maxCvSizeBytes, type SupportedCvType } from "@/shared/profile/CvUploadRules";
@@ -7,6 +8,7 @@ export const dynamic = "force-dynamic";
 
 export const POST = (request: Request) =>
   handleApi(async () => {
+    await requireApiUser();
     const contentType = request.headers.get("content-type")?.split(";")[0].trim().toLowerCase() ?? "";
     let buffer: Buffer;
     let fileName = "cv.pdf";

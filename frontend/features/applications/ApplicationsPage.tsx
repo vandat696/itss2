@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowUpRight, BriefcaseBusiness, CalendarClock, Check, ChevronRight, Clock3, MailCheck, Plus, Search, Send, Sparkles } from "lucide-react";
+import { requireUser } from "@/backend/auth/Session";
 import { readApplications } from "@/backend/applications/ApplicationQueries";
 import { applicationStatuses, interviewLabel, isActiveApplication, needsFollowUp, statusLabels, statusTones } from "@/shared/applications/ApplicationRules";
 import { normalize } from "@/shared/matching/JobMatchingRules";
@@ -8,7 +9,8 @@ import { Empty, Field, Heading, SectionTitle } from "@/frontend/components/Share
 import { SearchParams, singleValues } from "@/frontend/routing/SearchParams";
 
 export default async function ApplicationsPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
-  const [applications, rawQuery] = await Promise.all([readApplications(), searchParams]);
+  const [user, rawQuery] = await Promise.all([requireUser("/applications"), searchParams]);
+  const applications = await readApplications(user.id);
   const query = singleValues(rawQuery, ["q", "status", "notice"]);
   const status = applicationStatuses.find((value) => value === query.status);
   const today = calendarToday();

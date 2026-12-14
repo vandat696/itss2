@@ -10,9 +10,12 @@ async function seed() {
       update: {
         sessionsPerWeek: job.sessionsPerWeek,
         sourceUrl: job.sourceUrl,
+        userId: null,
+        sample: true,
       },
       create: {
         ...job,
+        userId: null,
         sample: true,
         requirements: {
           create: criteria.map(([type, kind, value, sourceText], order) => ({

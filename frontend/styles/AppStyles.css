@@ -391,3 +391,18 @@ textarea { resize: vertical; }
   .recommendation-head { flex-direction: column; }
   .growth-timeline-card { padding: 12px; }
 }
+
+
+/* Authentication & multi-user topbar account controls */
+.topbar-account { display: flex; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; }
+.account-badge { display: inline-flex; align-items: center; gap: 8px; min-width: 0; max-width: 210px; padding: 5px 10px 5px 6px; border-radius: 999px; background: #f3f1fc; color: var(--navy); font-size: .85rem; font-weight: 660; }
+.account-avatar { display: inline-grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: 50%; background: var(--blue); color: white; font-size: .78rem; font-weight: 760; }
+.account-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.account-logout { padding: 8px 11px; min-height: 38px; font-size: .85rem; }
+.auth-shell { max-width: 480px; margin-inline: auto; }
+.auth-card { padding: 26px; }
+.auth-switch { font-size: .9rem; border-top: 1px solid var(--line); padding-top: 14px; }
+@media (max-width: 560px) {
+  .account-name { max-width: 96px; }
+  .account-logout span { display: none; }
+}
