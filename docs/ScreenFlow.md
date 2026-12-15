@@ -1,5 +1,28 @@
 # Luồng màn hình
 
+```mermaid
+flowchart TD
+  Landing[Trang giới thiệu] --> Home[Trang chủ]
+  Home --> Entry{Đã lưu hồ sơ?}
+  Entry -->|Chưa| CV[Tải CV hoặc nhập tay]
+  CV --> Review[Xác nhận hồ sơ năng lực]
+  Review --> Baseline[Lưu điểm xuất phát]
+  Baseline --> Home
+  Entry -->|Rồi| Update[Thêm hoặc cập nhật CV]
+  Update --> Home
+  Home --> Matching[Job Matching]
+  Matching --> JD[Nhập và xác nhận JD]
+  JD --> Result[Kết quả đối chiếu]
+  Home --> Journeys[My Journeys]
+  Journeys --> Choose[Tạo hoặc chọn hành trình]
+  Result -. Thêm mục tiêu .-> Choose
+  Choose --> Map[Bản đồ cột mốc]
+  Map --> Record[Ghi nhận thành quả]
+  Record -. Xem kết quả gốc hoặc đối chiếu lại .-> Result
+```
+
+Trang chủ ứng dụng ở `/`, danh sách hành trình ở `/journeys`, bản đồ từng hành trình ở `/journeys/[id]`. `/journey` là nhật ký chung và điểm xem lại cột mốc đã có. CV là PDF tùy chọn. Thông tin người dùng xác nhận là dữ liệu dùng để đối chiếu.
+
 | Màn hình | Đường dẫn | Hành động chính |
 | --- | --- | --- |
 | S01 · プロフィール・スキル | `/profile` | Lưu hồ sơ về S04. Nếu mở từ S03, lưu hoặc hủy quay về kết quả tương ứng. |
@@ -10,7 +33,7 @@
 | Theo dõi ứng tuyển · 応募の記録 | `/applications` | Tìm kiếm, lọc trạng thái, xem cuộc hẹn và đơn đến ngày liên hệ lại. |
 | Chi tiết đơn · 応募の詳細 | `/applications/new`, `/applications/[id]` | Thêm/sửa đơn và xem lịch sử trạng thái. Có thể mở từ JD/kết quả đánh giá với thông tin điền sẵn; tin đã có đơn mở lại đơn hiện có. |
 
-`/` hiển thị landing Michii, các CTA mở S04 hoặc trang theo dõi ứng tuyển. Bản mẫu nhanh là dialog độc lập. Tin chưa xác nhận quay về phần chi tiết S02. Đường dẫn tin hoặc cột mốc không còn hợp lệ đưa người dùng về danh sách tương ứng; đơn không tồn tại hiển thị trang 404.
+`/gioi-thieu` hiển thị landing Michii, các CTA mở trang chủ hoặc trang theo dõi ứng tuyển. Bản mẫu nhanh là dialog độc lập. Tin chưa xác nhận quay về phần chi tiết S02. Đường dẫn tin hoặc cột mốc không còn hợp lệ đưa người dùng về danh sách tương ứng. Đơn hoặc hành trình không tồn tại hiển thị trang 404.
 
 ```mermaid
 flowchart LR

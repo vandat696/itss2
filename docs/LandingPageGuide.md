@@ -11,7 +11,7 @@ npm run check
 npm run build:landing
 ```
 
-Phần landing đã được ghép vào ứng dụng Next.js tại `/`. Dùng `npm run dev` để chạy toàn bộ ứng dụng; `npm run build` để build production. `npm run build:landing` chỉ tạo bản landing riêng ở `dist/`; các liên kết đến ứng dụng cần backend Next.js.
+Landing nằm tại `/gioi-thieu`. Dùng `npm run dev` để chạy toàn bộ ứng dụng hoặc `npm run build` để build production. `npm run build:landing` tạo bản landing riêng ở `dist/`. Các liên kết đến ứng dụng cần backend Next.js.
 
 ## Nội dung và tương tác
 
@@ -19,13 +19,13 @@ Phần landing đã được ghép vào ứng dụng Next.js tại `/`. Dùng `n
 - Ba giá trị: hiểu hồ sơ, hiểu yêu cầu công việc, theo dõi cột mốc.
 - Ba tab mô tả luồng S01 → S02/S03 → S05/S04.
 - FAQ dùng native details; menu di động; neo cuộn; hiệu ứng reveal, hover và nổi nhẹ có hỗ trợ reduced motion.
-- CTA chính mở `/journey` trong ứng dụng thật. Nút “Xem bản mẫu nhanh” mở dialog với hồ sơ mẫu, hai công việc mẫu, đối chiếu kỹ năng và cột mốc mẫu có thể hoàn thành.
+- CTA chính mở trang chủ trong ứng dụng thật. Từ trang chủ, người dùng mới chọn **Tải CV lên** để xác nhận hồ sơ. Nút “Xem bản mẫu nhanh” mở dialog với hồ sơ mẫu, hai công việc mẫu, đối chiếu kỹ năng và cột mốc mẫu có thể hoàn thành.
 - Dialog hỗ trợ Escape, focus trap native, trả focus; các tab hỗ trợ phím mũi tên, Home/End.
 - Dữ liệu bản mẫu chỉ ở bộ nhớ trong phiên mở dialog, không gửi mạng và không yêu cầu thông tin cá nhân.
 
 ## Phạm vi
 
-Dialog là trải nghiệm minh họa độc lập. Ứng dụng Next.js đi kèm có backend SQLite, lưu hồ sơ, CV và cột mốc; chưa có tài khoản hoặc phân tích AI thật. SPEC và PLAN là tài liệu đề xuất của nhánh UI; phạm vi đang chạy được mô tả trong README và MvpScope.md. Giao diện hiện dùng tiếng Việt.
+Dialog là trải nghiệm minh họa độc lập. Ứng dụng Next.js dùng PostgreSQL để lưu hồ sơ, kết quả đối chiếu và hành trình. CV được lưu dưới dạng tệp PDF. Giao diện hiện dùng tiếng Việt.
 
 ## Cấu trúc
 

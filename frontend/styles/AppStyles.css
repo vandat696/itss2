@@ -40,6 +40,11 @@ footer { border-top: 1px solid var(--line); background: white; color: var(--mute
 .layout-side, .journey-grid { display: grid; gap: 20px; align-items: start; }
 .layout-side { grid-template-columns: minmax(0, 1fr) minmax(235px, .45fr); }
 .reading-width { max-width: 780px; margin-inline: auto; }
+.onboarding-stage[hidden] { display: none; }
+.milestone-map { margin-left: 6px; border-left: 2px solid #ded8f8; padding-left: 14px; }
+.milestone-map > li { position: relative; }
+.milestone-map > li::before { content: ""; position: absolute; left: -21px; top: 19px; width: 12px; height: 12px; border-radius: 50%; border: 2px solid white; background: var(--blue); }
+.milestone-map > li[data-completed="true"]::before { background: #27856a; }
 .match-layout > aside { grid-column: 2; grid-row: 1 / span 2; }
 .journey-grid { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
 .journey-grid > :only-child { grid-column: 1 / -1; }

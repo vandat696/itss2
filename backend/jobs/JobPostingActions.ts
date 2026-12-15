@@ -6,6 +6,26 @@ import { db } from "@/backend/database/PrismaClient";
 import { ActionState, FormError, formFailure, input, long, required, short, validate } from "@/shared/FormValidation";
 import { criteria, parseSlot, requirementTypes } from "@/shared/matching/JobMatchingRules";
 import { jobTypes } from "@/shared/jobs/JobTypes";
+import { readJob } from "./JobPostingQueries";
+import { profileId } from "@/backend/profile/ProfileData";
+
+export async function compareJob(id: string, revision: number) {
+  const job = await readJob(id);
+  const edit = `/jobs?job=${encodeURIComponent(id)}`;
+  if (!job) redirect("/jobs");
+  if (job.revision !== revision) redirect(`/jobs?view=${encodeURIComponent(id)}`);
+  if (!job.confirmedAt) {
+    if (job.requirements.some(item => item.sourceText && (!item.reviewed || !job.jdText.includes(item.sourceText)))) {
+      redirect(edit);
+    }
+    const updated = await db.jobPosting.updateMany({
+      where: { id, revision }, data: { confirmedAt: new Date() },
+    });
+    if (!updated.count) redirect(`/jobs?view=${encodeURIComponent(id)}`);
+  }
+  const profile = await db.studentProfile.findUnique({ where: { id: profileId }, select: { id: true } });
+  redirect(profile ? `/jobs/${encodeURIComponent(id)}/match` : `/profile?job=${encodeURIComponent(id)}`);
+}
 
 const requirementSchema = z.object({ type: z.enum(requirementTypes), kind: z.enum(criteria), value: required("Hãy điền nội dung của từng yêu cầu."), sourceText: z.string().trim().max(1000), reviewed: z.boolean() }).superRefine((item, context) => {
   if (item.type === "UNCLEAR") return;

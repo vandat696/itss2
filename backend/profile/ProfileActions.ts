@@ -18,7 +18,7 @@ const schema = z.object({
   availability: slotsSchema,
 });
 
-export async function saveProfile(job: string, _: ActionState, form: FormData): Promise<ActionState> {
+export async function saveProfile(job: string, onboarding: boolean, updatingCv: boolean, _: ActionState, form: FormData): Promise<ActionState> {
   let uploaded: { path: string; key: string; original: string } | undefined;
   try {
     const skills = new Map(input(form, "skills").split(",").map((skill) => [normalize(skill), skill.trim()]));
@@ -32,6 +32,8 @@ export async function saveProfile(job: string, _: ActionState, form: FormData): 
         day: Number(day), start: form.getAll("start")[index], end: form.getAll("end")[index],
       })),
     });
+    const hasProfileData = Object.values(data).some((value) => Array.isArray(value) ? value.length : value !== "" && value !== null);
+    if (onboarding && !hasProfileData) throw new FormError("Hãy điền ít nhất một thông tin để xác nhận hồ sơ.");
     const file = form.get("cv");
     if (file instanceof File && (file.name || file.size)) {
       if (!file.size || file.size > maxCvSizeBytes || !file.name.toLowerCase().endsWith(".pdf") || file.type !== "application/pdf"
@@ -44,13 +46,18 @@ export async function saveProfile(job: string, _: ActionState, form: FormData): 
       uploaded = { key, path: join(folder, key), original: file.name.slice(0, 200) };
       await writeFile(uploaded.path, Buffer.from(await file.arrayBuffer()), { flag: "wx" });
     }
-    if (!Object.values(data).some((value) => Array.isArray(value) ? value.length : value !== "" && value !== null) && !uploaded) {
+    if (!hasProfileData && !uploaded) {
       throw new FormError("Hãy nhập ít nhất một thông tin hoặc đính kèm CV.");
     }
     await db.$transaction(async (tx) => {
       const previous = await tx.studentProfile.findUnique({ where: { id: profileId } });
       const firstCv = uploaded && !(await tx.cvSnapshot.count({ where: { profileId } }));
-      await tx.studentProfile.upsert({ where: { id: profileId }, create: { id: profileId, ...data }, update: data });
+      if (onboarding) {
+        if (previous) throw new FormError("Điểm xuất phát đã được lưu. Hãy mở trang chủ để tiếp tục.");
+        await tx.studentProfile.create({ data: { id: profileId, ...data } });
+      } else {
+        await tx.studentProfile.upsert({ where: { id: profileId }, create: { id: profileId, ...data }, update: data });
+      }
       if (uploaded) {
         await tx.cvSnapshot.create({ data: { profileId, original: uploaded.original, fileKey: uploaded.key, skills: data.skills } });
       }
@@ -65,5 +72,5 @@ export async function saveProfile(job: string, _: ActionState, form: FormData): 
     if (uploaded) await unlink(uploaded.path).catch(() => {});
     return formFailure(error);
   }
-  redirect(job ? `/jobs/${encodeURIComponent(job)}/match` : "/journey");
+  redirect(job ? `/jobs/${encodeURIComponent(job)}/match` : onboarding || updatingCv ? "/" : "/journey");
 }

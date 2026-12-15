@@ -10,6 +10,8 @@ flowchart LR
 
 Các module hồ sơ, tuyển dụng, đánh giá, hành trình và cột mốc dùng chung một tiến trình Next.js. Các trang điều phối dữ liệu và giao diện. Server Actions xác thực đầu vào bằng Zod và ghi dữ liệu tại máy chủ.
 
+`CareerJourney` nhóm các cột mốc theo mục tiêu. `Milestone.journeyId` để trống với cột mốc cũ hoặc cột mốc tạo từ nhật ký chung. Cột mốc tạo từ kết quả có thể lưu thêm `assessmentId` để mở bản đối chiếu tương ứng. Khi ghi nhận hoàn thành, trạng thái cột mốc và bản ghi trong nhật ký được lưu trong cùng transaction.
+
 Module `applications` bổ sung quản lý đơn ứng tuyển. `JobApplication` lưu thông tin công việc, trạng thái, lịch hẹn và ghi chú; liên kết tùy chọn một-một với `JobPosting`. `ApplicationEvent` lưu bản chụp trạng thái và ghi chú lúc tạo/đổi trạng thái trong cùng transaction. Xóa đơn cascade các sự kiện; xóa JD chỉ bỏ liên kết, giữ đơn. Ngày nộp/theo dõi là chuỗi lịch; lịch phỏng vấn chuyển từ UTC+7 sang UTC khi lưu và đổi lại khi hiển thị. Không có tác vụ gửi hồ sơ, email hay thông báo nền.
 
 MatchingService đóng gói chính sách đối chiếu. Hàm tính điểm và quy tắc chuyển trạng thái cột mốc là logic thuần, kiểm thử được mà không cần SQLite. Cấu trúc này giữ trách nhiệm riêng và cho phép thay thuật toán qua hợp đồng đầu vào và đầu ra. Các thao tác CRUD dùng Prisma trực tiếp trong lớp hạ tầng/thao tác máy chủ để giảm số lớp phải duy trì.

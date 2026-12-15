@@ -47,7 +47,7 @@ export default async function MatchPage({ params, searchParams }: Props) {
         <JobMatchScoreSummary percent={assessment.percent} items={assessment.items} />
         <JobMatchNextSteps
           jobId={id}
-          assessmentId={query.assessment}
+          assessmentId={assessment.id}
           items={assessment.items}
           hasProfile={Boolean(profile)}
           saved={saved}

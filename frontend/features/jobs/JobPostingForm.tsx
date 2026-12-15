@@ -18,6 +18,13 @@ export function JobForm({ job }: { job: Job | null }) {
   const [nextKey, setNextKey] = useState(items.length);
   const changeItem = (key: number, change: Partial<Draft>) => setItems(items.map((item) => item.key === key ? { ...item, ...change, reviewed: item.sourceText ? false : item.reviewed } : item));
   return <ActionForm action={saveJob.bind(null, job?.id ?? "")}>{(pending) => <section className="card stack">
+    <JDImporter initialText={job?.jdText ?? ""} remaining={30 - items.length} onTextChange={() => setItems(items.map((item) => item.sourceText ? { ...item, reviewed: false } : item))} onAdd={(suggestions) => {
+      const exists = new Set(items.map((item) => `${item.kind}:${item.type}:${normalize(item.value)}`));
+      const added = suggestions.filter((item) => !exists.has(`${item.kind}:${item.type}:${normalize(item.value)}`));
+      setItems([...items, ...added.map((item, index) => ({ ...item, key: nextKey + index, reviewed: false }))]);
+      setNextKey(nextKey + added.length);
+      return added.length;
+    }} />
     <SectionTitle>Thông tin công việc</SectionTitle>
     <div className="two"><Field label="Tên vị trí"><input name="title" required defaultValue={job?.title} /></Field>
     <Field label="Doanh nghiệp"><input name="company" required defaultValue={job?.company} /></Field>
@@ -29,13 +36,6 @@ export function JobForm({ job }: { job: Job | null }) {
     <div className="two"><Field label="Lịch làm việc"><input name="schedule" defaultValue={job?.schedule} /></Field>
     <Field label="Kinh nghiệm"><input name="experience" defaultValue={job?.experience} /></Field></div>
     <Field label="Liên kết ứng tuyển gốc"><input name="applyUrl" type="url" defaultValue={job?.applyUrl ?? ""} placeholder="https://…" /></Field>
-    <JDImporter initialText={job?.jdText ?? ""} remaining={30 - items.length} onTextChange={() => setItems(items.map((item) => item.sourceText ? { ...item, reviewed: false } : item))} onAdd={(suggestions) => {
-      const exists = new Set(items.map((item) => `${item.kind}:${item.type}:${normalize(item.value)}`));
-      const added = suggestions.filter((item) => !exists.has(`${item.kind}:${item.type}:${normalize(item.value)}`));
-      setItems([...items, ...added.map((item, index) => ({ ...item, key: nextKey + index, reviewed: false }))]);
-      setNextKey(nextKey + added.length);
-      return added.length;
-    }} />
     <div className="divider" />
     <SectionTitle detail="Nếu chưa biết mức độ quan trọng, hãy chọn Chưa rõ. Với lịch, nhập 2 09:00-12:00 (8 là Chủ nhật). Với kinh nghiệm, nhập số tháng.">Các yêu cầu tuyển dụng</SectionTitle>
     {!items.length && <p className="muted">Chưa có tiêu chí. Bạn vẫn có thể lưu tin để bổ sung sau.</p>}

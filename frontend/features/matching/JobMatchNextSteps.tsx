@@ -6,7 +6,7 @@ import { Disclosure, SectionTitle } from "@/frontend/components/SharedUi";
 
 type Props = {
   jobId: string;
-  assessmentId?: string;
+  assessmentId: string;
   items: Item[];
   hasProfile: boolean;
   saved: boolean;
@@ -34,7 +34,7 @@ export function JobMatchNextSteps({ jobId, assessmentId, items, hasProfile, save
       className={`button ${primary === "milestone" ? "primary" : "quiet"}`}
       href={milestoneHref(jobId, assessmentId, focus)}
     >
-      <ListPlus size={17} /> Tạo cột mốc cải thiện
+      <ListPlus size={17} /> Thêm vào hành trình
     </Link>
   );
   const applyLink = apply && (
@@ -55,7 +55,7 @@ export function JobMatchNextSteps({ jobId, assessmentId, items, hasProfile, save
           <Link className="button quiet" href={`/applications/new?job=${encodeURIComponent(jobId)}`}>Theo dõi đơn ứng tuyển</Link>
           {primary !== "apply" && applyLink}
           {primary !== "milestone" && milestoneLink}
-          <Link className="button quiet" href="/journey">Xem hành trình</Link>
+          <Link className="button quiet" href="/journeys">Xem hành trình</Link>
         </div>
         {saved && <small>Đã lưu cơ hội vào hành trình</small>}
         <Disclosure label="Cách tính điểm">

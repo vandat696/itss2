@@ -118,6 +118,7 @@ model MatchAssessment {
   items           Json
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
+  milestones      Milestone[]
   @@unique([jobId, jobRevision, profileRevision])
 }
 model SavedJob {
@@ -134,10 +135,23 @@ model Milestone {
   learned     String
   jobId       String?
   job         JobPosting? @relation(fields: [jobId], references: [id], onDelete: SetNull)
+  journeyId   String?
+  journey     CareerJourney? @relation(fields: [journeyId], references: [id], onDelete: SetNull)
+  assessmentId String?
+  assessment   MatchAssessment? @relation(fields: [assessmentId], references: [id], onDelete: SetNull)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
   completedAt DateTime?
   dueDate     String?
+  @@index([journeyId])
+  @@index([assessmentId])
+}
+
+model CareerJourney {
+  id          String @id @default(cuid())
+  title       String
+  createdAt   DateTime @default(now())
+  milestones  Milestone[]
 }
 model ProgressRecord {
   id        String @id @default(cuid())

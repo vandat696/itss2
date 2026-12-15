@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Plus, Trash2, UploadCloud } from "lucide-react";
 import type { Profile } from "@/backend/profile/ProfileData";
@@ -11,21 +11,45 @@ import { days, dayLabel, Slot } from "@/shared/matching/JobMatchingRules";
 import type { ActionState } from "@/shared/FormValidation";
 import { maxCvSizeBytes } from "@/shared/profile/CvUploadRules";
 
-export function ProfileForm({ profile, origin }: { profile: Profile | null; origin: string }) {
+export function ProfileForm({ profile, origin, onboarding, updatingCv }: { profile: Profile | null; origin: string; onboarding: boolean; updatingCv: boolean }) {
   const [skills, setSkills] = useState(profile?.skills.join(", ") ?? "");
   const [slots, setSlots] = useState<(Slot & { key: number })[]>(() => (profile?.availability ?? []).map((slot, key) => ({ ...slot, key })));
   const [nextKey, setNextKey] = useState(slots.length);
   const [filename, setFilename] = useState("");
+  const [reviewing, setReviewing] = useState(false);
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (onboarding && reviewing) heading.current?.focus();
+  }, [onboarding, reviewing]);
+
   async function submitProfile(previous: ActionState, data: FormData) {
+    if (onboarding && !reviewing) return previous;
     const cv = data.get("cv");
     if (cv instanceof File) {
       if (!cv.name && !cv.size) data.delete("cv");
       if (cv.size > maxCvSizeBytes) return { error: "CV vượt quá 5 MB. Bạn có thể chọn tệp nhỏ hơn hoặc bỏ tệp để lưu thủ công." };
     }
-    return saveProfile(origin, previous, data);
+    return saveProfile(origin, onboarding, updatingCv, previous, data);
   }
 
+  const upload = <section className="card stack" id="profile-cv">
+    <SectionTitle detail="Tệp PDF tối đa 5 MB. Michii đối chiếu bằng thông tin bạn nhập trong hồ sơ. Tệp PDF chỉ dùng để lưu trữ.">CV đính kèm</SectionTitle>
+    <label className="upload"><UploadCloud size={25} /><span>{filename || "Chọn tệp PDF"}</span><input name="cv" type="file" accept=".pdf,application/pdf" onChange={(event) => setFilename(event.target.files?.[0]?.name ?? "")} /></label>
+    {filename && <button type="button" className="button secondary fit" onClick={(event) => { const file = event.currentTarget.form?.elements.namedItem("cv"); if (file instanceof HTMLInputElement) file.value = ""; setFilename(""); }}>Bỏ tệp đã chọn</button>}
+    {onboarding && <div className="actions">
+      {filename ? <button type="button" className="button primary" onClick={() => setReviewing(true)}>Xác nhận hồ sơ</button>
+        : <button type="button" className="button secondary" onClick={() => setReviewing(true)}>Nhập hồ sơ thủ công</button>}
+    </div>}
+  </section>;
+
   return <ActionForm action={submitProfile}>{(pending) => <>
+    {onboarding && <>
+      <h1 ref={heading} tabIndex={-1}>{reviewing ? "Xác nhận hồ sơ năng lực" : "Tải CV của bạn"}</h1>
+      <div className="onboarding-stage stack" hidden={reviewing}>{upload}</div>
+    </>}
+    <div className="onboarding-stage stack" hidden={onboarding && !reviewing}>
+    {!onboarding && updatingCv && upload}
+    {onboarding && <div className="actions"><span>{filename || "Hồ sơ nhập thủ công"}</span><button type="button" className="button quiet" disabled={pending} onClick={() => setReviewing(false)}>Quay lại bước CV</button></div>}
     <section className="card stack">
       <SectionTitle detail="Điền những thông tin bạn muốn dùng để đối chiếu.">Thông tin cơ bản</SectionTitle>
       <div className="two"><Field label="Chuyên ngành"><input name="major" defaultValue={profile?.major} placeholder="Ví dụ: Công nghệ thông tin" /></Field>
@@ -46,11 +70,8 @@ export function ProfileForm({ profile, origin }: { profile: Profile | null; orig
       </div>)}
       <button className="button secondary fit" type="button" disabled={slots.length >= 28} onClick={() => { setSlots([...slots, { key: nextKey, day: 2, start: "09:00", end: "12:00" }]); setNextKey(nextKey + 1); }}><Plus size={16} /> Thêm khoảng giờ</button>
     </section>
-    <section className="card stack">
-      <SectionTitle detail="Tệp PDF tối đa 5 MB. Bạn cũng có thể lưu hồ sơ bằng dữ liệu nhập tay.">CV đính kèm</SectionTitle>
-      <label className="upload"><UploadCloud size={25} /><span>{filename || "Chọn tệp PDF"}</span><input name="cv" type="file" accept=".pdf,application/pdf" onChange={(event) => setFilename(event.target.files?.[0]?.name ?? "")} /></label>
-      {filename && <button type="button" className="button secondary fit" onClick={(event) => { const file = event.currentTarget.form?.elements.namedItem("cv"); if (file instanceof HTMLInputElement) file.value = ""; setFilename(""); }}>Bỏ tệp đã chọn</button>}
-    </section>
-    <div className="actions"><button className="button primary" disabled={pending}>{pending ? "Đang lưu…" : "Lưu hồ sơ"}</button><Link className="button secondary" href={origin ? `/jobs/${origin}/match` : "/journey"}>Hủy</Link></div>
+    {!onboarding && !updatingCv && upload}
+    <div className="actions"><button className="button primary" disabled={pending}>{pending ? "Đang lưu…" : onboarding ? "Lưu điểm xuất phát" : "Lưu hồ sơ"}</button>{!onboarding && <Link className="button secondary" href={origin ? `/jobs/${origin}/match` : "/"}>Hủy</Link>}</div>
+    </div>
   </>}</ActionForm>;
 }

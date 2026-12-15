@@ -9,9 +9,10 @@ import { milestoneLabels, milestoneTypes } from "@/shared/milestones/MilestoneRu
 
 export function MilestoneForm({ milestone, jobs, back, draft }: {
   milestone: Milestone | null; jobs: { id: string; title: string }[]; back: string;
-  draft: { jobId?: string; title?: string; type: MilestoneType };
+  draft: { jobId?: string; title?: string; type: MilestoneType; journeyId?: string; assessmentId?: string };
 }) {
-  return <ActionForm action={saveMilestone.bind(null, milestone?.id ?? "")}>{(pending) => <section className="card stack">
+  const action = saveMilestone.bind(null, milestone?.id ?? "", { journeyId: draft.journeyId, assessmentId: draft.assessmentId });
+  return <ActionForm action={action}>{(pending) => <section className="card stack">
     <SectionTitle detail={milestone ? `Tạo ngày ${dateLabel(milestone.createdAt)}` : "Bạn có thể hoàn thành ngay hoặc quay lại ghi nhận sau."}>Thông tin cột mốc</SectionTitle>
     {milestone?.completedAt && <div className="notice green">Đã hoàn thành ngày {dateLabel(milestone.completedAt)}</div>}
     <Field label="Tên cột mốc"><input name="title" required maxLength={160} defaultValue={milestone?.title ?? draft.title} placeholder="Ví dụ: Ôn lại các thao tác Git cơ bản" /></Field>

@@ -2,7 +2,9 @@
 
 Ứng dụng hướng nghiệp cho sinh viên. Bạn có thể đối chiếu hồ sơ với yêu cầu tuyển dụng, chọn một việc cần cải thiện và ghi lại tiến bộ theo thời gian.
 
-Đã tích hợp landing Michii từ `origin/main` cùng ứng dụng Next.js/Prisma. Trang `/` hiển thị UI mới; các nút bắt đầu mở `/journey`. Nút **Xem bản mẫu nhanh** giữ trải nghiệm minh họa độc lập, không thay đổi dữ liệu đã lưu. Hồ sơ ở `/profile`, tin tuyển dụng ở `/jobs`.
+Trang chủ ở `/` hiển thị nút tải CV, các hành trình gần đây, kết quả đối chiếu gần nhất và tiến độ. Nút **Tải CV lên** hướng dẫn người dùng mới chọn CV hoặc nhập tay, xác nhận hồ sơ năng lực và lưu điểm xuất phát. Trang giới thiệu và nút **Xem bản mẫu nhanh** ở `/gioi-thieu`.
+
+Ở kết quả đối chiếu, chọn **Thêm vào hành trình** để đưa một yêu cầu cần cải thiện vào bản đồ cột mốc. Sau khi hoàn thành và ghi nhận thành quả, bạn có thể mở kết quả gốc hoặc đối chiếu lại với hồ sơ hiện tại. Các cột mốc đã có trước đây và lịch sử chung xem ở `/journey`.
 
 ## Theo dõi ứng tuyển
 
@@ -14,7 +16,7 @@ Mở `/applications` hoặc mục **Ứng tuyển** trên thanh điều hướng
 - Một tin tuyển dụng liên kết với tối đa một đơn. Lịch sử được ghi khi tạo đơn hoặc thay đổi trạng thái; sửa ghi chú không nhân đôi sự kiện. Xóa đơn sẽ xóa cả lịch sử của đơn.
 - Michii ghi nhận các đơn bạn đã nộp; thao tác lưu không gửi CV hoặc liên hệ doanh nghiệp. Các tin giả lập tiếp tục có nhãn **Tin mẫu**.
 
-Nếu cập nhật từ bản PostgreSQL cũ, chạy `npm run db:setup` trước khi khởi động để thêm bảng ứng tuyển và các trường JD. Các migration bổ sung giữ nguyên dữ liệu PostgreSQL hiện có. Dữ liệu SQLite từ bản demo trước không tự chuyển sang PostgreSQL; giữ lại tệp `.db` cũ nếu cần chuyển dữ liệu riêng.
+Nếu cập nhật từ bản PostgreSQL cũ, chạy `npm run db:setup` trước khi khởi động để áp dụng các migration còn thiếu, gồm bảng hành trình và liên kết cột mốc. Dữ liệu PostgreSQL hiện có được giữ lại. Dữ liệu SQLite từ bản demo trước cần quy trình chuyển riêng.
 
 ## Gợi ý yêu cầu từ JD và giải thích đánh giá
 
@@ -53,7 +55,7 @@ npm run dev
 
 Trên macOS/Linux, dùng `cp .env.example .env`. Mở [Michii](http://127.0.0.1:3000). Lệnh `db:setup` kiểm tra kết nối PostgreSQL, tạo Prisma Client, chạy migration và thêm tin mẫu. Có thể chạy lại mà không nhân bản hoặc ghi đè các tin mẫu đã sửa.
 
-`npm run dev` và `npm run build` sao chép trang giới thiệu từ `frontend/landing/` vào `public/landing/`. Sau khi sửa nguồn, khởi động lại dev server để cập nhật bản sao. `npm run check` kiểm tra nguồn landing. `npm run build:landing` tạo bản tĩnh ở `dist/`. Các liên kết đến `/journey` cần ứng dụng Next.js. Xem [hướng dẫn landing](docs/LandingPageGuide.md).
+`npm run dev` và `npm run build` sao chép trang giới thiệu từ `frontend/landing/` vào `public/landing/`. Sau khi sửa nguồn, khởi động lại dev server để cập nhật bản sao. `npm run check` kiểm tra nguồn landing. `npm run build:landing` tạo bản tĩnh ở `dist/`. Các liên kết từ bản tĩnh đến ứng dụng cần Next.js. Xem [hướng dẫn landing](docs/LandingPageGuide.md).
 
 Để chạy bản production trên máy cá nhân, dùng `npm run build` rồi `npm start`.
 

@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 test("UI Michii mới nối với ứng dụng và giữ bản trải nghiệm mẫu", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  await page.goto("/");
+  await page.goto("/gioi-thieu");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Đi từng bước nhỏ.");
   await expect(page.locator(".topbar")).toHaveCount(0);
   await expect(page.locator(".header")).toBeVisible();
@@ -17,17 +17,17 @@ test("UI Michii mới nối với ứng dụng và giữ bản trải nghiệm m
   await tabs.getByRole("tab").first().press("ArrowRight");
   await expect(tabs.getByRole("tab").nth(1)).toHaveAttribute("aria-selected", "true");
   await page.getByRole("link", { name: "Bắt đầu hành trình", exact: true }).click();
-  await expect(page).toHaveURL(/\/journey$/);
-  await expect(page.getByRole("heading", { name: "Hành trình tìm việc", exact: true })).toBeVisible();
-  await page.getByRole("link", { name: /Michii HƯỚNG NGHIỆP/ }).click();
   await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Tìm việc phù hợp với bạn");
+  await page.getByRole("link", { name: "Giới thiệu Michii", exact: true }).click();
+  await expect(page).toHaveURL(/\/gioi-thieu$/);
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Đi từng bước nhỏ.");
   expect(errors).toEqual([]);
 });
 
 test("menu di động và tài nguyên landing hoạt động ở 360px", async ({ page, request }) => {
   await page.setViewportSize({ width: 360, height: 800 });
-  await page.goto("/");
+  await page.goto("/gioi-thieu");
   await page.getByRole("button", { name: "Mở menu" }).click();
   const menu = page.getByRole("navigation", { name: "Điều hướng di động" });
   await expect(menu).toBeVisible();

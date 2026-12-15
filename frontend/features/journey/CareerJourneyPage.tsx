@@ -1,0 +1,51 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Plus } from "lucide-react";
+import { readCareerJourney } from "@/backend/journey/CareerJourneyQueries";
+import { Back, dateLabel, Heading, SectionTitle } from "@/frontend/components/SharedUi";
+import type { SearchParams } from "@/frontend/routing/SearchParams";
+import { JourneyMilestoneList } from "./JourneyMilestoneList";
+import { readJourneySuggestion } from "./JourneySuggestion";
+
+export default async function CareerJourneyPage({ params, searchParams }: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<SearchParams>;
+}) {
+  const [{ id }, query] = await Promise.all([params, searchParams]);
+  const [journey, suggestion] = await Promise.all([readCareerJourney(id), readJourneySuggestion(query)]);
+  if (!journey) notFound();
+  const completed = journey.milestones.flatMap((item) => item.completedAt ? [{ ...item, completedAt: item.completedAt }] : [])
+    .sort((a, b) => b.completedAt.getTime() - a.completedAt.getTime());
+  const progress = journey.milestones.length ? Math.round(100 * completed.length / journey.milestones.length) : 0;
+  const draft = new URLSearchParams(suggestion?.params);
+  draft.set("journey", id);
+  const newHref = `/milestones/new?${draft}`;
+
+  return <div className="reading-width">
+    <Back href={suggestion ? `/journeys?${suggestion.params}` : "/journeys"}>Về cây kinh nghiệm</Back>
+    <Heading japanese="目標マップ" title={journey.title}>Bản đồ cột mốc</Heading>
+    <div className="stack">
+      {suggestion && <section className="card next-step">
+        <div><h2>Mục tiêu từ kết quả đối chiếu</h2><p>{suggestion.title}</p></div>
+        <Link className="button primary" href={newHref}><Plus size={17} /> Thêm cột mốc gợi ý</Link>
+      </section>}
+      <JourneyMilestoneList milestones={journey.milestones} completed={completed.length} progress={progress}
+        status={typeof query.status === "string" ? query.status : undefined} primaryAction={!suggestion}
+        baseHref={`/journeys/${id}`} newHref={`/milestones/new?journey=${encodeURIComponent(id)}`} />
+      {completed.length > 0 && <section className="card stack">
+        <SectionTitle>Thành quả đã ghi nhận</SectionTitle>
+        <ol className="timeline">
+          {completed.map((item) => <li key={item.id}>
+            <time dateTime={item.completedAt.toISOString()}>{dateLabel(item.completedAt)}</time>
+            <strong>{item.title}</strong>
+            <p>{item.learned || "Đã hoàn thành cột mốc."}</p>
+            {item.jobId && <div className="actions">
+              {item.assessmentId && <Link className="text-link" href={`/jobs/${item.jobId}/match?assessment=${item.assessmentId}`}>Xem kết quả gốc</Link>}
+              {item.job?.confirmedAt && <Link className="text-link" prefetch={false} href={`/jobs/${item.jobId}/match`}>Đối chiếu lại với hồ sơ hiện tại</Link>}
+            </div>}
+          </li>)}
+        </ol>
+      </section>}
+    </div>
+  </div>;
+}

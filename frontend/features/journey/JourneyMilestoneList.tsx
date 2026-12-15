@@ -21,6 +21,8 @@ const badges = {
 type Props = Pick<Journey, "milestones" | "completed" | "progress"> & {
   status?: string;
   primaryAction: boolean;
+  baseHref?: string;
+  newHref?: string;
 };
 type Milestone = Journey["milestones"][number];
 
@@ -42,7 +44,7 @@ function MilestoneRow({ item, today }: { item: Milestone; today: string }) {
   );
 }
 
-export function JourneyMilestoneList({ milestones, completed, progress, status, primaryAction }: Props) {
+export function JourneyMilestoneList({ milestones, completed, progress, status, primaryAction, baseHref = "/journey", newHref = "/milestones/new" }: Props) {
   const active = tabs.find((tab) => tab.value === status)?.value ?? "all";
   const today = calendarToday();
   const visible = milestones.filter((item) => {
@@ -58,7 +60,7 @@ export function JourneyMilestoneList({ milestones, completed, progress, status, 
         <SectionTitle detail={total ? `${completed} / ${total} cột mốc đã hoàn thành` : undefined}>
           Cột mốc của bạn
         </SectionTitle>
-        <Link className={`button ${primaryAction ? "primary" : "secondary"}`} href="/milestones/new">
+        <Link className={`button ${primaryAction ? "primary" : "secondary"}`} href={newHref}>
           <Plus size={17} /> Tạo cột mốc
         </Link>
       </div>
@@ -69,7 +71,7 @@ export function JourneyMilestoneList({ milestones, completed, progress, status, 
             {tabs.map(({ value, label }) => (
               <Link
                 key={value}
-                href={value === "all" ? "/journey#milestone-list" : `/journey?status=${value}#milestone-list`}
+                href={value === "all" ? `${baseHref}#milestone-list` : `${baseHref}?status=${value}#milestone-list`}
                 aria-current={active === value ? "page" : undefined}
               >
                 {label}
@@ -82,10 +84,12 @@ export function JourneyMilestoneList({ milestones, completed, progress, status, 
         {total === 0 && <Empty title="Chưa có cột mốc">Ví dụ, bạn có thể đặt mục tiêu bổ sung một dự án vào CV.</Empty>}
         {total > 0 && visible.length === 0 && (
           <Empty title="Không có cột mốc trong nhóm này">
-            <Link href="/journey#milestone-list" className="text-link">Xem tất cả cột mốc</Link>
+            <Link href={`${baseHref}#milestone-list`} className="text-link">Xem tất cả cột mốc</Link>
           </Empty>
         )}
-        {visible.map((item) => <MilestoneRow key={item.id} item={item} today={today} />)}
+        {visible.length > 0 && <ol className={baseHref === "/journey" ? "stack compact" : "milestone-map stack compact"}>
+          {visible.map((item) => <li key={item.id} data-completed={item.status === "COMPLETED"}><MilestoneRow item={item} today={today} /></li>)}
+        </ol>}
       </div>
     </section>
   );
