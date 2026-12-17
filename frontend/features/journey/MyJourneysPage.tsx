@@ -1,13 +1,18 @@
 import Link from "next/link";
 import { CheckCircle2, Circle, GitBranch, Sprout } from "lucide-react";
 import { readExperienceTree } from "@/backend/journey/CareerJourneyQueries";
+import { requireUser } from "@/backend/auth/Session";
 import { Back, dateLabel } from "@/frontend/components/SharedUi";
 import type { SearchParams } from "@/frontend/routing/SearchParams";
 import { CreateJourneyForm } from "./CreateJourneyForm";
 import { readJourneySuggestion } from "./JourneySuggestion";
 
 export default async function MyJourneysPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
-  const [tree, suggestion] = await Promise.all([readExperienceTree(), searchParams.then(readJourneySuggestion)]);
+  const [user, queryParams] = await Promise.all([requireUser("/journeys"), searchParams]);
+  const [tree, suggestion] = await Promise.all([
+    readExperienceTree(user.id),
+    readJourneySuggestion(user.id, queryParams),
+  ]);
   const query = suggestion ? `?${suggestion.params}` : "";
   const branches = tree.journeys.map(journey => ({
     ...journey, href: `/journeys/${journey.id}${query}`,

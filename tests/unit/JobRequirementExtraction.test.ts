@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { extractRequirements } from "@/frontend/features/jobs/JobRequirementExtraction";
+import { extractRequirements } from "@/backend/jobs/JobRequirementExtraction";
 
 describe("gợi ý yêu cầu JD tại máy", () => {
   it("giữ trích nguồn, phân loại theo đề mục và phân biệt các tên kỹ năng chồng nhau", () => {
@@ -40,4 +40,12 @@ describe("gợi ý yêu cầu JD tại máy", () => {
     expect(result.unparsed).toHaveLength(5);
     expect(extractRequirements("Lương sẽ trao đổi").unparsed).toEqual(["Lương sẽ trao đổi"]);
   });
+});
+
+it("chỉ đối chiếu số buổi rõ ràng, giữ khoảng ca cần xác nhận", () => {
+  const { suggestions } = extractRequirements("Bắt buộc:\n- Tối thiểu 3 buổi/tuần\n- Làm 2–4 buổi/tuần");
+  expect(suggestions).toEqual(expect.arrayContaining([
+    expect.objectContaining({ kind: "SESSIONS", type: "REQUIRED", value: "3" }),
+    expect.objectContaining({ kind: "SESSIONS", type: "UNCLEAR" }),
+  ]));
 });

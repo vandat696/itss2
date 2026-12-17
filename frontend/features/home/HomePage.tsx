@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { ArrowRight, ArrowUp, ArrowUpFromLine, ChartNoAxesColumnIncreasing, Check, CodeXml, FileText, Flag, Layers3, ScanLine, Search } from "lucide-react";
 import { readHomeOverview } from "@/backend/journey/HomeOverviewQuery";
+import { requireUser } from "@/backend/auth/Session";
 import { dateLabel } from "@/frontend/components/SharedUi";
 import "./HomeStyles.css";
 
 export default async function HomePage() {
-  const { hasProfile, cvName, journeys, totalJourneys, assessment, completedMilestones } = await readHomeOverview();
+  const user = await requireUser("/home");
+  const { hasProfile, cvName, journeys, totalJourneys, assessment, completedMilestones } = await readHomeOverview(user.id);
   const cvHref = hasProfile ? "/profile?cv=1#profile-cv" : "/profile?start=1";
   const jobHref = "/jobs?job=new";
   const steps = [

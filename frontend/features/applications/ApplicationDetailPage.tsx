@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowUpRight, FilePenLine, History, Sparkles } from "lucide-react";
 import { notFound, redirect } from "next/navigation";
+import { requireUser } from "@/backend/auth/Session";
 import { applicationJobs, findApplicationForJob, readApplication } from "@/backend/applications/ApplicationQueries";
 import { ApplicationForm } from "./ApplicationForm";
 import { interviewLabel, statusLabels, statusTones } from "@/shared/applications/ApplicationRules";
@@ -10,13 +11,14 @@ import { SearchParams, singleValues } from "@/frontend/routing/SearchParams";
 
 export default async function ApplicationPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<SearchParams> }) {
   const [{ id }, rawQuery] = await Promise.all([params, searchParams]);
+  const user = await requireUser(`/applications/${id}`);
   const query = singleValues(rawQuery, ["job", "notice"]);
   const isNew = id === "new";
-  const [application, jobs] = await Promise.all([isNew ? null : readApplication(id), applicationJobs()]);
+  const [application, jobs] = await Promise.all([isNew ? null : readApplication(user.id, id), applicationJobs(user.id)]);
   if (!isNew && !application) notFound();
   const initialJob = isNew ? jobs.find((job) => job.id === query.job) : undefined;
   if (initialJob) {
-    const existing = await findApplicationForJob(initialJob.id);
+    const existing = await findApplicationForJob(user.id, initialJob.id);
     if (existing) redirect(`/applications/${existing.id}`);
   }
   return <>

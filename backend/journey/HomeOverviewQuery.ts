@@ -1,27 +1,27 @@
 import { db } from "@/backend/database/PrismaClient";
-import { profileId } from "@/backend/profile/ProfileData";
-
-export async function readHomeOverview() {
+export async function readHomeOverview(userId: string) {
   const [profile, journeys, totalJourneys, assessment, completedMilestones] = await Promise.all([
     db.studentProfile.findUnique({
-      where: { id: profileId },
+      where: { userId },
       select: { snapshots: { take: 1, orderBy: [{ createdAt: "desc" }, { id: "desc" }], select: { original: true } } },
     }),
     db.careerJourney.findMany({
+      where: { userId },
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       take: 2,
       select: { id: true, title: true, _count: { select: { milestones: true } } },
     }),
-    db.careerJourney.count(),
+    db.careerJourney.count({ where: { userId } }),
     db.matchAssessment.findFirst({
+      where: { userId },
       orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
       select: { id: true, percent: true, updatedAt: true, job: { select: { id: true, title: true } } },
     }),
-    db.milestone.count({ where: { status: "COMPLETED" } }),
+    db.milestone.count({ where: { userId, status: "COMPLETED" } }),
   ]);
   const counts = journeys.length ? await db.milestone.groupBy({
     by: ["journeyId"],
-    where: { journeyId: { in: journeys.map(({ id }) => id) }, status: "COMPLETED" },
+    where: { userId, journeyId: { in: journeys.map(({ id }) => id) }, status: "COMPLETED" },
     _count: { _all: true },
   }) : [];
   const completedByJourney = new Map(counts.map((row) => [row.journeyId, row._count._all]));

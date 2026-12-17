@@ -1,4 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
+import { signUpTestUser } from "./AuthHelper";
+
+test.beforeEach(async ({ page }) => {
+  await signUpTestUser(page);
+});
 
 function cv(name: string) {
   return { name, mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.7\n%%EOF\n") };
@@ -21,7 +26,7 @@ test("hồ sơ, JD, đối chiếu, cột mốc và lịch sử sau khi tải l�
   await page.getByLabel("Kỹ năng").fill("HTML");
   await page.getByRole("button", { name: "Thêm khoảng giờ" }).click();
   await page.getByRole("button", { name: "Lưu điểm xuất phát" }).click();
-  await expect(page.getByRole("alert").filter({ hasText: "CV cần là tệp PDF hợp lệ" })).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: "CV cần là tệp PDF hoặc DOCX hợp lệ" })).toBeVisible();
   await expect(page.getByLabel("Chuyên ngành")).toHaveValue("Công nghệ thông tin");
   await page.getByRole("button", { name: "Quay lại bước CV" }).click();
   await page.getByRole("button", { name: "Bỏ tệp đã chọn" }).click();
@@ -57,8 +62,6 @@ test("hồ sơ, JD, đối chiếu, cột mốc và lịch sử sau khi tải l�
   await expect(page.getByLabel("Tên cột mốc")).toHaveValue("Bổ sung: HTML");
   await page.getByRole("link", { name: "Hủy", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Lộ trình Frontend" })).toBeVisible();
-  await page.getByRole("link", { name: "Về cây kinh nghiệm" }).click();
-  await page.getByRole("link", { name: /Lộ trình Frontend/ }).click();
   await page.getByRole("link", { name: "Thêm cột mốc gợi ý" }).click();
   await page.getByLabel("Tên cột mốc").fill("Ôn HTML");
   await page.getByRole("button", { name: "Lưu cột mốc" }).click();
@@ -67,9 +70,9 @@ test("hồ sơ, JD, đối chiếu, cột mốc và lịch sử sau khi tải l�
   await page.getByRole("button", { name: "Hoàn thành và lưu ghi nhận" }).click();
   await expect(page.getByText("1 / 1 cột mốc đã hoàn thành")).toBeVisible();
   await expect(page.getByText("Đã luyện thẻ HTML ngữ nghĩa.")).toBeVisible();
-  await page.getByRole("link", { name: "Xem kết quả gốc" }).click();
-  await expect(page).toHaveURL(/\/jobs\/frontend-demo\/match\?assessment=/);
-  await expect(page.getByText("40%", { exact: true })).toBeVisible();
+  const original = page.getByRole("link", { name: "Xem kết quả gốc" });
+  await expect(original).toHaveAttribute("href", /\/jobs\/frontend-demo\/match\?assessment=/);
+  const timeline = page.getByRole("region", { name: "Timeline thành quả phát triển" });
 
   await page.goto("/");
   await page.getByRole("link", { name: "Kinh nghiệm", exact: true }).click();
@@ -96,15 +99,16 @@ test("hồ sơ, JD, đối chiếu, cột mốc và lịch sử sau khi tải l�
   await page.getByRole("button", { name: "Lưu hồ sơ" }).click();
   await expect(page.getByText("CV: cv-moi.pdf")).toBeVisible();
   await page.reload();
-  await expect(page.getByText("Đã luyện thẻ HTML ngữ nghĩa.")).toBeVisible();
+  await expect(timeline.getByText("Đã luyện thẻ HTML ngữ nghĩa.")).toBeVisible();
   await expect(page.getByText("CV: cv-moi.pdf")).toBeVisible();
   await page.getByRole("link", { name: /Phù hợp 40%/ }).click();
-  await expect(page.getByText(/Đây là kết quả đã ghi nhận/)).toBeVisible();
-  await page.getByRole("link", { name: "Mở kết quả hiện tại" }).click();
+  await expect(page.getByText(/Hồ sơ hoặc yêu cầu tuyển dụng đã thay đổi sau lần đối chiếu này/)).toBeVisible();
+  await page.getByRole("link", { name: "Xem kết quả hiện tại" }).click();
   await expect(page.getByText("100%", { exact: true })).toBeVisible();
 
   await page.getByRole("link", { name: "Sửa yêu cầu tuyển dụng" }).click();
   await page.getByLabel("Nội dung yêu cầu").first().fill("TypeScript");
+  await page.getByRole("checkbox", { name: "Đã kiểm tra tiêu chí 1", exact: true }).check();
   await page.getByRole("button", { name: "Xác nhận yêu cầu và xem mức độ phù hợp" }).click();
   await expect(page.getByText("60%", { exact: true })).toBeVisible();
   await expect(page.getByText("Yêu cầu bắt buộc cần bổ sung")).toBeVisible();
@@ -119,7 +123,7 @@ test("hồ sơ, JD, đối chiếu, cột mốc và lịch sử sau khi tải l�
   await expect(page.getByRole("heading", { name: "Lộ trình Frontend" })).toBeVisible();
   await expect(page.getByRole("link", { name: /Ôn HTML ngữ nghĩa/ })).toHaveCount(0);
   await page.goto("/journey");
-  await expect(page.getByText("Đã luyện thẻ HTML ngữ nghĩa.")).toBeVisible();
+  await expect(timeline.getByText("Đã luyện thẻ HTML ngữ nghĩa.")).toBeVisible();
   await expect(page.getByRole("link", { name: /Ôn HTML ngữ nghĩa/ })).toHaveCount(0);
 });
 

@@ -3,23 +3,30 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
+    "postinstall": "npm run db:generate",
+    "predev": "npm run db:generate && node --env-file-if-exists=.env scripts/StartLocalPostgres.mjs",
     "dev": "node scripts/PrepareNextLanding.mjs && next dev --webpack --hostname 127.0.0.1",
-    "build": "node scripts/PrepareNextLanding.mjs && next build --webpack",
+    "build": "npm run db:generate && node scripts/PrepareNextLanding.mjs && next build --webpack",
     "build:landing": "node scripts/BuildStaticLanding.mjs",
-    "check": "node --check frontend/landing/LandingInteractions.js && node scripts/CheckLandingAssets.mjs",
+    "check": "npm run check:merge && node --check frontend/landing/LandingInteractions.js && node scripts/CheckLandingAssets.mjs",
+    "check:merge": "node scripts/CheckMergeConflicts.mjs",
+    "prestart": "node --env-file-if-exists=.env scripts/StartLocalPostgres.mjs",
     "start": "next start --hostname 127.0.0.1",
     "lint": "eslint .",
     "typecheck": "next typegen && tsc --noEmit",
-    "test": "vitest run",
-    "test:e2e": "playwright test",
-    "db:setup": "node --env-file-if-exists=.env scripts/ValidateDatabaseConfig.mjs && prisma generate && prisma migrate deploy && tsx --env-file-if-exists=.env backend/prisma/SeedDemoJobs.ts"
+    "test": "vitest run --config tests/vitest.config.mts",
+    "test:e2e": "playwright test --config tests/playwright.config.ts",
+    "db:generate": "npm run check:merge && node scripts/GeneratePrismaClient.mjs",
+    "db:setup": "npm run db:generate && node --env-file-if-exists=.env scripts/ValidateDatabaseConfig.mjs && prisma migrate deploy && tsx --env-file-if-exists=.env backend/prisma/SeedDemoJobs.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.19.0",
     "lucide-react": "^0.468.0",
+    "mammoth": "^1.13.1",
     "next": "^16.2.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
+    "unpdf": "^3.1.0",
     "zod": "^4.0.0"
   },
   "devDependencies": {

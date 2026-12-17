@@ -2,10 +2,10 @@ import { findJourneyAssessment } from "@/backend/journey/CareerJourneyQueries";
 import { singleValues, type SearchParams } from "@/frontend/routing/SearchParams";
 import { milestoneTypes } from "@/shared/milestones/MilestoneRules";
 
-export async function readJourneySuggestion(raw: SearchParams) {
+export async function readJourneySuggestion(userId: string, raw: SearchParams) {
   const query = singleValues(raw, ["job", "assessment", "title", "type"]);
   if (!query.job || !query.assessment) return null;
-  const assessment = await findJourneyAssessment(query.job, query.assessment);
+  const assessment = await findJourneyAssessment(userId, query.job, query.assessment);
   if (!assessment) return null;
 
   const title = query.title?.slice(0, 160) || `Chuẩn bị cho ${assessment.job.title}`.slice(0, 160);

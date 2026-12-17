@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowLeft, ChevronDown, ChevronRight } from "lucide-react";
-import type { ReactNode } from "react";
+import { cloneElement, useId, type ReactElement, type ReactNode } from "react";
 
 export function Back({ href = "/journey", children = "Về hành trình" }: { href?: string; children?: ReactNode }) {
   return <Link className="back" href={href}><ArrowLeft size={15} />{children}</Link>;
@@ -20,8 +20,17 @@ export function Disclosure({ label, children, open }: { label: string; children:
     <div className="stack disclosure-content">{children}</div>
   </details>;
 }
-export function Field({ label, children, help }: { label: string; children: ReactNode; help?: string }) {
-  return <label className="field"><span>{label}</span>{children}{help && <small>{help}</small>}</label>;
+type FieldControl = ReactElement<{ id?: string; "aria-describedby"?: string }>;
+export function Field({ label, children, help }: { label: string; children: FieldControl; help?: string }) {
+  const generatedId = useId();
+  const id = children.props.id ?? generatedId;
+  const helpId = help ? `${id}-help` : undefined;
+  const description = [children.props["aria-describedby"], helpId].filter(Boolean).join(" ") || undefined;
+  return <div className="field">
+    <label htmlFor={id}>{label}</label>
+    {cloneElement(children, { id, "aria-describedby": description })}
+    {help && <small id={helpId}>{help}</small>}
+  </div>;
 }
 export function Empty({ title, children }: { title: string; children: ReactNode }) {
   return <div className="empty"><strong>{title}</strong><div>{children}</div></div>;

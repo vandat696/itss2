@@ -1,4 +1,9 @@
 import { expect, test } from "@playwright/test";
+import { signUpTestUser } from "./AuthHelper";
+
+test.beforeEach(async ({ page }) => {
+  await signUpTestUser(page);
+});
 
 test("gợi ý JD, xác nhận nguồn, giải thích và giữ nguyên đánh giá cũ", async ({ page }, testInfo) => {
   await page.goto("/profile");
@@ -12,7 +17,7 @@ test("gợi ý JD, xác nhận nguồn, giải thích và giữ nguyên đánh g
   const jd = "Yêu cầu bắt buộc:\n- Biết HTML\n- Tối thiểu 6 tháng kinh nghiệm\n- Lịch làm việc linh hoạt\nƯu tiên:\n- Biết React\n- Java hoặc Python\nChế độ đãi ngộ sẽ trao đổi";
   await page.getByLabel("Nội dung JD gốc", { exact: false }).fill(jd);
   await page.getByRole("button", { name: "Gợi ý yêu cầu từ JD" }).click();
-  await expect(page.getByRole("status")).toContainText("Có 5 gợi ý");
+  await expect(page.getByRole("status").filter({ hasText: "Có 5 gợi ý" })).toBeVisible();
   await page.getByRole("button", { name: "Thêm 5 gợi ý vào yêu cầu" }).click();
   await expect(page.locator("fieldset.requirement")).toHaveCount(5);
   await page.getByRole("button", { name: "Lưu tin", exact: true }).click();
@@ -34,7 +39,7 @@ test("gợi ý JD, xác nhận nguồn, giải thích và giữ nguyên đánh g
   await expect(page.getByText("Còn 2 tiêu chí cần bổ sung hoặc xác nhận", { exact: false })).toBeVisible();
   await expect(page.locator(".clarification-question")).toHaveCount(2);
   await expect(page.locator(".jd-source")).toHaveCount(5);
-  await expect(page.getByText("Kỹ năng này xuất hiện trong hồ sơ đã khai báo.", { exact: true })).toBeVisible();
+  await expect(page.getByText("Kỹ năng này xuất hiện trong hồ sơ đã khai báo (đã chuẩn hóa từ đồng nghĩa).", { exact: true })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("assessment-desktop.png"), fullPage: true });
   await page.getByLabel("Mức đáp ứng cho HTML", { exact: true }).selectOption("UNKNOWN");
   await page.getByRole("button", { name: "Lưu để xem sau", exact: true }).click();
@@ -48,12 +53,12 @@ test("gợi ý JD, xác nhận nguồn, giải thích và giữ nguyên đánh g
   await page.getByRole("button", { name: "Lưu hồ sơ", exact: true }).click();
   await expect(page).toHaveURL(/\/journey$/);
   await page.goto(savedHref);
-  await expect(page.getByText(/Đây là kết quả đã ghi nhận trước khi hồ sơ hoặc JD thay đổi/)).toBeVisible();
+  await expect(page.getByText(/Hồ sơ hoặc yêu cầu tuyển dụng đã thay đổi sau lần đối chiếu này/)).toBeVisible();
   await expect(page.getByText("67%", { exact: true })).toBeVisible();
   const htmlItem = page.locator(".assessment-item").filter({ has: page.getByText("HTML", { exact: true }) });
   await htmlItem.getByText("Hồ sơ tại lần đối chiếu", { exact: true }).click();
   await expect(htmlItem.getByText("Kỹ năng đã khai báo: HTML.", { exact: true })).toBeVisible();
-  await page.getByRole("link", { name: "Mở kết quả hiện tại", exact: true }).click();
+  await page.getByRole("link", { name: "Xem kết quả hiện tại", exact: true }).click();
   await expect(page.getByText("100%", { exact: true })).toBeVisible();
   await expect(page.getByText("Còn 2 tiêu chí cần bổ sung hoặc xác nhận", { exact: false })).toBeVisible();
   await page.setViewportSize({ width: 360, height: 800 });

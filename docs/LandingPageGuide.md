@@ -19,13 +19,13 @@ Landing nằm tại `/gioi-thieu`. Dùng `npm run dev` để chạy toàn bộ �
 - Ba giá trị: hiểu hồ sơ, hiểu yêu cầu công việc, theo dõi cột mốc.
 - Ba tab mô tả luồng S01 → S02/S03 → S05/S04.
 - FAQ dùng native details; menu di động; neo cuộn; hiệu ứng reveal, hover và nổi nhẹ có hỗ trợ reduced motion.
-- CTA chính mở trang chủ trong ứng dụng thật. Từ trang chủ, người dùng mới chọn **Tải CV lên** để xác nhận hồ sơ. Nút “Xem bản mẫu nhanh” mở dialog với hồ sơ mẫu, hai công việc mẫu, đối chiếu kỹ năng và cột mốc mẫu có thể hoàn thành.
+- CTA chính mở trang tổng quan ở `/home` sau khi đăng nhập. Từ đó, người dùng mới có thể chọn **Tải CV lên** để xác nhận hồ sơ. Nút “Xem bản mẫu nhanh” mở dialog với hồ sơ mẫu, hai công việc mẫu, đối chiếu kỹ năng và cột mốc mẫu có thể hoàn thành.
 - Dialog hỗ trợ Escape, focus trap native, trả focus; các tab hỗ trợ phím mũi tên, Home/End.
 - Dữ liệu bản mẫu chỉ ở bộ nhớ trong phiên mở dialog, không gửi mạng và không yêu cầu thông tin cá nhân.
 
 ## Phạm vi
 
-Dialog là trải nghiệm minh họa độc lập. Ứng dụng Next.js dùng PostgreSQL để lưu hồ sơ, kết quả đối chiếu và hành trình. CV được lưu dưới dạng tệp PDF. Giao diện hiện dùng tiếng Việt.
+Dialog là trải nghiệm minh họa độc lập. Ứng dụng Next.js dùng PostgreSQL để lưu hồ sơ, kết quả đối chiếu và hành trình theo tài khoản. CV hỗ trợ tệp PDF và DOCX. Giao diện hiện dùng tiếng Việt.
 
 ## Cấu trúc
 

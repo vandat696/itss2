@@ -1,5 +1,1 @@
-import { redirect } from "next/navigation";
-
-export default function HomeRedirect() {
-  redirect("/");
-}
+export { default } from "@/frontend/features/home/HomePage";

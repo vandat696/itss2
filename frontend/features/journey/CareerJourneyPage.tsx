@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Plus } from "lucide-react";
 import { readCareerJourney } from "@/backend/journey/CareerJourneyQueries";
+import { requireUser } from "@/backend/auth/Session";
 import { Back, dateLabel, Heading, SectionTitle } from "@/frontend/components/SharedUi";
 import type { SearchParams } from "@/frontend/routing/SearchParams";
 import { JourneyMilestoneList } from "./JourneyMilestoneList";
@@ -12,7 +13,11 @@ export default async function CareerJourneyPage({ params, searchParams }: {
   searchParams: Promise<SearchParams>;
 }) {
   const [{ id }, query] = await Promise.all([params, searchParams]);
-  const [journey, suggestion] = await Promise.all([readCareerJourney(id), readJourneySuggestion(query)]);
+  const user = await requireUser(`/journeys/${id}`);
+  const [journey, suggestion] = await Promise.all([
+    readCareerJourney(user.id, id),
+    readJourneySuggestion(user.id, query),
+  ]);
   if (!journey) notFound();
   const completed = journey.milestones.flatMap((item) => item.completedAt ? [{ ...item, completedAt: item.completedAt }] : [])
     .sort((a, b) => b.completedAt.getTime() - a.completedAt.getTime());
