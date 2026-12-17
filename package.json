@@ -17,6 +17,7 @@
     "test": "vitest run --config tests/vitest.config.mts",
     "test:e2e": "playwright test --config tests/playwright.config.ts",
     "db:generate": "npm run check:merge && node scripts/GeneratePrismaClient.mjs",
+    "db:seed-demo": "tsx --env-file-if-exists=.env backend/prisma/SeedDemoJobs.ts --account-only",
     "db:setup": "npm run db:generate && node --env-file-if-exists=.env scripts/ValidateDatabaseConfig.mjs && prisma migrate deploy && tsx --env-file-if-exists=.env backend/prisma/SeedDemoJobs.ts"
   },
   "dependencies": {

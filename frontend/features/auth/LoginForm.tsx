@@ -6,19 +6,24 @@ import { loginAction } from "@/backend/auth/AuthActions";
 import { ActionForm } from "@/frontend/components/ActionForm";
 import { Field } from "@/frontend/components/SharedUi";
 
-export function LoginForm({ nextPath }: { nextPath: string }) {
+export function LoginForm({ nextPath, demoAccount }: {
+  nextPath: string;
+  demoAccount?: { email: string; password: string };
+}) {
   return (
     <div className="card auth-card">
       <ActionForm action={loginAction}>
         {(pending) => (
           <>
             <input type="hidden" name="next" value={nextPath} />
+            {demoAccount && <p className="muted">Đã điền sẵn tài khoản demo. Bấm Đăng nhập để tiếp tục.</p>}
             <Field label="Email">
               <input
                 name="email"
                 type="email"
                 autoComplete="email"
                 required
+                defaultValue={demoAccount?.email}
                 placeholder="sinhvien@example.com"
               />
             </Field>
@@ -28,6 +33,7 @@ export function LoginForm({ nextPath }: { nextPath: string }) {
                 type="password"
                 autoComplete="current-password"
                 required
+                defaultValue={demoAccount?.password}
                 placeholder="Nhập mật khẩu của bạn"
               />
             </Field>

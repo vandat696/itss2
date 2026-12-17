@@ -1,9 +1,14 @@
 import { PrismaClient } from "@prisma/client";
+import { seedDemoAccount } from "../auth/DemoAccount";
 import { commonDemoJobs } from "../../shared/jobs/CommonDemoJobs";
 
 const db = new PrismaClient();
 
 async function seed() {
+  const accountOnly = process.argv.includes("--account-only");
+  await seedDemoAccount(db, accountOnly);
+  if (accountOnly) return;
+
   for (const { criteria, ...job } of commonDemoJobs) {
     await db.jobPosting.upsert({
       where: { id: job.id },

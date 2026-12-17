@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { readDemoAccount } from "@/backend/auth/DemoAccount";
 import { getCurrentUser } from "@/backend/auth/Session";
 import { sanitizeNextPath } from "@/shared/auth/AuthRules";
 import { Heading } from "@/frontend/components/SharedUi";
@@ -12,13 +13,14 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const query = singleValues(rawQuery, ["next"]);
   const nextPath = query.next ? sanitizeNextPath(query.next, "") : "";
   if (user) redirect(nextPath || "/journey");
+  const demoAccount = process.env.NODE_ENV === "development" ? readDemoAccount() : null;
 
   return (
     <div className="auth-shell">
       <Heading japanese="ログイン" title="Đăng nhập">
         Mỗi tài khoản có hồ sơ năng lực, CV, hành trình và đơn ứng tuyển riêng biệt.
       </Heading>
-      <LoginForm nextPath={nextPath} />
+      <LoginForm nextPath={nextPath} demoAccount={demoAccount ?? undefined} />
     </div>
   );
 }
