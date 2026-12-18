@@ -176,7 +176,6 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
               <button className="button primary">{preview.confirmedAt ? "So sánh với hồ sơ" : "Xác nhận yêu cầu và so sánh với hồ sơ"}</button>
             </form>}
           <Link className="text-link" href={href(preview.id)}>Sửa JD</Link>
-          <Link className="text-link" href={`/applications/new?job=${preview.id}`}>Theo dõi ứng tuyển</Link>
         </div>
       </article>
     </div>;

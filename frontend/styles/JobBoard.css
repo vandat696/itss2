@@ -4,9 +4,9 @@
   overflow: hidden;
   padding: 36px 4% 19px;
   border-radius: 22px;
-  color: #15476e;
-  background: #dbf4ff;
-  border-bottom: 5px solid #a0dbf5;
+  color: #50360c;
+  background: #ffe39a;
+  border-bottom: 5px solid #e8b94a;
 }
 .job-banner h1, .board-title h1, .vacancy h1 { font-size: clamp(1.65rem, 3.2vw, 2.55rem); letter-spacing: -.04em; }
 .orbit {
@@ -31,14 +31,14 @@
 .search-line select { width: 175px; border-radius: 0; border-left: 1px solid var(--line); }
 .search-line .button { padding-inline: 24px; }
 .job-search .disclosure { border: none; margin-top: 5px; }
-.job-search .disclosure summary { color: #15577b; font-size: .86rem; width: fit-content; }
+.job-search .disclosure summary { color: #704c10; font-size: .86rem; width: fit-content; }
 .advanced-fields, .vacancies { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
-.advanced-fields .field span { color: white; }
+.advanced-fields .field span { color: var(--ink); }
 .advanced-fields input { color: var(--ink); }
 .board-title { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin: 0 0 20px; }
 .board .board-title { margin-top: 30px; }
 .board-title h2 { font-size: 1.4rem; }
-.board-title span { color: var(--primary-text); background: #f1fbec; border-radius: 9px; padding: 3px 9px; font-size: .9rem; vertical-align: middle; }
+.board-title span { color: var(--primary-text); background: var(--primary-soft); border-radius: 9px; padding: 3px 9px; font-size: .9rem; vertical-align: middle; }
 .board-title > :last-child { margin-left: auto; }
 .listing {
   display: flex;
@@ -51,17 +51,17 @@
   box-shadow: 0 4px 14px #205d2c06;
   overflow-wrap: anywhere;
 }
-.listing:hover { border-color: #95e391; box-shadow: 0 5px 16px #205d2c12; }
+.listing:hover { border-color: var(--primary-edge); box-shadow: 0 5px 16px #205d2c12; }
 .company-row, .skill-row, .listing p, .listing strong { display: flex; align-items: center; gap: 10px; }
-.company-row { font-weight: 650; color: #527559; }
+.company-row { font-weight: 650; color: #69572f; }
 .company-row small { margin-left: auto; white-space: nowrap; font-size: .75rem; font-weight: 400; }
-.company-symbol { display: grid; place-items: center; flex: none; width: 46px; height: 46px; border-radius: 13px; background: #f0fbeb; color: #42694d; font-size: 1.3rem; }
+.company-symbol { display: grid; place-items: center; flex: none; width: 46px; height: 46px; border-radius: 13px; background: var(--primary-soft); color: var(--primary-text); font-size: 1.3rem; }
 .vacancies li:nth-child(3n+2) .company-symbol { background: #e2f6ef; color: #127d65; }
 .vacancies li:nth-child(3n) .company-symbol { background: #fff0df; color: #b35b0b; }
 .listing h3 { margin: 18px 0 12px; font-size: 1.14rem; font-weight: 700; letter-spacing: -.02em; }
 .skill-row { flex-wrap: wrap; gap: 6px; margin-bottom: 20px; }
-.skill-row span { padding: 4px 9px; background: #f5f9f3; border-radius: 7px; font-size: .8rem; }
-.skill-row span:first-child { color: #42694d; background: #f4fcf0; }
+.skill-row span { padding: 4px 9px; background: #f8f3e7; border-radius: 7px; font-size: .8rem; }
+.skill-row span:first-child { color: var(--primary-text); background: #fff2ce; }
 .listing p { margin-top: auto; font-size: .86rem; color: var(--muted); }
 .listing svg, .experience-tree svg { flex: none; }
 .listing strong { justify-content: space-between; margin-top: 18px; padding-top: 15px; border-top: 1px solid var(--line); color: var(--primary-text); font-size: .9rem; }
@@ -92,8 +92,8 @@
   .listing { padding: 17px; }
 }
 .job-banner { border-radius: 26px; }
-.job-banner small { color: #285575; }
-.job-banner .orbit svg:first-child { color: #45b8ef; }
+.job-banner small { color: #61481a; }
+.job-banner .orbit svg:first-child { color: #f5b71e; }
 .search-line { border-radius: 16px; }
 .search-line .button { min-height: 44px; }
 .listing { border-width: 2px; border-radius: 18px; box-shadow: 0 3px 0 var(--line); }

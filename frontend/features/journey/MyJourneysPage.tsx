@@ -8,7 +8,7 @@ export default async function MyJourneysPage() {
   const user = await requireUser("/journeys");
   const tree = await readExperienceTree(user.id);
   return <>
-    <header className="board-title">
+    <header className="board-title journey-heading">
       <h1>Cây kinh nghiệm</h1>
       <div className="actions">
         <Link className="button secondary rewards-link" href="/journeys/achievements">

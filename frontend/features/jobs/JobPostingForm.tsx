@@ -237,11 +237,6 @@ export function JobForm({ job }: { job: Job | null }) {
                 Lưu tin
               </button>
             </div>
-            {job && (
-              <a className="text-link" href={`/applications/new?job=${encodeURIComponent(job.id)}`}>
-                Đã nộp hồ sơ? Theo dõi đơn ứng tuyển →
-              </a>
-            )}
           </section>
         </div>
       )}

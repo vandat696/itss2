@@ -8,8 +8,7 @@ test("UI Michii mới nối với ứng dụng và giữ bản trải nghiệm m
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Đi từng bước nhỏ.");
   await expect(page.locator(".topbar")).toHaveCount(0);
   await expect(page.locator(".header")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Theo dõi các đơn đã nộp" })).toHaveAttribute("href", "/applications");
-  await expect(page.getByText(/Đơn được lưu trong PostgreSQL/)).toBeVisible();
+  await expect(page.locator('a[href^="/applications"]')).toHaveCount(0);
   await page.getByRole("button", { name: "Xem bản mẫu nhanh" }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.keyboard.press("Escape");

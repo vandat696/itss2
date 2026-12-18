@@ -12,16 +12,6 @@ Bản này bổ sung gợi ý hồ sơ từ CV PDF, lọc theo lịch rảnh và
 
 Nếu đang dùng bản PostgreSQL cũ, chạy `npm run db:setup` để áp dụng migration Phase 2 trước khi khởi động.
 
-## Theo dõi ứng tuyển
-
-Mở `/applications` hoặc mục **Ứng tuyển** trên thanh điều hướng. Có thể ghi nhận một đơn riêng, hoặc chọn **Theo dõi đơn ứng tuyển** từ tin tuyển dụng/kết quả đánh giá để điền sẵn thông tin.
-
-- Thêm, sửa, xóa đơn; các trạng thái: đã nộp, đang xét, phỏng vấn, nhận đề nghị, chưa phù hợp và đã rút.
-- Ghi ngày nộp, lịch phỏng vấn (giờ Việt Nam UTC+7), ngày cần theo dõi, người liên hệ và ghi chú. Ngày nộp không ở tương lai, các ngày hẹn không trước ngày nộp.
-- Tìm theo vị trí, doanh nghiệp, người liên hệ hoặc ghi chú; lọc theo trạng thái. Trang tổng quan hiển thị cuộc hẹn sắp tới và các đơn đang theo đuổi đã đến ngày liên hệ lại. Đây là nhắc việc trong trang, chưa gửi email hoặc thông báo nền.
-- Một tin tuyển dụng liên kết với tối đa một đơn. Lịch sử được ghi khi tạo đơn hoặc thay đổi trạng thái; sửa ghi chú không nhân đôi sự kiện. Xóa đơn sẽ xóa cả lịch sử của đơn.
-- Michii ghi nhận các đơn bạn đã nộp; thao tác lưu không gửi CV hoặc liên hệ doanh nghiệp. Các tin giả lập tiếp tục có nhãn **Tin mẫu**.
-
 Nếu cập nhật từ bản PostgreSQL cũ, chạy `npm run db:setup` trước khi khởi động để áp dụng các migration còn thiếu, gồm bảng hành trình và liên kết cột mốc. Dữ liệu PostgreSQL hiện có được giữ lại. Dữ liệu SQLite từ bản demo trước cần quy trình chuyển riêng.
 
 ## Gợi ý yêu cầu từ JD và giải thích đánh giá
@@ -38,7 +28,7 @@ Kết quả chia thành **Điểm mạnh**, **Điều có thể cải thiện** 
 
 | Thư mục | Nội dung |
 | --- | --- |
-| `frontend/features/` | Màn hình và biểu mẫu theo chức năng, gồm hồ sơ, tuyển dụng, đối chiếu, ứng tuyển, hành trình và cột mốc. |
+| `frontend/features/` | Màn hình và biểu mẫu theo chức năng, gồm hồ sơ, tuyển dụng, đối chiếu, hành trình và cột mốc. |
 | `frontend/components/`, `frontend/styles/`, `frontend/routing/` | Component dùng chung, CSS và hàm đọc tham số URL. |
 | `frontend/landing/` | HTML, CSS, JavaScript và tài nguyên của trang giới thiệu. |
 | `backend/` | Server Actions, truy vấn theo chức năng, lưu và tải CV. `database/` tạo Prisma Client. `prisma/` chứa schema, migration và dữ liệu mẫu. |

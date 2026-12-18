@@ -21,9 +21,9 @@
   min-height: 188px;
   overflow: hidden;
   padding: 24px clamp(20px, 4vw, 44px);
-  border: 2px solid #c6e3b1;
+  border: 2px solid #edc566;
   border-radius: 20px;
-  background: #eaf8df;
+  background: #ffe6a3;
 }
 .home-cv::before,
 .home-cv::after {
@@ -34,16 +34,16 @@
   width: 350px;
   height: 235px;
   border-radius: 48%;
-  background: #d7efc7;
+  background: #ffdc7c;
   transform: rotate(-30deg);
   content: "";
 }
-.home-cv::after { right: -130px; bottom: -125px; background: #c6e8b3; }
+.home-cv::after { right: -130px; bottom: -125px; background: #f7cd60; }
 .home-cv-content { min-width: 0; max-width: 45ch; }
 .home-cv-content h2 { font-size: clamp(1.25rem, 3vw, 1.65rem); }
 .home-cv-content p { margin: 5px 0 14px; color: var(--home-muted); }
-.home-dashboard .home-upload { background: var(--primary); color: #173c1c; box-shadow: 0 4px 0 var(--primary-edge); padding-inline: 22px; }
-.home-dashboard .home-upload:hover { background: #87db59; }
+.home-dashboard .home-upload { background: var(--primary); color: #392700; box-shadow: 0 4px 0 var(--primary-edge); padding-inline: 22px; }
+.home-dashboard .home-upload:hover { background: #ffda64; }
 
 .home-cv-art { position: relative; isolation: isolate; display: grid; place-items: center; flex: 0 0 168px; height: 134px; }
 .home-cv-art::before {
@@ -148,7 +148,7 @@
   min-height: 40px;
   margin-top: auto;
   padding: 6px 10px;
-  border: 2px solid #c4e3b3;
+  border: 2px solid #edcf89;
   border-radius: 13px;
   background: var(--primary-soft);
   color: var(--primary-text);
@@ -158,7 +158,7 @@
   transition: background-color .16s, border-color .16s;
 }
 .home-card-link svg { flex: none; }
-.home-card-link:hover { background: #d9f2cc; border-color: #add99a; }
+.home-card-link:hover { background: #ffe49a; border-color: #e3b64c; }
 .home-score-ring { display: grid; place-items: center; width: 107px; aspect-ratio: 1; border-radius: 50%; align-self: center; margin-block: auto; }
 .home-score-ring > div { display: grid; place-content: center; width: calc(100% - 16px); aspect-ratio: 1; border-radius: 50%; text-align: center; background: white; }
 .home-score-ring strong { font-size: 1.55rem; line-height: 1.15; }
@@ -168,7 +168,7 @@
 .home-achievement p { font-weight: 680; line-height: 1.4; }
 .home-achievement strong { font-size: 1.1rem; }
 
-.home-steps { display: block; background: #edf7e9; border-radius: 14px; padding: 7px 16px; }
+.home-steps { display: block; background: #fff5d6; border-radius: 14px; padding: 7px 16px; }
 .home-steps ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .home-steps li { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; }
 .home-steps a { min-height: 46px; padding: 4px 7px; color: var(--home-ink); font-size: .86rem; }

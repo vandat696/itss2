@@ -2,13 +2,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BriefcaseBusiness, Compass, LogIn, LogOut, Route, Send, UserPlus, UserRound } from "lucide-react";
+import { BriefcaseBusiness, Compass, LogIn, LogOut, Route, UserPlus, UserRound } from "lucide-react";
 import { logoutAction } from "@/backend/auth/AuthActions";
 
 const links = [
   { href: "/", label: "Việc làm", icon: BriefcaseBusiness },
   { href: "/journeys", label: "Kinh nghiệm", icon: Route },
-  { href: "/applications", label: "Ứng tuyển", icon: Send },
   { href: "/profile?cv=1", label: "Hồ sơ & CV", icon: UserRound },
 ];
 

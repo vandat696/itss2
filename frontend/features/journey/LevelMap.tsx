@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import Link from "next/link";
-import { Check, MapPin, Sprout, Star } from "lucide-react";
+import { Check, Sprout, Star } from "lucide-react";
 import type { readExperienceTree } from "@/backend/journey/CareerJourneyQueries";
 import { dateLabel } from "@/frontend/components/SharedUi";
 
@@ -16,12 +16,11 @@ function MapNode({ lesson, current, childrenByParent }: {
   const root = lesson.id === "origin";
   const children = childrenByParent.get(lesson.id) ?? [];
   const contents = <>
+    {current === lesson.id && <small className="current-location" aria-current="location">Bạn đang ở đây</small>}
     <span className="lesson-orb" style={{ "--level-fill": `${lesson.fill}%` } as CSSProperties}>
       <span className="level-token">{root ? <Sprout /> : lesson.done ? <Check /> : <Star />}</span>
-      {current === lesson.id && <span className="player-pin" aria-label="Vị trí hiện tại"><MapPin size={17} /></span>}
     </span>
     <span className="lesson-caption">
-      {current === lesson.id && <small className="current-location">Bạn đang ở đây</small>}
       <strong>{lesson.title}</strong>
       {lesson.job && <small>{lesson.job}</small>}
       <small>{lesson.detail}</small>

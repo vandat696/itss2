@@ -20,7 +20,6 @@ export const config = {
     "/journeys/:path*",
     "/profile/:path*",
     "/jobs/:path*",
-    "/applications/:path*",
     "/milestones/:path*",
   ],
 };

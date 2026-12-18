@@ -9,7 +9,7 @@ import type { GrowthRecordData } from "@/shared/career/CareerTypes";
 import { newSkills, progressMetrics } from "./JourneyProgressMetrics";
 
 export async function readJourney(userId: string) {
-  const [profile, baseline, milestones, timeline, growthRows, rawAssessedJobs, saved, cvCount, applications] =
+  const [profile, baseline, milestones, timeline, growthRows, rawAssessedJobs, saved, cvCount] =
     await Promise.all([
       readProfile(userId),
       readBaseline(userId),
@@ -42,12 +42,6 @@ export async function readJourney(userId: string) {
       }),
       db.savedJob.count({ where: { userId } }),
       db.cvSnapshot.count({ where: { profile: { userId } } }),
-      db.jobApplication.findMany({
-        where: { userId },
-        orderBy: { updatedAt: "desc" },
-        take: 3,
-        select: { id: true, title: true, company: true, status: true },
-      }),
     ]);
 
   const assessedJobs = rawAssessedJobs.map((job) => ({
@@ -122,7 +116,6 @@ export async function readJourney(userId: string) {
     growthProgress,
     assessedJobs,
     saved,
-    applications,
     baseline,
     addedSkills,
     practicedSkills,

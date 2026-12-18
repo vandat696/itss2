@@ -1,33 +1,13 @@
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
-import { statusLabels, statusTones } from "@/shared/applications/ApplicationRules";
 import type { Journey } from "@/backend/journey/JourneyQueries";
-import { dateLabel, Disclosure, RowLink, SectionTitle } from "@/frontend/components/SharedUi";
+import { dateLabel, Disclosure, SectionTitle } from "@/frontend/components/SharedUi";
 
 import { learningDetailsSchema } from "@/backend/milestones/MilestoneService";
 
-function RecentApplications({ applications }: Pick<Journey, "applications">) {
-  return (
-    <section className="card stack">
-      <SectionTitle detail="Các đơn vừa cập nhật, để bạn tiếp tục từ nơi đã dừng.">Ứng tuyển gần đây</SectionTitle>
-      {applications.map(({ id, title, company, status }) => (
-        <RowLink
-          key={id}
-          href={`/applications/${id}`}
-          title={title}
-          detail={company}
-          badge={<span className={`tag ${statusTones[status]}`}>{statusLabels[status]}</span>}
-        />
-      ))}
-      <Link className="text-link actions" href="/applications">Theo dõi ứng tuyển <ArrowUpRight size={15} /></Link>
-    </section>
-  );
-}
-
 export function JourneyActivitySidebar({ journey }: { journey: Journey }) {
-  const { applications, timeline, profile } = journey;
+  const { timeline, profile } = journey;
   const showProgress = Boolean(profile || timeline.length || journey.assessed);
-  if (!showProgress && !applications.length) return null;
+  if (!showProgress) return null;
 
   const stats = [
     { label: "Tin đã đánh giá", value: journey.assessed },
@@ -37,7 +17,7 @@ export function JourneyActivitySidebar({ journey }: { journey: Journey }) {
 
   return (
     <aside className="stack">
-      {showProgress && <section className="card stack">
+      <section className="card stack">
         <SectionTitle>Nhật ký tiến bộ</SectionTitle>
         {timeline.length ? (
           <ol className="timeline">
@@ -61,8 +41,7 @@ export function JourneyActivitySidebar({ journey }: { journey: Journey }) {
             {stats.map(({ label, value }) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
           </dl>
         </Disclosure>
-      </section>}
-      {applications.length > 0 && <RecentApplications applications={applications} />}
+      </section>
     </aside>
   );
 }
