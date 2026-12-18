@@ -234,7 +234,7 @@ export function JobForm({ job }: { job: Job | null }) {
                 Xác nhận yêu cầu và xem mức độ phù hợp
               </button>
               <button className="button secondary" disabled={pending} name="intent" value="draft">
-                Lưu tin
+                Lưu bản nháp
               </button>
             </div>
           </section>

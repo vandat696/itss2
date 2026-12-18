@@ -20,3 +20,5 @@ export const readJobs = (userId: string) =>
   });
 
 export type Job = NonNullable<Awaited<ReturnType<typeof readJob>>>;
+
+export const editableJobDraftWhere = (userId: string) => ({ userId, sample: false, confirmedAt: null });

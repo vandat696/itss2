@@ -135,23 +135,24 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
   const previewHref = (id: string) => `/jobs?${new URLSearchParams({ ...Object.fromEntries(filter), view: id })}`;
   const listHref = filter.size ? `/jobs?${filter}` : "/jobs";
 
-  if (selected || query.job === "new") {
+  if (query.job === "new" || (selected && !selected.sample && !selected.confirmedAt && selected.userId === user.id)) {
     return (
       <div className="jd-review-workspace" id="job-detail">
         <Back href={listHref}>Về danh sách tuyển dụng</Back>
-        <Heading japanese="求人情報・応募条件" title={selected?.title ?? "Nhập tin tuyển dụng"}>
+        <Heading japanese="求人情報・応募条件" title={selected?.title ?? "Nhập JD để đối chiếu"}>
           {selected
             ? `${selected.company} · ${jobLabels[selected.type]}${selected.sample ? " · Tin mẫu" : ""}`
-            : "Thêm một tin bạn muốn đối chiếu với hồ sơ."}
+            : "Lưu riêng một JD bạn tìm được để so sánh với hồ sơ của mình."}
         </Heading>
         <JobForm key={selected?.id ?? "new"} job={selected ?? null} />
       </div>
     );
   }
 
-  const preview = jobs.find(job => job.id === query.view);
+  const preview = selected ?? jobs.find(job => job.id === query.view);
   if (preview) {
-    const needsReview = preview.requirements.some(item => item.sourceText && (!item.reviewed || !preview.jdText.includes(item.sourceText)));
+    const isDraft = !preview.sample && !preview.confirmedAt && preview.userId === user.id;
+    const needsReview = isDraft && preview.requirements.some(item => item.sourceText && (!item.reviewed || !preview.jdText.includes(item.sourceText)));
     return <div className="reading-width">
         <Back href={listHref}>Về danh sách tuyển dụng</Back>
       <article className="card stack vacancy">
@@ -168,14 +169,14 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
             <span>{criterionLabels[item.kind]} · {item.value}{item.kind === "EXPERIENCE" && " tháng"}</span>
             <small>{categoryLabels[item.type]}</small>
           </li>
-        ))}</ul> : <p>Thêm tiêu chí để tính mức độ phù hợp.</p>}
+        ))}</ul> : <p>JD này chưa có tiêu chí để tính mức độ phù hợp.</p>}
         <div className="actions">
-          {needsReview || !preview.requirements.length
+          {needsReview || (isDraft && !preview.requirements.length)
             ? <Link className="button primary" href={href(preview.id)}>Kiểm tra yêu cầu để so sánh</Link>
             : <form action={compareJob.bind(null, preview.id, preview.revision)}>
-              <button className="button primary">{preview.confirmedAt ? "So sánh với hồ sơ" : "Xác nhận yêu cầu và so sánh với hồ sơ"}</button>
+              <button className="button primary">{isDraft ? "Xác nhận yêu cầu và so sánh với hồ sơ" : "So sánh với hồ sơ"}</button>
             </form>}
-          <Link className="text-link" href={href(preview.id)}>Sửa JD</Link>
+          {isDraft && <Link className="text-link" href={href(preview.id)}>Sửa bản nháp</Link>}
         </div>
       </article>
     </div>;

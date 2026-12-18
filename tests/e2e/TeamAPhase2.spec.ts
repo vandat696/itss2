@@ -90,9 +90,8 @@ test("lọc lịch rảnh, phân tích số buổi và xem hai phiên bản đ�
   await expect(page.getByText("100%", { exact: true })).toBeVisible();
   const jobId = new URL(page.url()).pathname.split("/")[2];
 
-  await page.getByRole("link", { name: "Sửa yêu cầu tuyển dụng" }).click();
-  await page.getByLabel("Nội dung yêu cầu").fill("4");
-  await page.getByRole("button", { name: "Xác nhận yêu cầu và xem mức độ phù hợp" }).click();
+  await expect(await request.put("/api/profile", { data: { ...profile, weeklySessions: 2 } })).toBeOK();
+  await page.goto(`/jobs/${jobId}/match`);
   const history = page.getByRole("region", { name: "Lịch sử và so sánh các lần đối chiếu" });
   await history.getByText("Xem tất cả các lần đối chiếu đã lưu").click();
   await expect(history.getByText("Lần 1 · 100% phù hợp", { exact: true })).toBeVisible();
@@ -139,7 +138,8 @@ test("lưu nháp, hoàn thành, sửa thành quả và giữ nhật ký sau khi 
 
 test("giao diện không tràn ngang khi dùng bàn phím và giảm chuyển động", async ({ page }) => {
   await page.goto("/jobs?job=frontend-demo");
-  await page.getByRole("button", { name: "Xác nhận yêu cầu và xem mức độ phù hợp" }).click();
+  await expect(page.getByLabel("Tên vị trí")).toHaveCount(0);
+  await page.getByRole("button", { name: "So sánh với hồ sơ" }).click();
   await expect(page).toHaveURL(/\/match$/);
   await page.emulateMedia({ reducedMotion: "reduce" });
   for (const width of [375, 768, 1024, 1440]) {

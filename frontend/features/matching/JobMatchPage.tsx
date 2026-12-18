@@ -20,7 +20,7 @@ export default async function MatchPage({ params, searchParams }: Props) {
     ? await readAssessment(user.id, id, query.assessment)
     : await recordAssessment(user.id, id);
   if (!result?.job) redirect("/jobs");
-  if (!result.assessment) redirect(`/jobs?job=${id}`);
+  if (!result.assessment) redirect(`/jobs?${result.job.confirmedAt || result.job.sample ? "view" : "job"}=${encodeURIComponent(id)}`);
 
   const { job, profile, assessment } = result;
   const history = await readAssessmentHistory(user.id, id);

@@ -16,9 +16,9 @@ Nếu cập nhật từ bản PostgreSQL cũ, chạy `npm run db:setup` trước
 
 ## Gợi ý yêu cầu từ JD và giải thích đánh giá
 
-Trong trang nhập/sửa tin, dán **Nội dung JD gốc** rồi chọn **Gợi ý yêu cầu từ JD**. Bộ quy tắc trên máy chủ nhận diện một số kỹ năng phổ biến, chuyên ngành, số tháng/năm kinh nghiệm, ca làm rõ ngày giờ và số buổi mỗi tuần. Đề mục hoặc từ khóa bắt buộc/ưu tiên được dùng để gợi ý mức độ. Không gọi AI, tải URL hoặc gửi JD ra dịch vụ ngoài.
+Khi nhập JD riêng để đối chiếu, dán **Nội dung JD gốc** rồi chọn **Gợi ý yêu cầu từ JD**. Bộ quy tắc trên máy chủ nhận diện một số kỹ năng phổ biến, chuyên ngành, số tháng/năm kinh nghiệm, ca làm rõ ngày giờ và số buổi mỗi tuần. Đề mục hoặc từ khóa bắt buộc/ưu tiên được dùng để gợi ý mức độ. Không gọi AI, tải URL hoặc gửi JD ra dịch vụ ngoài.
 
-Chọn các gợi ý muốn thêm, sửa cách diễn đạt/mức độ nếu cần và đánh dấu **Đã kiểm tra nội dung và mức độ với JD gốc** cho từng mục. Lưu nháp được phép chưa xác nhận; server chặn đánh giá nếu còn mục gợi ý chưa kiểm tra. Sửa nội dung, loại, mức độ hoặc JD gốc sẽ yêu cầu xác nhận lại. Nếu đoạn trích không còn nằm trong JD mới, cần xóa mục cũ và gợi ý lại. JD gốc và đoạn trích được lưu cùng yêu cầu.
+Chọn các gợi ý muốn thêm, sửa cách diễn đạt/mức độ nếu cần và đánh dấu **Đã kiểm tra nội dung và mức độ với JD gốc** cho từng mục. Có thể chỉnh sửa bản nháp riêng trước khi xác nhận. Tin mẫu và JD đã xác nhận chỉ có thể xem và đối chiếu. Trước khi xác nhận bản nháp, bạn cần kiểm tra các mục gợi ý sau mỗi lần sửa nội dung, loại, mức độ hoặc JD gốc. Nếu đoạn trích không còn nằm trong JD mới, cần xóa mục cũ và gợi ý lại. JD gốc và đoạn trích được lưu cùng yêu cầu.
 
 Các câu lựa chọn/phủ định, mức độ hỗn hợp, lịch linh hoạt, lịch chưa xác định cặp ngày/giờ và kinh nghiệm theo khoảng được giữ ở mức **Chưa rõ**. Nội dung chưa nhận diện có danh sách để đọc thủ công; tối đa 20.000 ký tự JD và 30 tiêu chí. Bộ quy tắc chỉ hỗ trợ một số cách viết tiếng Việt/Anh, không bảo đảm hiểu đầy đủ JD. Các ngành và kỹ năng tương đương cần người dùng xác nhận.
 

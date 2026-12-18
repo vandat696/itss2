@@ -91,9 +91,6 @@ export function AssessmentHistoryCompare({
               <Link className="button quiet" href={`/profile?job=${jobId}`}>
                 Cập nhật hồ sơ trước
               </Link>
-              <Link className="button quiet" href={`/jobs?job=${jobId}#job-detail`}>
-                Cập nhật điều kiện JD
-              </Link>
             </div>
           </div>
         )}
@@ -103,7 +100,7 @@ export function AssessmentHistoryCompare({
         <div className="notice amber" role="status">
           <strong>Mới có {history.length} bản lưu đối chiếu</strong>
           <p>
-            Hãy cập nhật thêm thông tin từ doanh nghiệp ở ô trên hoặc chỉnh sửa hồ sơ/JD rồi bấm{" "}
+            Hãy cập nhật thêm thông tin từ doanh nghiệp ở ô trên hoặc cập nhật hồ sơ rồi bấm{" "}
             <em>Lưu bản đối chiếu mới theo ngày</em> để so sánh chi tiết thay đổi giữa hai lần đối chiếu.
           </p>
         </div>

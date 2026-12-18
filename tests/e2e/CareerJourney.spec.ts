@@ -108,11 +108,14 @@ test("hồ sơ, JD, đối chiếu, cột mốc và lịch sử sau khi tải l�
   await page.getByRole("link", { name: "Xem kết quả hiện tại" }).click();
   await expect(page.getByText("100%", { exact: true })).toBeVisible();
 
-  await page.getByRole("link", { name: "Sửa yêu cầu tuyển dụng" }).click();
-  await page.getByLabel("Nội dung yêu cầu").first().fill("TypeScript");
-  await page.getByRole("checkbox", { name: "Đã kiểm tra tiêu chí 1", exact: true }).check();
+  await page.goto("/jobs?job=new");
+  await page.getByLabel("Tên vị trí").fill("Thực tập TypeScript");
+  await page.getByLabel("Doanh nghiệp").fill("Công ty Kiểm thử");
+  await page.getByRole("button", { name: "Thêm tiêu chí" }).click();
+  await page.getByLabel("Mức độ", { exact: true }).selectOption("REQUIRED");
+  await page.getByLabel("Đối chiếu", { exact: true }).selectOption("SKILL");
+  await page.getByLabel("Nội dung yêu cầu").fill("TypeScript");
   await page.getByRole("button", { name: "Xác nhận yêu cầu và xem mức độ phù hợp" }).click();
-  await expect(page.getByText("60%", { exact: true })).toBeVisible();
   await expect(page.getByText("Yêu cầu bắt buộc cần bổ sung")).toBeVisible();
   await page.getByRole("link", { name: "Xem và nhận bài học" }).click();
   await page.getByRole("checkbox", { name: /TypeScript/ }).check();

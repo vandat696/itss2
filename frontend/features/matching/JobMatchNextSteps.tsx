@@ -63,8 +63,8 @@ export function JobMatchNextSteps({ jobId, jobTitle, assessmentId, items, hasPro
         <div className="actions">
           {primary !== "goals" && candidates.length > 0 && goalsLink}
           {primary !== "profile" && profileLink}
-          <Link className="button quiet" href={`/jobs?job=${jobId}#job-detail`}>
-            Sửa yêu cầu tuyển dụng
+          <Link className="button quiet" href={`/jobs?view=${encodeURIComponent(jobId)}`}>
+            Xem JD
           </Link>
           {primary !== "apply" && applyLink}
           <Link className="button quiet" href="/journeys">

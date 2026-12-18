@@ -8,7 +8,7 @@ import { ActionState, FormError, formFailure, input, long, required, short, vali
 import { criteria, isSessionCount, parseSlot, requirementTypes } from "@/shared/matching/JobMatchingRules";
 import { findDuplicateJob } from "@/shared/jobs/CommonDemoJobs";
 import { jobTypes } from "@/shared/jobs/JobTypes";
-import { readJob, visibleJobsWhere } from "./JobPostingQueries";
+import { editableJobDraftWhere, readJob, visibleJobsWhere } from "./JobPostingQueries";
 
 export async function compareJob(id: string, revision: number) {
   const user = await requireUser("/jobs");
@@ -21,7 +21,7 @@ export async function compareJob(id: string, revision: number) {
       redirect(`/jobs?job=${encodedId}`);
     }
     const updated = await db.jobPosting.updateMany({
-      where: { id, revision, userId: user.id },
+      where: { id, revision, ...editableJobDraftWhere(user.id) },
       data: { confirmedAt: new Date() },
     });
     if (!updated.count) redirect(`/jobs?view=${encodedId}`);
@@ -117,7 +117,7 @@ export async function saveJob(id: string, _: ActionState, form: FormData): Promi
     });
     if (duplicate) {
       throw new FormError(
-        `Tin tuyển dụng "${duplicate.title}" (${duplicate.company}) đã tồn tại trong danh sách. Hãy mở tin đó để cập nhật thay vì tạo trùng.`,
+        `Tin tuyển dụng "${duplicate.title}" (${duplicate.company}) đã tồn tại trong danh sách. Hãy chọn tin đó trong danh sách để đối chiếu.`,
       );
     }
 
@@ -134,44 +134,14 @@ export async function saveJob(id: string, _: ActionState, form: FormData): Promi
           data: { ...data, userId: user.id, sample: false, requirements: { create: rows } },
         });
       }
-      const previous = await tx.jobPosting.findFirst({
-        where: { id, ...visibleJobsWhere(user.id) },
-        include: { requirements: { orderBy: { order: "asc" } } },
+      const draft = await tx.jobPosting.updateMany({
+        where: { id, ...editableJobDraftWhere(user.id) },
+        data: { ...data, revision: { increment: 1 } },
       });
-      if (!previous) throw new FormError("Tin tuyển dụng này không còn tồn tại.");
-      const changed =
-        Object.entries(fields).some(([key, value]) => previous[key as keyof typeof fields] !== value) ||
-        data.applyUrl !== previous.applyUrl ||
-        data.sourceUrl !== previous.sourceUrl ||
-        rows.length !== previous.requirements.length ||
-        rows.some((row, index) => {
-          const old = previous.requirements[index];
-          return (
-            old.type !== row.type ||
-            old.kind !== row.kind ||
-            old.value !== row.value ||
-            old.sourceText !== row.sourceText ||
-            old.reviewed !== row.reviewed
-          );
-        });
-
-      // Shared sample jobs stay immutable for other accounts: copy-on-write when edited.
-      if (previous.sample && previous.userId === null) {
-        if (!changed) return previous;
-        return tx.jobPosting.create({
-          data: { ...data, userId: user.id, sample: false, requirements: { create: rows } },
-        });
-      }
-
-      if (!changed) {
-        return tx.jobPosting.update({
-          where: { id },
-          data: { confirmedAt: confirm ? new Date() : previous.confirmedAt },
-        });
-      }
+      if (!draft.count) throw new FormError("Bạn chỉ có thể chỉnh sửa JD bạn nhập khi còn ở trạng thái nháp.");
       return tx.jobPosting.update({
         where: { id },
-        data: { ...data, revision: { increment: 1 }, requirements: { deleteMany: {}, create: rows } },
+        data: { requirements: { deleteMany: {}, create: rows } },
       });
     });
     jobId = job.id;
