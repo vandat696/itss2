@@ -1,11 +1,13 @@
+import { generateGoalCandidates } from "@/shared/milestones/GoalSuggestionEngine";
 import Link from "next/link";
-import { ArrowUpRight, ListPlus, Sparkles } from "lucide-react";
+import { ArrowUpRight, Sparkles } from "lucide-react";
 import type { Item } from "@/shared/matching/JobMatchingRules";
-import { displayOutcome, milestoneHref } from "./AssessmentMilestoneUrl";
+import { displayOutcome } from "./AssessmentMilestoneUrl";
 import { Disclosure, SectionTitle } from "@/frontend/components/SharedUi";
 
 type Props = {
   jobId: string;
+  jobTitle: string;
   assessmentId: string;
   items: Item[];
   hasProfile: boolean;
@@ -13,14 +15,15 @@ type Props = {
   applyUrl: string | null;
 };
 
-export function JobMatchNextSteps({ jobId, assessmentId, items, hasProfile, saved, applyUrl }: Props) {
+export function JobMatchNextSteps({ jobId, jobTitle, assessmentId, items, hasProfile, saved, applyUrl }: Props) {
+  const { candidates } = generateGoalCandidates({ jobId, jobTitle, items });
   const focus =
     items.find((item) => item.type === "REQUIRED" && item.outcome === "GAP") ??
     items.find((item) => displayOutcome(item) === "UNKNOWN") ??
     items.find((item) => item.outcome === "GAP");
 
   const apply = applyUrl && /^https?:\/\//i.test(applyUrl) ? applyUrl : null;
-  const primary = !hasProfile ? "profile" : focus || !apply ? "goals" : "apply";
+  const primary = !hasProfile ? "profile" : candidates.length ? "goals" : apply ? "apply" : "profile";
   const detail =
     hasProfile && focus ? `${displayOutcome(focus) === "UNKNOWN" ? "Làm rõ" : "Bổ sung"} · ${focus.value}` : undefined;
 
@@ -32,14 +35,9 @@ export function JobMatchNextSteps({ jobId, assessmentId, items, hasProfile, save
   const goalsLink = (
     <Link
       className={`button ${primary === "goals" ? "primary" : "secondary"}`}
-      href={`/jobs/${encodeURIComponent(jobId)}/goals`}
+      href={`/jobs/${encodeURIComponent(jobId)}/goals?assessment=${encodeURIComponent(assessmentId)}`}
     >
-      <Sparkles size={17} /> Gợi ý mục tiêu tự động
-    </Link>
-  );
-  const milestoneLink = (
-    <Link className="button quiet" href={milestoneHref(jobId, assessmentId, focus)}>
-      <ListPlus size={17} /> Thêm vào hành trình
+      <Sparkles size={17} /> Xem và nhận bài học
     </Link>
   );
   const applyLink = apply && (
@@ -58,10 +56,12 @@ export function JobMatchNextSteps({ jobId, assessmentId, items, hasProfile, save
     <aside className="stack">
       <section className="card stack">
         <SectionTitle detail={detail}>Bước tiếp theo</SectionTitle>
+        {candidates.length > 0 && <ul className="task-preview">
+          {candidates.slice(0, 3).map(task => <li key={task.key}><Sparkles size={16} />{task.title}</li>)}
+        </ul>}
         {links[primary]}
         <div className="actions">
-          {primary !== "goals" && goalsLink}
-          {milestoneLink}
+          {primary !== "goals" && candidates.length > 0 && goalsLink}
           {primary !== "profile" && profileLink}
           <Link className="button quiet" href={`/jobs?job=${jobId}#job-detail`}>
             Sửa yêu cầu tuyển dụng

@@ -49,12 +49,13 @@ test("đăng ký, đăng nhập, đăng xuất và cô lập hoàn toàn dữ li
   expect(milestoneARes.status()).toBe(201);
   const milestoneA = await milestoneARes.json();
 
-  await pageA.goto("/journeys");
-  await pageA.getByText("+ Tạo nhánh mới", { exact: true }).click();
-  await pageA.getByLabel("Tên hành trình").fill(`Hành trình riêng của A ${suffix}`);
-  await pageA.getByRole("button", { name: "Tạo hành trình" }).click();
-  await expect(pageA).toHaveURL(/\/journeys\/[^/?]+$/);
-  const journeyA = new URL(pageA.url()).pathname;
+  await pageA.goto("/jobs/frontend-demo/match");
+  await pageA.getByRole("link", { name: "Xem và nhận bài học" }).click();
+  await pageA.getByRole("checkbox", { name: /HTML/ }).check();
+  await pageA.getByRole("button", { name: "Nhận 1 bài học" }).click();
+  const lesson = pageA.locator("a.lesson-stop");
+  await expect(lesson).toContainText("HTML");
+  const lessonUrl = await lesson.getAttribute("href");
 
   // Đăng xuất khỏi tài khoản A
   await pageA.getByRole("button", { name: "Đăng xuất" }).click();
@@ -78,9 +79,12 @@ test("đăng ký, đăng nhập, đăng xuất và cô lập hoàn toàn dữ li
   expect((await pageB.request.get(`/api/cv/${cvIdA}`)).status()).toBe(404);
   expect((await pageB.request.get(`/api/milestones/${milestoneA.id}`)).status()).toBe(404);
   await pageB.goto("/journeys");
-  await expect(pageB.getByText(`Hành trình riêng của A ${suffix}`)).toHaveCount(0);
-  await pageB.goto(journeyA);
-  await expect(pageB.getByText(`Hành trình riêng của A ${suffix}`)).toHaveCount(0);
+  await expect(pageB.getByText(/nền tảng HTML/)).toHaveCount(0);
+  expect(lessonUrl).toMatch(/^\/milestones\//);
+  expect((await pageB.request.get(`/api${lessonUrl}`)).status()).toBe(404);
+  await pageB.goto(lessonUrl!);
+  await expect(pageB).toHaveURL(/\/journey$/);
+  await expect(pageB.getByText(/nền tảng HTML/)).toHaveCount(0);
 
   // Tin mẫu chung vẫn hiển thị cho B
   await pageB.goto("/jobs");

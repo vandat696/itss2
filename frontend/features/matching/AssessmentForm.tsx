@@ -90,9 +90,9 @@ function AssessmentRow({ item, historical, jobId, id }: RowProps) {
           </span>
         </p>
       )}
-      {outcome !== "MET" && (
-        <Link className="text-link assessment-next" href={milestoneHref(jobId, id, item)}>
-          {outcome === "UNKNOWN" ? "Ghi lại việc cần hỏi" : `Tạo mục tiêu cho ${label}`} →
+      {outcome === "GAP" && item.kind === "SKILL" && (
+        <Link className="text-link assessment-next" href={milestoneHref(jobId, id)}>
+          Xem bài học gợi ý →
         </Link>
       )}
     </div>

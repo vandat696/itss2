@@ -5,6 +5,7 @@ import { getCurrentUser } from "@/backend/auth/Session";
 import { Navigation } from "@/frontend/components/MainNavigation";
 import "@/frontend/styles/AppStyles.css";
 import "@/frontend/styles/JobBoard.css";
+import "@/frontend/styles/Levels.css";
 
 export const metadata: Metadata = {
   title: "Michii · Hành trình nghề nghiệp",

@@ -77,6 +77,7 @@ export default async function MatchPage({ params, searchParams }: Props) {
           saved={saved}
         />
         <JobMatchNextSteps
+          jobTitle={job.title}
           jobId={id}
           assessmentId={assessment.id}
           items={assessment.items}

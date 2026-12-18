@@ -1,26 +1,26 @@
+import type { SearchParams } from "@/frontend/routing/SearchParams";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/backend/auth/Session";
 import { db } from "@/backend/database/PrismaClient";
 import { visibleJobsWhere } from "@/backend/jobs/JobPostingQueries";
 import { itemSchema } from "@/backend/matching/AssessmentData";
-import { readProfile } from "@/backend/profile/ProfileData";
-import { MatchingService } from "@/shared/matching/JobMatchingRules";
 import { generateGoalCandidates, isDuplicateMilestone } from "@/shared/milestones/GoalSuggestionEngine";
 import { Back, Heading } from "@/frontend/components/SharedUi";
 import { GoalSuggestionsForm } from "./GoalSuggestionsForm";
 
-export default async function GoalSuggestionsPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function GoalSuggestionsPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<SearchParams> }) {
   const { id } = await params;
+  const { assessment } = await searchParams;
+  const assessmentId = typeof assessment === "string" ? assessment : undefined;
   const user = await requireUser(`/jobs/${id}/goals`);
 
-  const [job, profile, latestAssessment, existingMilestones] = await Promise.all([
+  const [job, latestAssessment, existingMilestones] = await Promise.all([
     db.jobPosting.findFirst({
       where: { id, ...visibleJobsWhere(user.id) },
-      include: { requirements: { orderBy: { order: "asc" } } },
+      select: { id: true, title: true, company: true },
     }),
-    readProfile(user.id),
     db.matchAssessment.findFirst({
-      where: { jobId: id, userId: user.id },
+      where: { id: assessmentId, jobId: id, userId: user.id },
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     }),
     db.milestone.findMany({
@@ -31,19 +31,10 @@ export default async function GoalSuggestionsPage({ params }: { params: Promise<
 
   if (!job) redirect("/jobs");
 
-  const items = latestAssessment
-    ? itemSchema.parse(latestAssessment.items)
-    : new MatchingService().assess(
-        profile,
-        job.requirements.map(({ id: reqId, type, kind, value, sourceText }) => ({
-          id: reqId,
-          type,
-          kind,
-          value,
-          sourceText,
-        })),
-      );
-
+  if (assessmentId && !latestAssessment) redirect("/jobs");
+  if (!latestAssessment) redirect(`/jobs/${id}/match`);
+  const matchHref = `/jobs/${id}/match?assessment=${latestAssessment.id}`;
+  const items = itemSchema.parse(latestAssessment.items);
   const generated = generateGoalCandidates({
     jobId: job.id,
     jobTitle: job.title,
@@ -57,14 +48,14 @@ export default async function GoalSuggestionsPage({ params }: { params: Promise<
 
   return (
     <div className="reading-width">
-      <Back href={job.confirmedAt ? `/jobs/${job.id}/match` : `/jobs?job=${job.id}`}>
-        {job.confirmedAt ? "Về kết quả đánh giá" : "Về chi tiết JD"}
+      <Back href={matchHref}>
+        {latestAssessment ? "Về kết quả đánh giá" : "Về chi tiết JD"}
       </Back>
-      <Heading japanese="目標候補の選択・調整" title="Gợi ý & điều chỉnh mục tiêu">
-        Dựa trên kỹ năng còn thiếu và mục cần làm rõ của vị trí <strong>{job.title}</strong> ({job.company}), chọn các
-        cột mốc phù hợp và điều chỉnh hạn hoàn thành, tiêu chí đo lường.
+      <Heading japanese="目標候補の選択・調整" title="Chọn bài học">
+        <strong>{job.title}</strong> · {job.company}
+        {latestAssessment?.percent != null && <> · Phù hợp {latestAssessment.percent}%</>}
       </Heading>
-      <GoalSuggestionsForm jobId={job.id} candidates={selectable} emptyReason={generated.emptyReason} />
+      <GoalSuggestionsForm assessmentId={latestAssessment?.id} matchHref={matchHref} jobId={job.id} candidates={selectable} emptyReason={generated.emptyReason} />
     </div>
   );
 }

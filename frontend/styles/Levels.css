@@ -1,0 +1,218 @@
+@property --level-fill {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 0%;
+}
+.level-token {
+  border-radius: 50%;
+  position: relative;
+  display: grid;
+  grid-template: 100% / 100%;
+  place-items: center;
+  width: 73%;
+  aspect-ratio: 1;
+  align-self: center;
+  background:
+    radial-gradient(circle at 35% 18%, #ffffff42, transparent 52%),
+    linear-gradient(165deg, var(--token) 48%, color-mix(in srgb, var(--edge) 56%, var(--token)));
+  color: white;
+
+}
+.level-token::before {
+  content: "";
+  position: absolute;
+  inset: 8%;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #fff9, #fff0 33%) border-box;
+  border: 3px solid transparent;
+  mask: linear-gradient(white 0 0) padding-box exclude, linear-gradient(white 0 0);
+  pointer-events: none;
+}
+.level-token svg {
+  width: 49%;
+  height: 49%;
+  stroke-width: 2.6;
+  filter: drop-shadow(0 2px 1px #142c4726);
+}
+a.lesson-stop:has(.lucide-check) .level-token::after {
+  content: "";
+  position: absolute;
+  top: -4%;
+  left: -4%;
+  width: 25%;
+  aspect-ratio: 1;
+  background: #ffc526;
+  clip-path: polygon(50% 0, 64% 35%, 100% 50%, 64% 64%, 50% 100%, 36% 64%, 0 50%, 36% 35%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .level-token {
+    transition: transform .25s cubic-bezier(.2, 1.6, .42, 1), filter .2s;
+    animation: token-arrive .42s backwards;
+  }
+  .lesson-branches > li:nth-child(2n) > .lesson-stop .level-token { animation-delay: .08s; }
+  .lesson-branches > li:nth-child(3n) > .lesson-stop .level-token { animation-delay: .16s; }
+  .lesson-orb { animation: level-progress .75s ease-out .1s backwards; }
+  .level-token svg { transition: transform .28s cubic-bezier(.2, 1.5, .4, 1); }
+  .lesson-stop .lucide-check {
+    animation: level-pop .55s .45s backwards;
+  }
+  .level-token::after { animation: level-spark .9s ease-in-out .55s 2; }
+  .lesson-node[data-done=false] > .lesson-stop .level-token::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 2px solid var(--token);
+    animation: level-pulse 2s ease-out .55s 2 both;
+  }
+  @media (hover: hover) {
+    .experience-tree a:hover .level-token {
+      transform: translateY(-3px) scale(1.05);
+      filter: brightness(1.06);
+    }
+    .experience-tree a:hover .level-token svg { transform: rotate(-10deg) scale(1.1); }
+  }
+  .experience-tree a:active .level-token {
+    transform: scale(.91);
+    transition-duration: .07s;
+  }
+}
+@keyframes token-arrive {
+  from { opacity: 0; transform: translateY(7px) scale(.8); }
+  70% { transform: scale(1.04); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes level-progress { from { --level-fill: 0%; } }
+@keyframes level-pop {
+  from { transform: scale(.4) rotate(-18deg); }
+  60% { transform: scale(1.22) rotate(5deg); }
+  to { transform: none; }
+}
+@keyframes level-spark {
+  50% { transform: rotate(90deg) scale(1.4); }
+}
+@keyframes level-pulse {
+  from { opacity: .6; transform: scale(1); }
+  to { opacity: 0; transform: scale(1.35); }
+}
+.level-rewards header, .level-snapshot summary { display: flex; align-items: center; gap: 10px; }
+.level-rewards svg { flex: none; }
+.rewards-link svg, .level-rewards :is(.lucide-trophy, .lucide-medal) {
+  color: #984e00;
+  fill: #ffda52;
+}
+.level-rewards header {
+  background: #fff4cd;
+  color: #794307;
+  padding: 22px;
+  border-radius: 22px;
+  gap: 18px;
+}
+.level-rewards h1 { font-size: clamp(1.6rem, 4vw, 2.25rem); line-height: 1.3; }
+.level-snapshot { overflow-wrap: anywhere; scroll-margin-top: 20px; }
+.level-snapshot summary { cursor: pointer; font-weight: 700; }
+.level-snapshot summary::-webkit-details-marker { display: none; }
+.level-snapshot summary span { flex: 1; min-width: 0; }
+.level-snapshot small { display: block; font-weight: 400; margin-top: 3px; }
+.level-snapshot > div { padding: 14px; background: #fff9e7; border-radius: 14px; margin-top: 14px; }
+.level-snapshot[open] .lucide-chevron-down { transform: rotate(180deg); }
+.level-step, .goal-select-toggle { display: flex; align-items: center; gap: 12px; cursor: pointer; }
+.level-step { padding: 14px; border: 2px solid var(--line); border-radius: 16px; }
+.level-step:has(:checked), .goal-candidate-card:has(:checked) { background: #f2ffe9; border-color: #99d876; }
+.level-step input[type=checkbox], .goal-select-toggle input[type=checkbox] {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  accent-color: #28813b;
+}
+.level-step span { overflow-wrap: anywhere; }
+.goal-candidate-card .field { margin-top: 12px; }
+@media (max-width: 520px) {
+  .topbar-inner:has(nav) .brand small { display: none; }
+  .topbar-inner:has(nav) .topbar-account { flex: 1; }
+  .board-title .actions { width: 100%; justify-content: space-between; font-size: .84rem; }
+  .level-checks .button { width: 100%; }
+}
+.task-preview { display: grid; gap: 8px; }
+.task-preview li {
+  display: flex;
+  gap: 8px;
+  padding: 10px;
+  background: #eff9ff;
+  color: #235279;
+  border-radius: 12px;
+  font-size: .88rem;
+  overflow-wrap: anywhere;
+}
+.task-preview svg { flex: none; margin-top: 3px; color: #147aac; }
+
+.experience-tree { max-width: 920px; margin: 32px auto; }
+#levels { scroll-margin-top: 18px; }
+/* Each branch starts at the lesson the learner occupied on acceptance. */
+.lesson-map { overflow-x: auto; padding: 24px 8px; }
+.lesson-tree {
+  --stop-width: 226px;
+  --orb-size: 72px;
+  --axis: calc(50% - (var(--stop-width) - var(--orb-size)) / 2);
+  --wire: #93ccac;
+  --token: #8b66db;
+  --edge: #5a4092;
+  width: max-content;
+  min-width: 100%;
+  margin: 0;
+  padding: 0 8px 20px;
+  list-style: none;
+}
+.lesson-node { position: relative; display: grid; justify-items: center; align-content: start; }
+.lesson-node[data-done=true] > .lesson-stop { --token: #68c940; --edge: #31832d; }
+.lesson-stop {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--orb-size) minmax(0, 1fr);
+  gap: 12px;
+  width: var(--stop-width);
+  align-items: start;
+  color: var(--ink);
+}
+.lesson-caption { display: grid; gap: 3px; align-self: center; overflow-wrap: anywhere; }
+.lesson-caption strong { line-height: 1.35; }
+.lesson-caption small { color: var(--muted); line-height: 1.35; }
+.lesson-caption .current-location { color: #226b37; font-weight: 750; }
+.lesson-orb {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--orb-size);
+  height: var(--orb-size);
+  border-radius: 50%;
+  background: conic-gradient(var(--token) var(--level-fill), #d8e5eb 0);
+}
+.lesson-orb .level-token { width: 83%; box-shadow: 0 0 0 3px white, inset 0 -3px 5px #0002; }
+.lesson-node[data-done=true] > .lesson-stop .lesson-orb { box-shadow: 0 0 16px #75d44370; }
+.player-pin { position: absolute; right: -3px; top: -8px; border-radius: 50%; background: #21583d; color: white; padding: 4px; border: 2px solid white; }
+.lesson-branches { display: flex; justify-content: center; position: relative; padding: 28px 0 0; margin: 0; list-style: none; }
+.lesson-branches::before, .lesson-branches > li::before, .lesson-branches > li::after,
+.lesson-node:has(> .lesson-branches) > .lesson-stop::after {
+  content: ""; position: absolute; pointer-events: none;
+}
+.lesson-node:has(> .lesson-branches) > .lesson-stop::after {
+  left: calc(var(--orb-size) / 2 - 2px); top: var(--orb-size); bottom: 0; border-left: 4px solid var(--wire);
+}
+.lesson-branches::before { left: calc(var(--axis) - 2px); height: 28px; top: 0; border-left: 4px solid var(--wire); }
+.lesson-branches > li { padding: 28px 8px 0; }
+.lesson-branches > li::before { left: 0; width: 100%; top: 0; border-top: 4px solid var(--wire); }
+.lesson-branches > li:first-child::before { left: var(--axis); width: calc(100% - var(--axis)); }
+.lesson-branches > li:last-child::before { width: var(--axis); }
+.lesson-branches > li:only-child::before { display: none; }
+.lesson-branches > li::after { left: calc(var(--axis) - 2px); top: 0; height: 28px; border-left: 4px solid var(--wire); }
+.lesson-empty { margin: 20px auto; text-align: center; color: var(--muted); }
+@media (prefers-reduced-motion: no-preference) {
+  .player-pin { animation: level-pop .45s ease-out; }
+
+}
+@media (max-width: 600px) {
+  .lesson-tree { --stop-width: 155px; --orb-size: 54px; }
+  .lesson-caption { font-size: .85rem; }
+  .lesson-stop { gap: 8px; }
+  .lesson-branches > li { padding-inline: 4px; }
+}

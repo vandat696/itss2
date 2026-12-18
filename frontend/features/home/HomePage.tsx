@@ -7,7 +7,7 @@ import "./HomeStyles.css";
 
 export default async function HomePage() {
   const user = await requireUser("/home");
-  const { hasProfile, cvName, journeys, totalJourneys, assessment, completedMilestones } = await readHomeOverview(user.id);
+  const { hasProfile, cvName, lessons, totalLessons, assessment, completedMilestones } = await readHomeOverview(user.id);
   const cvHref = hasProfile ? "/profile?cv=1#profile-cv" : "/profile?start=1";
   const jobHref = "/jobs?job=new";
   const steps = [
@@ -39,14 +39,14 @@ export default async function HomePage() {
       <section className="card home-panel" aria-labelledby="home-journeys-title">
         <div className="home-panel-header">
           <span className="home-icon"><Layers3 size={19} aria-hidden="true" /></span>
-          <h2 id="home-journeys-title">Hành trình của bạn</h2>
-          <span className="tag green">{totalJourneys} hành trình</span>
+          <h2 id="home-journeys-title">Bài học đang làm</h2>
+          <span className="tag green">{totalLessons} bài</span>
         </div>
-        {journeys.length > 0 ? <ul className="home-journey-list">
-          {journeys.map(({ id, title, percent }, index) => {
+        {lessons.length > 0 ? <ul className="home-journey-list">
+          {lessons.map(({ id, title, percent }, index) => {
             const Icon = index === 0 ? CodeXml : ChartNoAxesColumnIncreasing;
             return <li key={id}>
-              <Link className={`home-journey-row${index === 1 ? " home-journey-green" : ""}`} href={`/journeys/${id}`}>
+              <Link className={`home-journey-row${index === 1 ? " home-journey-green" : ""}`} href={`/milestones/${id}`}>
                 <span className="home-icon"><Icon size={19} aria-hidden="true" /></span>
                 <div className="home-journey-progress">
                   <strong>{title}</strong>
@@ -56,8 +56,8 @@ export default async function HomePage() {
               </Link>
             </li>;
           })}
-        </ul> : <p className="home-empty">Tạo hành trình đầu tiên để chia mục tiêu thành các cột mốc nhỏ.</p>}
-        <Link className="home-card-link" href="/journeys">{journeys.length ? "Xem tất cả hành trình" : "Tạo hành trình"} <ArrowRight size={16} aria-hidden="true" /></Link>
+        </ul> : <p className="home-empty">Chọn một bài học từ kết quả đối chiếu JD để bắt đầu.</p>}
+        <Link className="home-card-link" href="/journeys">Xem cây kinh nghiệm <ArrowRight size={16} aria-hidden="true" /></Link>
       </section>
 
       <section className="card home-panel" aria-labelledby="home-match-title">
@@ -67,7 +67,7 @@ export default async function HomePage() {
             {assessment && <small>{assessment.job.title} · {dateLabel(assessment.updatedAt)}</small>}
           </div>
         </div>
-        {typeof score === "number" ? <div className="home-score-ring" style={{ backgroundImage: `conic-gradient(#377eea ${score}%, #e8eef6 0)` }}>
+        {typeof score === "number" ? <div className="home-score-ring" style={{ backgroundImage: `conic-gradient(#77cf48 ${score}%, #e5eddf 0)` }}>
           <div><strong>{score}%</strong><span>Phù hợp</span></div>
         </div> : <p className="home-empty">{assessment ? "Chưa đủ thông tin để tính mức độ phù hợp." : "Nhập JD để xem kết quả đối chiếu với hồ sơ."}</p>}
         <Link className="home-card-link" href={assessment ? `/jobs/${assessment.job.id}/match?assessment=${assessment.id}` : jobHref}>

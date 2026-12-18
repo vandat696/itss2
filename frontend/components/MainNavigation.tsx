@@ -52,7 +52,7 @@ export function Navigation({ user }: { user: NavUser }) {
                 <span className="account-name">{user.name}</span>
               </span>
               <form action={logoutAction}>
-                <button className="button quiet account-logout" type="submit">
+                <button className="button quiet account-logout" type="submit" aria-label="Đăng xuất">
                   <LogOut size={15} aria-hidden="true" />
                   <span>Đăng xuất</span>
                 </button>

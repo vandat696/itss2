@@ -1,29 +1,42 @@
+import { z } from "zod";
+import { achievementSchema, readLevel } from "@/shared/milestones/Level";
 import { db } from "@/backend/database/PrismaClient";
 import { skillsSchema } from "@/backend/profile/ProfileData";
-import { normalize } from "@/shared/matching/JobMatchingRules";
+
+
+export async function readAchievements(userId: string) {
+  const records = await db.progressRecord.findMany({
+    where: { userId, kind: "MILESTONE" },
+    select: { id: true, milestoneId: true, learningResult: true },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+  });
+  return records.flatMap(record => {
+    const saved = z.object({ achievement: achievementSchema }).safeParse(record.learningResult);
+    return saved.success ? [{ ...saved.data.achievement, id: record.id, milestoneId: record.milestoneId }] : [];
+  });
+}
 
 export async function readExperienceTree(userId: string) {
-  const milestones = {
-    select: { id: true, title: true, learned: true, completedAt: true },
-    orderBy: { createdAt: "asc" as const },
-  };
-  const [initial, profile, journeys, other] = await Promise.all([
+  const [initial, other, achievements] = await Promise.all([
     db.progressRecord.findFirst({
       where: { userId, kind: "BASELINE" }, orderBy: [{ createdAt: "asc" }, { id: "asc" }],
       select: { createdAt: true, skills: true },
     }),
-    db.studentProfile.findUnique({ where: { userId }, select: { skills: true } }),
-    db.careerJourney.findMany({
-      where: { userId },
-      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-      select: { id: true, title: true, milestones },
+    db.milestone.findMany({
+      where: { userId, status: "OPEN" },
+      select: { id: true, title: true, learningDraft: true, createdAt: true },
+      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
     }),
-    db.milestone.findMany({ ...milestones, where: { userId, journeyId: null } }),
+    readAchievements(userId),
   ]);
   const skills = skillsSchema.parse(initial?.skills ?? []);
-  const baseline = new Set(skills.map(skill => normalize(skill)));
-  const added = skillsSchema.parse(profile?.skills ?? []).filter(skill => !baseline.has(normalize(skill)));
-  return { started: initial?.createdAt, skills, added, journeys, other };
+  const active = other.flatMap(item => {
+    const level = readLevel(item.learningDraft);
+    return level ? [{ ...level, acceptedAt: level.acceptedAt ?? item.createdAt.toISOString(), title: item.title, id: item.id }] : [];
+  });
+  return {
+    started: initial?.createdAt, skills, active, achievements,
+  };
 }
 
 export function readCareerJourney(userId: string, id: string) {

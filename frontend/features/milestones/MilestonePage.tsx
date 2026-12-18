@@ -1,3 +1,4 @@
+import { readLevel } from "@/shared/milestones/Level";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/backend/auth/Session";
 import { SearchParams, singleValues } from "@/frontend/routing/SearchParams";
@@ -22,7 +23,8 @@ export default async function MilestonePage({ params, searchParams }: { params: 
   const suggestion = isNew && assessment && job ? `?${new URLSearchParams({
     job: job.id, assessment: assessment.id, title: query.title ?? "", type: query.type ?? "",
   })}` : "";
-  const back = journeyId ? `/journeys/${journeyId}${suggestion}`
+  const level = readLevel(milestone?.learningDraft);
+  const back = level ? "/journeys#levels" : journeyId ? `/journeys/${journeyId}${suggestion}`
     : fromMatch ? `/jobs/${job.id}/match${assessment ? `?assessment=${assessment.id}` : ""}` : "/journey";
   const type = milestoneTypes.find((item) => item === query.type) ?? "RESEARCH";
   const details = learningDetailsSchema.safeParse(milestone?.result?.learningResult).data;
@@ -31,7 +33,7 @@ export default async function MilestonePage({ params, searchParams }: { params: 
     ? { skills: skillsSchema.parse(milestone.result.skills ?? []), experience: details?.experience ?? "", projects: details?.projects ?? "" }
     : draftLearning ?? { skills: [], experience: "", projects: "" };
   return <div className="reading-width">
-    <Back href={back}>{journeyId ? "Về bản đồ cột mốc" : fromMatch ? "Về kết quả đánh giá" : "Về hành trình"}</Back>
+    <Back href={back}>{level ? "Về cây kinh nghiệm" : journeyId ? "Về bản đồ cột mốc" : fromMatch ? "Về kết quả đánh giá" : "Về hành trình"}</Back>
     <Heading japanese="小さな目標の詳細" title={isNew ? "Tạo cột mốc nhỏ" : "Chi tiết cột mốc"}>{isNew ? "Chọn một việc cụ thể bạn muốn thực hiện." : "Cập nhật kế hoạch hoặc ghi lại điều đã học."}</Heading>
     <MilestoneForm milestone={milestone} jobs={jobs} back={back} learning={learning} draft={{ jobId: job?.id, career: job?.title, title: query.title?.slice(0, 160), type, journeyId: journeyId ?? undefined, assessmentId: assessment?.id }} />
   </div>;

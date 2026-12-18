@@ -1,5 +1,6 @@
 "use client";
 
+import { allChecked, readLevel } from "@/shared/milestones/Level";
 import { useState } from "react";
 import Link from "next/link";
 import type { MilestoneType } from "@prisma/client";
@@ -19,7 +20,29 @@ export function MilestoneForm({ milestone, jobs, back, draft, learning }: {
     description: milestone?.description ?? "", successCriteria: milestone?.successCriteria ?? "",
   });
   const [template, setTemplate] = useState("");
+  const level = readLevel(milestone?.learningDraft);
+  const [checked, setChecked] = useState(level?.checked ?? []);
+  const ready = !level || allChecked(level.steps, checked);
   return <ActionForm action={saveMilestone.bind(null, milestone?.id ?? "", { journeyId: draft.journeyId, assessmentId: draft.assessmentId })}>{(pending) => <>
+    {level && <section className="card stack level-checks">
+      <input type="hidden" name="checklist" value="1" />
+      <SectionTitle detail={level.jobTitle}>{plan.title}</SectionTitle>
+      <div className="section-heading-row">
+        <strong>Checklist nhiệm vụ</strong>
+        <span className="tag green">{checked.length} / {level.steps.length} bước</span>
+      </div>
+      <progress className="progress" aria-label="Tiến độ nhiệm vụ" value={checked.length} max={level.steps.length} />
+      {level.steps.map((step, index) => <label className="level-step" key={index}>
+        <input type="checkbox" name="step" value={index} checked={checked.includes(index)}
+          disabled={pending || Boolean(milestone?.completedAt)}
+          onChange={event => setChecked(event.target.checked ? [...checked, index] : checked.filter(i => i !== index))} />
+        <span>{index === level.steps.length - 1 ? plan.successCriteria.trim() || "Ghi lại kết quả và điều đã học." : step}</span>
+      </label>)}
+      {!milestone?.completedAt && <div className="actions">
+        <button name="intent" value="save" className="button secondary" disabled={pending}>Lưu tiến độ</button>
+        <button name="intent" value="complete" className="button primary" disabled={pending || !ready}>Hoàn thành level</button>
+      </div>}
+    </section>}
     <section className="card stack">
     <SectionTitle detail={milestone ? `Tạo ngày ${dateLabel(milestone.createdAt)}` : "Bạn có thể hoàn thành ngay hoặc quay lại ghi nhận sau."}>Thông tin cột mốc</SectionTitle>
     {milestone?.completedAt && <div className="notice green">Đã hoàn thành ngày {dateLabel(milestone.completedAt)}</div>}
@@ -51,7 +74,7 @@ export function MilestoneForm({ milestone, jobs, back, draft, learning }: {
     <Field label="Kết quả dự án"><textarea name="learnedProjects" rows={2} maxLength={4000} defaultValue={learning.projects} /></Field>
     </section>
     <div className="actions"><button name="intent" value="save" disabled={pending} className={`button ${milestone && !milestone.completedAt ? "secondary" : "primary"}`}>{pending ? "Đang lưu…" : "Lưu cột mốc"}</button>
-      {!milestone?.completedAt && <button name="intent" value="complete" disabled={pending} className={`button ${milestone ? "primary" : "secondary"}`}>Hoàn thành và lưu ghi nhận</button>}
+      {!milestone?.completedAt && <button name="intent" value="complete" disabled={pending || !ready} className={`button ${milestone ? "primary" : "secondary"}`}>Hoàn thành và lưu ghi nhận</button>}
       <Link href={back} className="button quiet">Hủy</Link>
     </div>
     {milestone && <button type="submit" name="intent" value="delete" disabled={pending} formNoValidate className="text-link delete-button fit" onClick={(event) => {

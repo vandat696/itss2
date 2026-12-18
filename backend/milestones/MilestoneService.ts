@@ -1,3 +1,4 @@
+import { allChecked, readLevel } from "@/shared/milestones/Level";
 import type { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { db } from "@/backend/database/PrismaClient";
@@ -24,7 +25,10 @@ export const learningSchema = learningDetailsSchema.extend({
   learned: long.default(""),
   skills: z.array(short.min(1)).max(60).default([]),
 });
-const milestoneSchema = metadataSchema.extend({ result: learningSchema.optional() });
+const milestoneSchema = metadataSchema.extend({
+  checked: z.array(z.number().int().min(0).max(2)).max(3).optional(),
+  result: learningSchema.optional(),
+});
 const archivedLearning = "Đã hoàn thành cột mốc.";
 
 export const milestoneInclude = { result: true } as const;
@@ -33,15 +37,22 @@ export type MilestoneWithResult = Prisma.MilestoneGetPayload<{ include: typeof m
 async function writeLearning(
   tx: Prisma.TransactionClient,
   userId: string,
-  milestone: { id: string; title: string; jobId: string | null },
+  milestone: MilestoneWithResult,
   learning: z.infer<typeof learningSchema>,
 ) {
   const skills = normalizeSkills(learning.skills);
+  // Freeze the first completion even if the live milestone is edited or deleted later.
+  const level = readLevel(milestone.learningDraft);
+  const previous = milestone.result?.learningResult;
+  const saved = previous && typeof previous === "object" && !Array.isArray(previous) && previous.achievement;
+  const achievement = saved || (level && milestone.completedAt && {
+    ...level, ...learning, skills, title: milestone.title, completedAt: milestone.completedAt.toISOString(),
+  });
   const fields = {
     title: milestone.title,
     detail: learning.learned || archivedLearning,
     skills,
-    learningResult: { experience: learning.experience, projects: learning.projects },
+    learningResult: { experience: learning.experience, projects: learning.projects, ...(achievement ? { achievement } : {}) },
   };
   const progress = await tx.progressRecord.upsert({
     where: { milestoneId: milestone.id },
@@ -81,8 +92,9 @@ export async function writeMilestone(
   input: unknown,
   draft: { journeyId?: string; assessmentId?: string } = {},
 ) {
-  const { complete, result, ...metadata } = validate(milestoneSchema, input);
+  const { complete, result, checked, ...metadata } = validate(milestoneSchema, input);
   return db.$transaction(async (tx) => {
+    if (id) await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId} FOR UPDATE`;
     if (metadata.jobId) {
       const visibleJob = await tx.jobPosting.findFirst({
         where: { id: metadata.jobId, ...visibleJobsWhere(userId) },
@@ -93,7 +105,7 @@ export async function writeMilestone(
 
     const existing = id ? await tx.milestone.findFirst({
       where: { id, userId },
-      select: { id: true, assessmentId: true, jobId: true },
+      select: { id: true, assessmentId: true, jobId: true, learningDraft: true, completedAt: true, rationale: true, targetSkill: true },
     }) : null;
     if (id && !existing) throw new ApiError("Không tìm thấy cột mốc yêu cầu.", 404);
 
@@ -107,9 +119,21 @@ export async function writeMilestone(
           select: { id: true },
         })
       : null;
+    const level = readLevel(existing?.learningDraft);
+    if (level && !existing?.completedAt) {
+      if (checked) level.checked = [...new Set(checked)];
+      level.steps[level.steps.length - 1] = metadata.successCriteria || "Ghi lại kết quả và điều đã học.";
+      if (complete && !allChecked(level.steps, level.checked)) {
+        throw new ApiError("Hãy đánh dấu đủ các bước trước khi hoàn thành.", 400);
+      }
+    }
     const fields = {
       ...metadata,
       ...(result ? { learned: result.learned, learningDraft: result } : {}),
+      ...(level && {
+        learningDraft: { ...(result ?? learningSchema.parse(existing?.learningDraft)), level },
+        targetSkill: existing?.targetSkill, rationale: existing?.rationale,
+      }),
       assessmentId: existing?.jobId === metadata.jobId ? existing?.assessmentId : source?.id ?? null,
     };
     let milestone: MilestoneWithResult;
@@ -155,7 +179,7 @@ export async function saveLearningResult(userId: string, id: string, input: unkn
   return db.$transaction(async (tx) => {
     const existing = await tx.milestone.findFirst({ where: { id, userId }, select: { id: true } });
     if (!existing) throw new ApiError("Không tìm thấy cột mốc yêu cầu.", 404);
-    const milestone = await tx.milestone.update({ where: { id }, data: { learned: learning.learned } });
+    const milestone = await tx.milestone.update({ where: { id }, data: { learned: learning.learned }, include: milestoneInclude });
     if (milestone.status !== "COMPLETED") throw new ApiError("Hãy hoàn thành cột mốc trước khi lưu thành quả.", 409);
     return writeLearning(tx, userId, milestone, learning);
   });
@@ -163,7 +187,7 @@ export async function saveLearningResult(userId: string, id: string, input: unkn
 
 export async function removeMilestone(userId: string, id: string) {
   return db.$transaction(async (tx) => {
-    const milestone = await tx.milestone.findFirst({ where: { id, userId }, select: { journeyId: true } });
+    const milestone = await tx.milestone.findFirst({ where: { id, userId }, select: { journeyId: true, learningDraft: true } });
     const deleted = await tx.milestone.deleteMany({ where: { id, userId } });
     if (!milestone || deleted.count === 0) throw new ApiError("Không tìm thấy cột mốc yêu cầu.", 404);
     return milestone;

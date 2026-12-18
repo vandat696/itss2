@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { CheckSquare, Plus, Sparkles } from "lucide-react";
+import { CheckSquare, Sparkles } from "lucide-react";
 import { saveSelectedGoals } from "@/backend/milestones/GoalSuggestionActions";
 import { ActionForm } from "@/frontend/components/ActionForm";
 import { Empty, Field, SectionTitle } from "@/frontend/components/SharedUi";
@@ -19,18 +19,20 @@ type EditableGoal = SelectableGoal & {
 };
 
 export function GoalSuggestionsForm({
-  jobId,
+  jobId, assessmentId, matchHref,
   candidates,
   emptyReason,
 }: {
   jobId: string;
+  assessmentId?: string;
+  matchHref: string;
   candidates: SelectableGoal[];
   emptyReason: string | null;
 }) {
   const [drafts, setDrafts] = useState<EditableGoal[]>(() =>
-    candidates.map((item, idx) => ({
+    candidates.map((item) => ({
       ...item,
-      selected: !item.alreadyExists && idx < 3,
+      selected: false,
       dueDate: item.suggestedDueDate,
     })),
   );
@@ -46,19 +48,15 @@ export function GoalSuggestionsForm({
       {drafts.length === 0 ? (
         <section className="card stack">
           <Empty title="Chưa có mục tiêu gợi ý tự động">
-            <p>{emptyReason ?? "Bạn có thể tự tạo một cột mốc thủ công theo kế hoạch riêng."}</p>
-            <Link
-              className="button primary fit"
-              href={`/milestones/new?from=match&job=${encodeURIComponent(jobId)}`}
-            >
-              <Plus size={16} /> Tạo cột mốc thủ công
-            </Link>
+            <p>{emptyReason ?? "Chưa xác định được kỹ năng cần học."}</p>
+            <Link className="text-link" href={matchHref}>Về kết quả đối chiếu</Link>
           </Empty>
         </section>
       ) : (
         <ActionForm action={saveSelectedGoals.bind(null, jobId)}>
           {(pending) => (
             <div className="stack">
+              <input type="hidden" name="assessment" value={assessmentId ?? ""} />
               <input
                 type="hidden"
                 name="selectedGoals"
@@ -76,8 +74,8 @@ export function GoalSuggestionsForm({
               />
 
               <div className="section-heading-row">
-                <SectionTitle detail="Tick chọn các cột mốc phù hợp và điều chỉnh hạn hoàn thành, tiêu chí đo lường trước khi lưu.">
-                  Danh sách mục tiêu gợi ý ({drafts.length})
+                <SectionTitle detail="Chỉ bài học bạn nhận mới được nối vào vị trí hiện tại trên cây kinh nghiệm.">
+                  Bài học gợi ý ({drafts.length})
                 </SectionTitle>
                 <span className="tag lavender">Đã chọn: {selectedGoals.length}</span>
               </div>
@@ -95,14 +93,14 @@ export function GoalSuggestionsForm({
                         disabled={goal.alreadyExists}
                         onChange={(event) => updateDraft(goal.key, { selected: event.target.checked })}
                       />
-                      <strong>{milestoneLabels[goal.type]}</strong>
+                      <strong>{goal.title}</strong>
                     </label>
                     <div className="tags">
                       {goal.targetSkill && <span className="tag">{goal.targetSkill}</span>}
                       {goal.alreadyExists ? (
                         <span className="tag green">Đã có trong hành trình</span>
                       ) : (
-                        <span className="tag neutral">Trạng thái khi lưu: Đang mở</span>
+                        <span className="tag neutral">{milestoneLabels[goal.type]}</span>
                       )}
                     </div>
                   </div>
@@ -112,54 +110,52 @@ export function GoalSuggestionsForm({
                     <strong>Lý do gợi ý:</strong> {goal.rationale}
                   </p>
 
-                  <div className="two">
-                    <Field label="Tên cột mốc">
-                      <input
-                        value={goal.title}
-                        disabled={goal.alreadyExists}
-                        maxLength={160}
-                        onChange={(event) => updateDraft(goal.key, { title: event.target.value })}
-                      />
-                    </Field>
-                    <Field label="Hạn hoàn thành">
-                      <input
-                        type="date"
-                        min="1900-01-01"
-                        max="9999-12-31"
-                        value={goal.dueDate}
-                        disabled={goal.alreadyExists}
-                        onChange={(event) => updateDraft(goal.key, { dueDate: event.target.value })}
-                      />
-                    </Field>
-                  </div>
+                  <p><strong>Bài thực hành</strong> · {goal.completionCriteria}</p>
+                  <small>Mức nhập môn · Gợi ý học trong 7 ngày</small>
+                  <details className="disclosure"><summary>Điều chỉnh bài học</summary>
+                    <div className="two">
+                      <Field label="Tên bài học">
+                        <input
+                          value={goal.title}
+                          disabled={goal.alreadyExists}
+                          maxLength={160}
+                          onChange={(event) => updateDraft(goal.key, { title: event.target.value })}
+                        />
+                      </Field>
+                      <Field label="Hạn hoàn thành">
+                        <input
+                          type="date"
+                          min="1900-01-01"
+                          max="9999-12-31"
+                          value={goal.dueDate}
+                          disabled={goal.alreadyExists}
+                          onChange={(event) => updateDraft(goal.key, { dueDate: event.target.value })}
+                        />
+                      </Field>
+                    </div>
 
-                  <Field
-                    label="Tiêu chí hoàn thành đo lường được"
-                    help="Bạn có thể chỉnh sửa tiêu chí sao cho cụ thể và khả thi với lịch học hiện tại."
-                  >
-                    <textarea
-                      rows={2}
-                      value={goal.completionCriteria}
-                      disabled={goal.alreadyExists}
-                      onChange={(event) => updateDraft(goal.key, { completionCriteria: event.target.value })}
-                    />
-                  </Field>
+                    <Field
+                      label="Tiêu chí hoàn thành đo lường được"
+                      help="Bạn có thể chỉnh sửa tiêu chí sao cho cụ thể và khả thi với lịch học hiện tại."
+                    >
+                      <textarea
+                        rows={2}
+                        value={goal.completionCriteria}
+                        disabled={goal.alreadyExists}
+                        onChange={(event) => updateDraft(goal.key, { completionCriteria: event.target.value })}
+                      />
+                    </Field>
+                  </details>
                 </article>
               ))}
 
               <div className="actions">
                 <button className="button primary" disabled={pending || selectedGoals.length === 0} type="submit">
                   <CheckSquare size={16} />
-                  {pending ? "Đang lưu các mục tiêu…" : `Lưu ${selectedGoals.length} mục tiêu đã chọn`}
+                  {pending ? "Đang lưu các mục tiêu…" : `Nhận ${selectedGoals.length} bài học`}
                 </button>
-                <Link
-                  className="button secondary"
-                  href={`/milestones/new?from=match&job=${encodeURIComponent(jobId)}`}
-                >
-                  <Plus size={16} /> Tự tạo mục tiêu thủ công
-                </Link>
-                <Link className="button quiet" href={`/jobs/${encodeURIComponent(jobId)}/match`}>
-                  Quay lại kết quả đối chiếu
+                <Link className="button quiet" href={matchHref}>
+                  Bỏ qua và về kết quả
                 </Link>
               </div>
             </div>
