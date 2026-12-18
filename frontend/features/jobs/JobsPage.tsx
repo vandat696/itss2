@@ -1,7 +1,6 @@
 import Link from "next/link";
 import {
   AlertTriangle,
-  Clock3,
   Compass,
   Sparkle,
   BriefcaseBusiness,
@@ -14,7 +13,7 @@ import {
   Search,
 } from "lucide-react";
 import { compareJob } from "@/backend/jobs/JobPostingActions";
-import { categoryLabels, criterionLabels } from "./JobRequirementLabels";
+import { JobDetails } from "./JobDetails";
 import { requireUser } from "@/backend/auth/Session";
 import { readProfile } from "@/backend/profile/ProfileData";
 import { fitsProfileSchedule, scheduleSlots } from "@/backend/jobs/JobScheduleFilter";
@@ -156,20 +155,7 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
     return <div className="reading-width">
         <Back href={listHref}>Về danh sách tuyển dụng</Back>
       <article className="card stack vacancy">
-        <small>{preview.company} · {jobLabels[preview.type]}{preview.sample && " · Tin mẫu"}</small>
-        <h1>{preview.title}</h1>
-        {preview.schedule && <p className="actions"><Clock3 size={17} />{preview.schedule}</p>}
-        {preview.description && <p>{preview.description}</p>}
-        {preview.jdText && <Disclosure label="Nội dung JD gốc" open={!preview.description}><p>{preview.jdText}</p></Disclosure>}
-        {preview.major && <p><strong>Chuyên ngành</strong> · {preview.major}</p>}
-        {preview.experience && <p><strong>Kinh nghiệm</strong> · {preview.experience}</p>}
-        <h2>Yêu cầu công việc</h2>
-        {preview.requirements.length ? <ul>{preview.requirements.map(item => (
-          <li key={item.id}>
-            <span>{criterionLabels[item.kind]} · {item.value}{item.kind === "EXPERIENCE" && " tháng"}</span>
-            <small>{categoryLabels[item.type]}</small>
-          </li>
-        ))}</ul> : <p>JD này chưa có tiêu chí để tính mức độ phù hợp.</p>}
+        <JobDetails job={preview} />
         <div className="actions">
           {needsReview || (isDraft && !preview.requirements.length)
             ? <Link className="button primary" href={href(preview.id)}>Kiểm tra yêu cầu để so sánh</Link>
