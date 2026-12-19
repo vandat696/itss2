@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { ArrowUpRight, CalendarDays, Trash2 } from "lucide-react";
+import { ConfirmDialog } from "@/frontend/components/ConfirmDialog";
 import { useT } from "@/frontend/i18n/useT";
 import type { GrowthRecordData } from "@/shared/career/CareerTypes";
 import { Empty, SectionTitle } from "@/frontend/components/SharedUi";
@@ -17,6 +18,7 @@ export function GrowthTimeline({
   const t = useT();
   const [query, setQuery] = useState("");
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<{ id: string; title: string } | null>(null);
   const [pending, startTransition] = useTransition();
 
   const normalizedQuery = query.trim().toLowerCase();
@@ -131,14 +133,7 @@ export function GrowthTimeline({
                         type="button"
                         className="timeline-delete-button"
                         disabled={isDeleting}
-                        onClick={() => {
-                          if (!window.confirm(t("Xóa bản ghi thành quả này khỏi timeline?"))) return;
-                          setDeletingId(record.id);
-                          startTransition(async () => {
-                            await onDelete(record.id);
-                            setDeletingId(null);
-                          });
-                        }}
+                        onClick={() => setPendingDelete({ id: record.id, title: record.title })}
                       >
                         <Trash2 size={13} aria-hidden="true" />
                         {t(isDeleting ? "Đang xóa…" : "Xóa")}
@@ -150,6 +145,30 @@ export function GrowthTimeline({
             );
           })}
         </ol>
+      )}
+      {onDelete && (
+        <ConfirmDialog
+          open={Boolean(pendingDelete)}
+          title="Xóa bản ghi thành quả?"
+          description={
+            pendingDelete
+              ? `Bản ghi “${pendingDelete.title}” sẽ bị xóa khỏi timeline tiến bộ của bạn.`
+              : ""
+          }
+          confirmLabel="Xóa bản ghi"
+          pending={Boolean(deletingId)}
+          onCancel={() => setPendingDelete(null)}
+          onConfirm={() => {
+            if (!pendingDelete) return;
+            const targetId = pendingDelete.id;
+            setDeletingId(targetId);
+            startTransition(async () => {
+              await onDelete(targetId);
+              setDeletingId(null);
+              setPendingDelete(null);
+            });
+          }}
+        />
       )}
     </section>
   );

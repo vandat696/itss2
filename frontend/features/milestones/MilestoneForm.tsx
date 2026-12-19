@@ -7,6 +7,7 @@ import Link from "next/link";
 import { Trash2 } from "lucide-react";
 import type { MilestoneType } from "@prisma/client";
 import { ActionForm } from "@/frontend/components/ActionForm";
+import { ConfirmDialog } from "@/frontend/components/ConfirmDialog";
 import { Field, SectionTitle, dateLabel } from "@/frontend/components/SharedUi";
 import { saveMilestone } from "@/backend/milestones/MilestoneActions";
 import type { MilestoneWithResult } from "@/backend/milestones/MilestoneService";
@@ -25,6 +26,7 @@ export function MilestoneForm({ milestone, jobs, back, draft, learning }: {
   const [template, setTemplate] = useState("");
   const level = readLevel(milestone?.learningDraft);
   const [checked, setChecked] = useState(level?.checked ?? []);
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const ready = !level || allChecked(level.steps, checked);
   return <ActionForm action={saveMilestone.bind(null, milestone?.id ?? "", { journeyId: draft.journeyId, assessmentId: draft.assessmentId })}>{(pending) => <>
     {level && <section className="card stack level-checks">
@@ -85,20 +87,26 @@ export function MilestoneForm({ milestone, jobs, back, draft, learning }: {
       <Link href={back} className="button quiet">{t("Hủy")}</Link>
       {milestone && !milestone.completedAt && (
         <button
-          type="submit"
-          name="intent"
-          value="delete"
+          type="button"
           disabled={pending}
-          formNoValidate
           className="button danger-outline milestone-delete-btn"
-          onClick={(event) => {
-            if (!window.confirm(t("Xóa cột mốc chưa hoàn thành này?"))) event.preventDefault();
-          }}
+          onClick={() => setConfirmDeleteOpen(true)}
         >
           <Trash2 size={16} aria-hidden="true" />
           {t("Xóa cột mốc")}
         </button>
       )}
     </div>
+    {milestone && !milestone.completedAt && (
+      <ConfirmDialog
+        open={confirmDeleteOpen}
+        title="Xóa cột mốc chưa hoàn thành?"
+        description={`Cột mốc “${plan.title || milestone.title}” sẽ bị gỡ khỏi cây kinh nghiệm và danh sách cột mốc. Bạn không thể hoàn tác thao tác này.`}
+        confirmLabel="Xóa cột mốc"
+        pending={pending}
+        onCancel={() => setConfirmDeleteOpen(false)}
+        confirmSubmit={{ name: "intent", value: "delete", formNoValidate: true }}
+      />
+    )}
   </>}</ActionForm>;
 }
