@@ -34,7 +34,26 @@ describe("đồng bộ tin tuyển dụng công khai", () => {
       description: "Support development of a reporting tool & maintain project documents for the…",
       externalQualifications: "Familiar with Python and PostgreSQL.",
       externalSkills: ["Python", "PostgreSQL"],
+      criteria: [],
     });
+  });
+
+  it("chỉ chấm yêu cầu có mức rõ ràng, gộp trùng và giữ kỹ năng mơ hồ để tham khảo", async () => {
+    const request = vi.fn<typeof fetch>().mockResolvedValue(Response.json({
+      id: "123", active: true, visibility: "PUBLIC", jobAd: { sections: {
+        jobDescription: { text: "<p>Document actions in Jira.</p>" },
+        qualifications: { text: "<p>Familiar with Docker.</p><h3>Minimum qualifications</h3><ul><li>Excel and Microsoft Office</li><li>At least 1 year of experience</li><li>Java or Python</li><li>Docker is a plus</li></ul><h3>Preferred qualifications</h3><p>Excel and Jenkins</p>" },
+      } },
+    }));
+    const detail = await readBoschJobDetail("123", request);
+    expect(detail?.externalSkills).toEqual(expect.arrayContaining(["Docker", "Java", "Python", "Jenkins"]));
+    expect(detail?.criteria).toEqual([
+      { kind: "SKILL", type: "REQUIRED", value: "Excel" },
+      { kind: "SKILL", type: "REQUIRED", value: "Microsoft Office" },
+      { kind: "EXPERIENCE", type: "REQUIRED", value: "12" },
+      { kind: "SKILL", type: "PREFERRED", value: "Docker" },
+      { kind: "SKILL", type: "PREFERRED", value: "Jenkins" },
+    ]);
   });
 
   it("bỏ tin Jobicy giới hạn khu vực và giữ liên kết nguồn của tin đủ điều kiện", async () => {

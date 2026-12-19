@@ -67,12 +67,12 @@ test("gợi ý JD, xác nhận nguồn, giải thích và giữ nguyên đánh g
   expect(await page.locator("body").evaluate((body) => body.scrollWidth)).toBeLessThanOrEqual(360);
   await page.screenshot({ path: testInfo.outputPath("assessment-mobile.png"), fullPage: true });
   await page.getByRole("link", { name: "Xem JD", exact: true }).click();
-  await expect(page.getByRole("button", { name: "So sánh với hồ sơ", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Đối chiếu JD với hồ sơ", exact: true })).toBeVisible();
   await expect(page.getByLabel("Tên vị trí")).toHaveCount(0);
   await page.goto(`/jobs?job=${jobId}`);
   await expect(page.getByLabel("Tên vị trí")).toHaveCount(0);
   await staleDraft.getByLabel("Tên vị trí").fill("Tên vị trí bị sửa");
   await staleDraft.getByRole("button", { name: "Lưu bản nháp", exact: true }).click();
-  await expect(staleDraft.getByRole("alert")).toContainText("chỉ có thể chỉnh sửa JD bạn nhập khi còn ở trạng thái nháp");
+  await expect(staleDraft.getByRole("alert").filter({ hasText: "chỉ có thể chỉnh sửa JD bạn nhập khi còn ở trạng thái nháp" })).toBeVisible();
   await staleDraft.close();
 });

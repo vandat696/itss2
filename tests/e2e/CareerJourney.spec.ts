@@ -46,8 +46,7 @@ test("hồ sơ, JD, đối chiếu, cột mốc và lịch sử sau khi tải l�
   await expect(page).toHaveURL(/\/jobs\?job=new$/);
 
   await page.getByRole("link", { name: "Về danh sách tuyển dụng" }).click();
-  await page.getByRole("link", { name: /Thực tập sinh Frontend/ }).click();
-  await page.getByRole("button", { name: /so sánh với hồ sơ/i }).click();
+  await page.getByRole("button", { name: "Đối chiếu JD: Thực tập sinh Frontend" }).click();
   await expect(page).toHaveURL(/\/jobs\/frontend-demo\/match$/);
   await expect(page.getByText("80%", { exact: true })).toBeVisible();
   await page.getByLabel("Mức đáp ứng cho HTML").selectOption("GAP");

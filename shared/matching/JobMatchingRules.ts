@@ -39,16 +39,21 @@ export function coversSlot(availability: Slot[], slot: Slot) {
 export const isSessionCount = (value: string) => /^[1-7]$/.test(value);
 
 const weights = { REQUIRED: 2, PREFERRED: 1, UNCLEAR: 0 };
-export function score(items: Item[]): number | null {
-  let total = 0;
+export function scorePoints(items: Item[]) {
+  let possible = 0;
   let earned = 0;
   for (const item of items) {
     if (item.outcome === "UNKNOWN") continue;
     const weight = weights[item.type];
-    total += weight;
+    possible += weight;
     if (item.outcome === "MET") earned += weight;
   }
-  return total ? Math.round(100 * earned / total) : null;
+  return { earned, possible };
+}
+
+export function score(items: Item[]): number | null {
+  const { earned, possible } = scorePoints(items);
+  return possible ? Math.round(100 * earned / possible) : null;
 }
 
 export function assessmentSummary(items: Item[]) {
@@ -125,6 +130,11 @@ export function selfAssessmentExplanation(outcome: Outcome) {
       : "Bạn đã đánh dấu cần thêm thông tin trước khi kết luận tiêu chí này.";
 }
 
+export function compareProfileSkill(skills: readonly string[], requirement: string): Outcome {
+  if (!skills.some(skill => skill.trim())) return "UNKNOWN";
+  return skills.some(skill => skillMatches(skill, requirement)) ? "MET" : "GAP";
+}
+
 export class MatchingService {
   assess(profile: Evidence | null, requirements: Requirement[]): Item[] {
     return requirements.map((requirement) => {
@@ -142,14 +152,8 @@ export class MatchingService {
   private evaluate(profile: Evidence | null, requirement: Requirement): Outcome {
     if (requirement.type === "UNCLEAR" || !profile) return "UNKNOWN";
     switch (requirement.kind) {
-      case "SKILL": {
-        const cleanSkills = profile.skills.filter((skill) => skill.trim().length > 0);
-        return !cleanSkills.length
-          ? "UNKNOWN"
-          : cleanSkills.some((skill) => skillMatches(skill, requirement.value))
-            ? "MET"
-            : "GAP";
-      }
+      case "SKILL":
+        return compareProfileSkill(profile.skills, requirement.value);
       case "MAJOR":
         return !profile.major.trim()
           ? "UNKNOWN"

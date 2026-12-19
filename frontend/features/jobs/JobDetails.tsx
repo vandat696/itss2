@@ -1,4 +1,5 @@
 import { useT } from "@/frontend/i18n/useT";
+import type { ReactNode } from "react";
 import { BriefcaseBusiness, CalendarDays, Clock3, ExternalLink, GraduationCap, Layers, ListChecks } from "lucide-react";
 import type { Job } from "@/backend/jobs/JobPostingQueries";
 import { dateLabel, Disclosure } from "@/frontend/components/SharedUi";
@@ -63,7 +64,7 @@ const groups = [
   { kind: "OTHER", icon: ListChecks },
 ] as const;
 
-export function JobDetails({ job }: { job: Job }) {
+export function JobDetails({ job, action }: { job: Job; action: ReactNode }) {
   const t = useT();
   const remaining = job.requirements.filter(item => !shiftFor(item));
   const showRequirements = job.major || job.experience || remaining.length > 0 || !job.requirements.length;
@@ -79,6 +80,7 @@ export function JobDetails({ job }: { job: Job }) {
         {t(`Ngày đăng: ${dateLabel(job.postedAt, t.locale)}`)}
       </time>}
     </header>
+    {action}
     {(job.companyUrl || (job.externalSource && job.sourceUrl)) && <div className="actions">
       {job.companyUrl && <a className="button secondary" href={job.companyUrl} target="_blank" rel="noopener noreferrer">
         <ExternalLink size={16} aria-hidden="true" /> {t("Website công ty")}
@@ -96,6 +98,7 @@ export function JobDetails({ job }: { job: Job }) {
     {showRequirements && <section className="vacancy-requirements">
       <h2>{t(job.externalQualifications ? "Trích yêu cầu ứng tuyển" : "Yêu cầu công việc")}</h2>
       {job.externalQualifications && <p>{job.externalQualifications}</p>}
+      {job.externalSource && job.requirements.length > 0 && <p className="muted">{t("Tiêu chí có mức yêu cầu rõ được trích từ tin gốc để đối chiếu.")}</p>}
       {job.externalSkills.length > 0 && <div className="stack compact">
         <h3>{t("Kỹ năng được nhắc đến")}</h3>
         <div className="tags">

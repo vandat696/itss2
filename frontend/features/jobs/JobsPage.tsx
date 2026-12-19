@@ -11,6 +11,7 @@ import {
   CalendarDays,
   ChevronLeft,
   ChevronRight,
+  ClipboardCheck,
   Link2,
   MapPin,
   Search,
@@ -49,31 +50,33 @@ function RecommendationCard({
   const source = job.externalSource ?? (job.sample ? "Tin mẫu" : null);
 
   return (
-    <li>
-      <Link href={href} className="card job-card recommendation-card">
-        <span className="tile-icon" aria-hidden="true">
-          <BriefcaseBusiness size={18} />
-        </span>
-        <div className="job-card-content">
-          <strong>{job.sample ? t(job.title) : job.title}</strong>
-          <div className="job-meta">
-            <span>{job.company}</span>
-            {job.externalLocation && <span><MapPin size={14} aria-hidden="true" /> {job.externalLocation}</span>}
-            {job.schedule && <span><CalendarDays size={14} aria-hidden="true" /> {job.sample ? t(job.schedule) : job.schedule}</span>}
-            {source && <span><Link2 size={14} aria-hidden="true" /> {t(source)}</span>}
-          </div>
+    <li className="card job-card recommendation-card">
+      <span className="tile-icon" aria-hidden="true">
+        <BriefcaseBusiness size={18} />
+      </span>
+      <div className="job-card-content">
+        <Link href={href} className="job-card-title">{job.sample ? t(job.title) : job.title}</Link>
+        <div className="job-meta">
+          <span>{job.company}</span>
+          {job.externalLocation && <span><MapPin size={14} aria-hidden="true" /> {job.externalLocation}</span>}
+          {job.schedule && <span><CalendarDays size={14} aria-hidden="true" /> {job.sample ? t(job.schedule) : job.schedule}</span>}
+          {source && <span><Link2 size={14} aria-hidden="true" /> {t(source)}</span>}
         </div>
-        <div className="tags job-card-tags">
-          <span className="tag lavender">{t(jobLabels[job.type])}</span>
-          {job.major && <span className="tag neutral">{t(job.major)}</span>}
-          {scheduleConflict && <span className="tag amber schedule-pill"><AlertTriangle size={13} aria-hidden="true" />{t(" Cảnh báo lịch")}</span>}
-          {compatibleSchedule && <span className="tag green schedule-pill"><CalendarCheck2 size={13} aria-hidden="true" />{t(" Hợp lịch")}</span>}
-          {item.percent !== null && (
-            <span className={`tag ${item.percent >= 70 ? "green" : "lavender"}`}>{item.percent}{t("% tham khảo")}</span>
-          )}
-        </div>
-        <ChevronRight size={17} aria-hidden="true" />
-      </Link>
+      </div>
+      <div className="tags job-card-tags">
+        <span className="tag lavender">{t(jobLabels[job.type])}</span>
+        {job.major && <span className="tag neutral">{t(job.major)}</span>}
+        {scheduleConflict && <span className="tag amber schedule-pill"><AlertTriangle size={13} aria-hidden="true" />{t(" Cảnh báo lịch")}</span>}
+        {compatibleSchedule && <span className="tag green schedule-pill"><CalendarCheck2 size={13} aria-hidden="true" />{t(" Hợp lịch")}</span>}
+        {item.percent !== null && (
+          <span className={`tag ${item.percent >= 70 ? "green" : "lavender"}`}>{item.percent}{t("% tham khảo")}</span>
+        )}
+      </div>
+      {(job.confirmedAt || job.sample) && <form className="job-card-match" action={compareJob.bind(null, job.id, job.revision)}>
+        <button className="button secondary" aria-label={t(`Đối chiếu JD: ${job.sample ? t(job.title) : job.title}`)}>
+          <ClipboardCheck size={16} aria-hidden="true" />{t("Đối chiếu JD")}
+        </button>
+      </form>}
     </li>
   );
 }
@@ -147,15 +150,14 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
     return <div className="reading-width">
         <Back href={listHref}>{t("Về danh sách tuyển dụng")}</Back>
       <article className="card stack vacancy">
-        <JobDetails job={preview} />
-        <div className="actions">
+        <JobDetails job={preview} action={<div className="actions">
           {needsReview || (isDraft && !preview.requirements.length)
             ? <Link className="button primary" href={href(preview.id)}>{t("Kiểm tra yêu cầu để so sánh")}</Link>
             : <form action={compareJob.bind(null, preview.id, preview.revision)}>
-              <button className="button primary">{t(isDraft ? "Xác nhận yêu cầu và so sánh với hồ sơ" : "So sánh với hồ sơ")}</button>
+              <button className="button primary"><ClipboardCheck size={17} aria-hidden="true" />{t(isDraft ? "Xác nhận yêu cầu và so sánh với hồ sơ" : "Đối chiếu JD với hồ sơ")}</button>
             </form>}
           {isDraft && <Link className="text-link" href={href(preview.id)}>{t("Sửa bản nháp")}</Link>}
-        </div>
+        </div>} />
       </article>
     </div>;
   }

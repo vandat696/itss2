@@ -57,7 +57,10 @@ export function JobMatchNextSteps({ jobId, jobTitle, assessmentId, items, hasPro
       <section className="card stack">
         <SectionTitle detail={t(detail)}>{t("Bước tiếp theo")}</SectionTitle>
         {candidates.length > 0 && <ul className="task-preview">
-          {candidates.slice(0, 3).map(task => <li key={task.key}><Sparkles size={16} />{task.title}</li>)}
+          {candidates.slice(0, 3).map(task => <li key={task.key}>
+            <Sparkles size={16} aria-hidden="true" />
+            <div><strong>{task.targetSkill}</strong><p>{t(task.rationale)}</p></div>
+          </li>)}
         </ul>}
         {t(links[primary])}
         <div className="actions">

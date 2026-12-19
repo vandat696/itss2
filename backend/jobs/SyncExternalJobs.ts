@@ -52,11 +52,27 @@ async function main() {
               data: { externalListed: false },
             });
             for (const { detail, ...job } of jobs) {
-              const data = { ...job, ...detail, externalListed: true, applyUrl: job.sourceUrl };
+              const key = { externalSource, externalId: job.externalId };
+              const { criteria, ...excerpts } = detail ?? {};
+              const data = { ...job, ...excerpts, externalListed: true, applyUrl: job.sourceUrl };
+              const previous = criteria ? await tx.jobPosting.findUnique({
+                where: { externalSource_externalId: key },
+                select: { requirements: { orderBy: { order: "asc" }, select: { kind: true, type: true, value: true } } },
+              }) : null;
+              const next = criteria?.map((item, order) => ({ ...item, order }));
+              const criteriaChanged = Boolean(criteria && previous && (
+                criteria.length !== previous.requirements.length || criteria.some((item, index) => {
+                  const existing = previous.requirements[index];
+                  return item.kind !== existing.kind || item.type !== existing.type || item.value !== existing.value;
+                })
+              ));
               await tx.jobPosting.upsert({
-                where: { externalSource_externalId: { externalSource, externalId: job.externalId } },
-                update: data,
-                create: { description: "", ...data, externalSource, confirmedAt, major: "", schedule: "", experience: "" },
+                where: { externalSource_externalId: key },
+                update: { ...data, ...(criteriaChanged && { revision: { increment: 1 }, requirements: { deleteMany: {}, create: next } }) },
+                create: {
+                  description: "", ...data, externalSource, confirmedAt, major: "", schedule: "", experience: "",
+                  requirements: { create: next },
+                },
               });
             }
           }, { isolationLevel: "Serializable", timeout: 30_000 });

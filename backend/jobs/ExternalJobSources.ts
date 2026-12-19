@@ -2,6 +2,9 @@ import { z } from "zod";
 import type { JobType } from "@prisma/client";
 import { Parser } from "htmlparser2";
 import { extractSkillsFromText } from "@/shared/matching/SkillDictionary";
+import { extractRequirements } from "@/shared/jobs/JobRequirementExtraction";
+import type { Requirement } from "@/shared/matching/JobMatchingRules";
+import { dedupeNormalizedRequirements } from "@/shared/matching/SkillNormalizer";
 
 export type ExternalJob = {
   externalId: string;
@@ -19,6 +22,7 @@ type ExternalJobDetail = {
   description: string;
   externalQualifications: string | null;
   externalSkills: string[];
+  criteria: Pick<Requirement, "kind" | "type" | "value">[];
 };
 
 const boschPostings = "https://api.smartrecruiters.com/v1/companies/BoschGroup/postings";
@@ -56,7 +60,7 @@ const boschDetail = z.object({
   id: z.string(),
   active: z.boolean(),
   visibility: z.literal("PUBLIC"),
-  jobAd: z.object({ sections: z.object({ jobDescription: section, qualifications: section }) }),
+  jobAd: z.object({ sections: z.object({ jobDescription: section, qualifications: section, additionalInformation: section }) }),
 });
 
 function studentJobType(labels: (string | undefined)[]): JobType | null {
@@ -153,14 +157,25 @@ export async function readBoschJobDetail(externalId: string, request = fetch): P
   const parsed = boschDetail.safeParse(await response.json());
   if (!parsed.success || !parsed.data.active || parsed.data.id !== externalId) return null;
 
-  const { jobDescription, qualifications } = parsed.data.jobAd.sections;
+  const { jobDescription, qualifications, additionalInformation } = parsed.data.jobAd.sections;
   const duties = plainLines(jobDescription?.text ?? "");
   const requirements = plainLines(qualifications?.text ?? "");
-  if (!duties.length && !requirements.length) return null;
+  const additional = plainLines(additionalInformation?.text ?? "");
+  if (!duties.length && !requirements.length && !additional.length) return null;
+  const rawQualifiers = requirements.join("\n");
+  const qualificationsCriteria = extractRequirements(rawQualifiers, { external: true }).suggestions;
+  const scheduleCriteria = extractRequirements(additional.join("\n"), { external: true }).suggestions.filter(
+    item => item.kind === "AVAILABILITY" || item.kind === "SESSIONS",
+  );
+  const criteria = dedupeNormalizedRequirements([...qualificationsCriteria, ...scheduleCriteria]
+    .filter(item => item.type !== "UNCLEAR" && item.kind !== "OTHER")
+    .map(({ kind, type, value }, index) => ({ id: String(index), kind, type, value })))
+    .map(({ kind, type, value }) => ({ kind, type, value }));
   return {
     description: shortExcerpt(duties),
     externalQualifications: shortExcerpt(requirements) || null,
-    externalSkills: extractSkillsFromText(requirements.join("\n")).slice(0, 12),
+    externalSkills: extractSkillsFromText(rawQualifiers),
+    criteria,
   };
 }
 

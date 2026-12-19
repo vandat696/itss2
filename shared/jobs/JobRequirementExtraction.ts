@@ -1,4 +1,5 @@
 import { normalize, parseSlot, type Requirement } from "@/shared/matching/JobMatchingRules";
+import { extractSkillsFromText } from "@/shared/matching/SkillDictionary";
 
 export type Suggestion = Pick<Requirement, "kind" | "type" | "value"> & { sourceText: string; hint: string };
 export type Extraction = {
@@ -48,6 +49,9 @@ const headerPattern =
   /^(?:(?:yeu cau|dieu kien)(?: ung vien| tuyen dung)?(?: bat buoc)?|requirements?|must.have|bat buoc|uu tien|preferred|nice.to.have|必須|歓迎)\s*:?$/;
 const ignoredHeader =
   /^(?:mo ta(?: cong viec)?|trach nhiem|quyen loi|phuc loi|responsibilities|benefits|about us)\s*:?$/;
+const externalPreferred = /\b(?:prefer(?:red|ably)|nice[ -]to[ -]have|an advantage|a plus|bonus(?: points)?|desirable|a differentiator)\b|uu tien|loi the|歓迎/;
+const externalRequired = /\b(?:must(?: have)?|required|mandatory|essential|minimum|at least)\b|bat buoc|toi thieu|it nhat|必須/;
+const externalHeader = /^(?:(?:minimum|basic|required|essential|mandatory|preferred|desired) (?:qualifications|requirements|skills)|must[ -]have(?: skills)?|nice[ -]to[ -]have(?: skills)?|bonus(?: points)?)\s*:?$/;
 
 function extractSessionsPerWeek(text: string): number | null {
   const normalized = plain(text);
@@ -60,7 +64,7 @@ function extractSessionsPerWeek(text: string): number | null {
 }
 
 /** Conservative local extraction. Every result stays a draft until reviewed. */
-export function extractRequirements(text: string): Extraction {
+export function extractRequirements(text: string, options?: { external: boolean }): Extraction {
   const result: Extraction = {
     suggestions: [],
     unparsed: [],
@@ -75,10 +79,12 @@ export function extractRequirements(text: string): Extraction {
     if (!sourceText) continue;
     const content = sourceText.replace(/^[-*•\s]+/, "").trim();
     const line = plain(content);
-    if (headerPattern.test(line)) {
-      section = preferred.test(line)
+    const isPreferred = (options?.external ? externalPreferred : preferred).test(line);
+    const isRequired = (options?.external ? externalRequired : required).test(line);
+    if (headerPattern.test(line) || (options?.external && externalHeader.test(line))) {
+      section = isPreferred || (options?.external && /^desired /.test(line))
         ? "PREFERRED"
-        : required.test(line) || /requirements?/.test(line)
+        : isRequired || (options?.external ? /^(?:basic |must[ -]have)/.test(line) : /requirements?/.test(line))
           ? "REQUIRED"
           : "UNCLEAR";
       inDescription = false;
@@ -89,11 +95,11 @@ export function extractRequirements(text: string): Extraction {
       section = "UNCLEAR";
       continue;
     }
-    if (sourceText.length > 1000 || (inDescription && !required.test(line) && !preferred.test(line))) {
+    if (sourceText.length > 1000 || (inDescription && !isRequired && !isPreferred)) {
       result.unparsed.push(sourceText);
       continue;
     }
-    const type = preferred.test(line) ? "PREFERRED" : required.test(line) ? "REQUIRED" : section;
+    const type = isPreferred ? "PREFERRED" : isRequired ? "REQUIRED" : section;
     const add = (
       kind: Suggestion["kind"],
       value: string,
@@ -111,8 +117,9 @@ export function extractRequirements(text: string): Extraction {
       result.suggestions.push({ kind, type: override, value, sourceText, hint });
     };
     const before = result.suggestions.length;
-    const lineForAmbiguity = line.replace(/\b(?:buoi|ca|ngay|gio|sessions?|shifts?)\s*\/\s*(?:tuan|week)\b/g, "");
-    if (ambiguous.test(lineForAmbiguity) || (required.test(line) && preferred.test(line))) {
+    const lineForAmbiguity = line.replace(/\b(?:buoi|ca|ngay|gio|sessions?|shifts?)\s*\/\s*(?:tuan|week)\b|\bci\s*\/\s*cd\b/g, "");
+    const externalNegation = options?.external && /\b(?:not mandatory|not necessary|no experience|not essential|isn't required)\b/.test(line);
+    if (externalNegation || ambiguous.test(lineForAmbiguity) || (isRequired && isPreferred)) {
       add(
         "OTHER",
         content.slice(0, 160),
@@ -122,17 +129,24 @@ export function extractRequirements(text: string): Extraction {
       continue;
     }
     // Skills with overlapping names are matched once: Java != JavaScript, React Native != React.
-    const occupied: [number, number][] = [];
-    for (const [value, pattern] of skills) {
-      for (const match of line.matchAll(boundary(pattern))) {
-        const start = match.index;
-        const end = start + match[0].length;
-        if (occupied.some(([a, b]) => start < b && end > a)) continue;
-        occupied.push([start, end]);
-        add("SKILL", value);
+    const scopedExperience = options?.external && /\bexperience (?:in|with|using|working|developing)\b|kinh nghiem (?:lam|voi|ve)/.test(line);
+    if (options?.external) {
+      const duration = /\d+\s*\+?\s*(?:thang|months?|nam|years?)\b/.test(line);
+      for (const skill of extractSkillsFromText(content)) add("SKILL", skill, undefined, scopedExperience && duration ? "UNCLEAR" : type);
+    } else {
+      const occupied: [number, number][] = [];
+      for (const [value, pattern] of skills) {
+        for (const match of line.matchAll(boundary(pattern))) {
+          const start = match.index;
+          const end = start + match[0].length;
+          if (occupied.some(([a, b]) => start < b && end > a)) continue;
+          occupied.push([start, end]);
+          add("SKILL", value);
+        }
       }
     }
-    if (/chuyen nganh|nganh|sinh vien|major|degree/.test(line)) {
+    if (/chuyen nganh|nganh|sinh vien|major|degree|student|enrolled|studying/.test(line) &&
+      !(options?.external && /\b(?:related|similar|relevant|equivalent) (?:field|discipline|major|degree)s?\b/.test(line))) {
       const found = majors.filter(([, pattern]) => boundary(pattern).test(line));
       if (found.length > 1) {
         add(
@@ -145,12 +159,12 @@ export function extractRequirements(text: string): Extraction {
         add("MAJOR", found[0][0], "Tên ngành đã được chuẩn hóa; hãy kiểm tra ngành tương đương trước khi xác nhận.");
       }
     }
-    if (/kinh nghiem|experience/.test(line)) {
+    if (/kinh nghiem|experience/.test(line) && !scopedExperience) {
       const range =
         /\d\s*(?:-|–|den|to)\s*\d|toi da|khong qua|duoi|hon|tren|at most|maximum|less than|more than|\bover\b/.test(
           line,
         );
-      const quantities = [...line.matchAll(/(\d+(?:[.,]\d+)?)\s*(thang|months?|nam|years?)(?![a-z])/g)];
+      const quantities = [...line.matchAll(/(\d+(?:[.,]\d+)?)\s*\+?\s*(thang|months?|nam|years?)(?![a-z])/g)];
       if (!range && quantities.length === 1) {
         const amount = Number(quantities[0][1].replace(",", ".")) * (/nam|year/.test(quantities[0][2]) ? 12 : 1);
         if (Number.isInteger(amount) && amount >= 0 && amount <= 999) {

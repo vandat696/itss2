@@ -10,6 +10,8 @@ import { AssessmentHistoryCompare } from "./AssessmentHistoryCompare";
 import { JobMatchNextSteps } from "./JobMatchNextSteps";
 import { JobMatchScoreSummary } from "./JobMatchScoreSummary";
 import { ScheduleConflictBanner } from "./ScheduleConflictBanner";
+import { ExternalSkillComparison } from "./ExternalSkillComparison";
+import { skillMatches } from "@/shared/matching/SkillNormalizer";
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<SearchParams> };
 
@@ -31,12 +33,15 @@ export default async function MatchPage({ params, searchParams }: Props) {
     assessment.profileRevision.getTime() !== (profile?.updatedAt.getTime() ?? 0);
   const historical = Boolean(query.assessment && revisionChanged);
   const saved = Boolean(job.saved);
+  const externalSkills = historical ? [] : job.externalSkills.filter(skill => !assessment.items.some(
+    item => item.kind === "SKILL" && skillMatches(item.value, skill),
+  ));
 
   return (
     <>
       <Back href="/jobs">{t("Về danh sách tuyển dụng")}</Back>
       <Heading
-        title={t("Kết quả độ phù hợp")}
+        title={t("Kết quả đối chiếu JD")}
         action={
           history.length > 1 && (
             <a href="#match-history" className="button secondary">{t("So sánh lịch sử (")}{history.length})
@@ -62,17 +67,10 @@ export default async function MatchPage({ params, searchParams }: Props) {
       )}
       <div className="layout-side match-layout">
         <div className="stack">
-          <JobMatchScoreSummary percent={assessment.percent} items={assessment.items} />
+          <JobMatchScoreSummary percent={assessment.percent} items={assessment.items} hasExternalSkills={Boolean(externalSkills.length)} />
+          <ExternalSkillComparison skills={externalSkills} profileSkills={profile?.skills ?? []} />
           <ScheduleConflictBanner report={assessment.scheduleReport} />
         </div>
-        <AssessmentForm
-          key={`${assessment.id}-${assessment.updatedAt.getTime()}`}
-          id={assessment.id}
-          jobId={id}
-          items={assessment.items}
-          historical={historical}
-          saved={saved}
-        />
         <JobMatchNextSteps
           jobTitle={job.title}
           jobId={id}
@@ -81,6 +79,15 @@ export default async function MatchPage({ params, searchParams }: Props) {
           hasProfile={Boolean(profile)}
           saved={saved}
           applyUrl={job.applyUrl}
+        />
+        <AssessmentForm
+          key={`${assessment.id}-${assessment.updatedAt.getTime()}`}
+          id={assessment.id}
+          jobId={id}
+          items={assessment.items}
+          historical={historical}
+          saved={saved}
+          external={Boolean(job.externalSource)}
         />
       </div>
       <AssessmentHistoryCompare

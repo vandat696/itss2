@@ -43,6 +43,7 @@ type AssessmentProps = {
   items: Item[];
   historical: boolean;
   saved: boolean;
+  external: boolean;
 };
 
 type RowProps = Pick<AssessmentProps, "id" | "jobId" | "historical"> & { item: Item };
@@ -98,17 +99,19 @@ function AssessmentRow({ item, historical, jobId, id }: RowProps) {
   );
 }
 
-export function AssessmentForm({ id, jobId, items, historical, saved }: AssessmentProps) {
+export function AssessmentForm({ id, jobId, items, historical, saved, external }: AssessmentProps) {
   const t = useT();
   const results =
     items.length === 0 ? (
-      <Empty title={t("Chưa có tiêu chí để đối chiếu")}>{t("Bạn có thể quay lại tin tuyển dụng để thêm yêu cầu.")}</Empty>
+      <Empty title={t("Chưa có tiêu chí để chấm điểm")}>{t(external
+        ? "Bạn có thể mở tin gốc để kiểm tra các yêu cầu đầy đủ."
+        : "Bạn có thể quay lại tin tuyển dụng để thêm yêu cầu.")}</Empty>
     ) : (
       groups.map(({ outcome, label, detail, tone, icon: Icon }) => {
         const rows = items.filter((item) => displayOutcome(item) === outcome);
         if (!rows.length) return null;
         return (
-          <section className="card stack" key={outcome}>
+          <section className="card stack assessment-group" id={`assessment-${outcome}`} key={outcome}>
             <div className="aside-note">
               <span className={`tile-icon ${tone}`}>
                 <Icon size={19} />
@@ -136,7 +139,7 @@ export function AssessmentForm({ id, jobId, items, historical, saved }: Assessme
         <>
           {results}
           <div className="actions">
-            <button disabled={pending} name="intent" value="update" className="button secondary">{t("Cập nhật đối chiếu")}</button>
+            {items.length > 0 && <button disabled={pending} name="intent" value="update" className="button secondary">{t("Cập nhật đối chiếu")}</button>}
             <button disabled={pending} name="intent" value="save" className="button quiet">
               <Bookmark size={16} />
               {t(saved ? "Lưu kết quả cập nhật" : "Lưu để xem sau")}
