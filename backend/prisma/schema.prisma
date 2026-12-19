@@ -137,6 +137,7 @@ model CvSnapshot {
   profile   StudentProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
   original  String
   fileKey   String         @unique
+  fileData  Bytes?
   skills    Json
   createdAt DateTime       @default(now())
 }

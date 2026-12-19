@@ -1,6 +1,6 @@
 import { getT } from "@/backend/i18n/getT";
 import Link from "next/link";
-import { BookOpen, GraduationCap, Trophy } from "lucide-react";
+import { BookOpen, Flag, GraduationCap, Trophy } from "lucide-react";
 import { readExperienceTree } from "@/backend/journey/CareerJourneyQueries";
 import { requireUser } from "@/backend/auth/Session";
 import "@/frontend/styles/JourneyEnhance.css";
@@ -28,6 +28,9 @@ export default async function MyJourneysPage() {
     <header className="journey-heading">
       <h1>{t("Cây kinh nghiệm")}</h1>
       <div className="actions">
+        <Link className="button secondary" href="/milestones">
+          <Flag size={18} aria-hidden="true" />{t("Cột mốc của bạn")}
+        </Link>
         <Link className="button secondary" href="/journeys/skills">
           <GraduationCap size={20} aria-hidden="true" />{t("Chọn kỹ năng để học")}
         </Link>

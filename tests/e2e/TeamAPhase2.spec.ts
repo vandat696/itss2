@@ -114,26 +114,31 @@ test("lưu nháp, hoàn thành, sửa thành quả và giữ nhật ký sau khi 
   await page.getByLabel("Nghề nghiệp hướng tới").fill("Frontend");
   await page.getByLabel("Kỹ năng đã luyện").fill("TypeScript");
   await page.getByRole("button", { name: "Lưu cột mốc", exact: true }).click();
-  await page.getByRole("link", { name: /Cột mốc Phase 2/ }).click();
+  await expect(page).toHaveURL(/\/milestones$/);
+  const milestones = await (await request.get("/api/milestones")).json();
+  const draft = milestones.find((item: { title: string }) => item.title === "Cột mốc Phase 2");
+  await page.goto(`/milestones/${draft.id}`);
   await expect(page.getByLabel("Kỹ năng đã luyện")).toHaveValue("TypeScript");
   const milestoneId = new URL(page.url()).pathname.split("/")[2];
   const path = `/api/milestones/${milestoneId}`;
   expect((await request.put(`${path}/result`, { data: { learned: "Chưa hoàn thành" } })).status()).toBe(409);
   await page.getByLabel("Điều đã học").fill("Làm quen với kiểu dữ liệu.");
   await page.getByRole("button", { name: "Hoàn thành và lưu ghi nhận" }).click();
-  await expect(page.getByText("Kỹ năng đã luyện qua cột mốc")).toBeVisible();
-  const timeline = page.getByRole("region", { name: "Timeline thành quả phát triển" });
-  await expect(timeline.getByText("Làm quen với kiểu dữ liệu.")).toBeVisible();
+  await expect(page).toHaveURL(/\/milestones$/);
+  await page.goto("/journey");
+  const skills = page.locator(".stats-totals > div").filter({ hasText: "Kỹ năng đã luyện" }).locator("dd");
+  await expect(skills).toHaveText("1");
   const before = await (await request.get(`${path}/result`)).json();
+  expect(before.detail).toBe("Làm quen với kiểu dữ liệu.");
 
   const edited = await request.put(`${path}/result`, { data: { learned: "Đã áp dụng kiểu dữ liệu.", skills: ["TypeScript"], projects: "Đã chạy thử" } });
   await expect(edited).toBeOK();
   expect(await edited.json()).toMatchObject({ id: before.id, milestoneId, detail: "Đã áp dụng kiểu dữ liệu." });
   await page.reload();
-  await expect(timeline.getByText("Đã áp dụng kiểu dữ liệu.")).toBeVisible();
+  await expect(skills).toHaveText("1");
   expect((await request.delete(path)).status()).toBe(204);
   await page.reload();
-  await expect(timeline.getByText("Đã áp dụng kiểu dữ liệu.")).toBeVisible();
+  await expect(skills).toHaveText("1");
   await expect(page.getByRole("link", { name: /Cột mốc Phase 2/ })).toHaveCount(0);
 });
 

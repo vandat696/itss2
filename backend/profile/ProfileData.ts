@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { readSkills } from "@/shared/profile/SkillRatings";
 import { db } from "@/backend/database/PrismaClient";
 import { days, timePattern } from "@/shared/matching/JobMatchingRules";
 import type { BaselineSnapshotData } from "@/shared/career/CareerTypes";
@@ -14,8 +15,7 @@ export const slotsSchema = z.array(slotSchema).max(28);
 export const skillsSchema = z.array(z.string());
 
 export function safeSkills(value: unknown): string[] {
-  if (!Array.isArray(value)) return [];
-  return value.filter((item): item is string => typeof item === "string");
+  return readSkills(value).skills;
 }
 
 export function safeSlots(value: unknown): Array<z.infer<typeof slotSchema>> {
@@ -50,7 +50,7 @@ export async function readProfile(userId: string) {
         profileId: profile.baseline.profileId,
         major: profile.baseline.major,
         year: profile.baseline.year,
-        skills: safeSkills(profile.baseline.skills),
+        ...readSkills(profile.baseline.skills),
         experience: profile.baseline.experience,
         months: profile.baseline.months,
         projects: profile.baseline.projects,
@@ -64,7 +64,7 @@ export async function readProfile(userId: string) {
 
   return {
     ...profile,
-    skills: safeSkills(profile.skills),
+    ...readSkills(profile.skills),
     availability: safeSlots(profile.availability),
     classSchedule: safeSlots(profile.classSchedule),
     baseline,

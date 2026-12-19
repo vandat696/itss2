@@ -6,7 +6,42 @@ import { readBaseline } from "@/backend/profile/ProfileService";
 import { computeGrowthProgress } from "@/shared/journey/GrowthComparison";
 import { sortGrowthRecordsByDate } from "@/shared/journey/GrowthRecordRules";
 import type { GrowthRecordData } from "@/shared/career/CareerTypes";
-import { newSkills, progressMetrics } from "./JourneyProgressMetrics";
+import { newSkills, progressMetrics, taskStatistics } from "./JourneyProgressMetrics";
+
+function missingSkills(items: unknown) {
+  const result = itemSchema.safeParse(items);
+  if (!result.success) return [];
+  return result.data
+    .filter(item => item.kind === "SKILL" && item.type !== "UNCLEAR" && item.outcome === "GAP")
+    .map(item => item.value);
+}
+
+export async function readSkillGaps(userId: string) {
+  const assessments = await db.matchAssessment.findMany({
+    where: { userId, job: visibleJobsWhere(userId) },
+    distinct: ["jobId"],
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    select: { items: true },
+  });
+  return assessments.flatMap(entry => missingSkills(entry.items));
+}
+
+export async function readProgressStats(userId: string) {
+  const [tasks, progress, growth, jobs] = await Promise.all([
+    db.milestone.findMany({
+      where: { userId },
+      select: { learningDraft: true, createdAt: true, completedAt: true, dueDate: true },
+    }),
+    db.progressRecord.findMany({ where: { userId, kind: "MILESTONE" }, select: { skills: true } }),
+    db.growthRecord.findMany({ where: { userId }, select: { skillsGained: true } }),
+    db.matchAssessment.groupBy({ by: ["jobId"], where: { userId } }),
+  ]);
+  const skills = newSkills([
+    ...progress.flatMap(row => safeSkills(row.skills ?? [])),
+    ...growth.flatMap(row => safeSkills(row.skillsGained)),
+  ], []);
+  return { ...taskStatistics(tasks), skills: skills.length, jobs: jobs.length };
+}
 
 export async function readJourney(userId: string) {
   const [profile, baseline, milestones, timeline, growthRows, rawAssessedJobs, saved, cvCount] =
@@ -70,18 +105,7 @@ export async function readJourney(userId: string) {
     })),
   );
 
-  const unresolvedGapSkills: string[] = [];
-  for (const job of assessedJobs) {
-    const latest = job.assessments[0];
-    if (!latest) continue;
-    const parsedItems = itemSchema.safeParse(latest.items);
-    if (!parsedItems.success) continue;
-    for (const item of parsedItems.data) {
-      if (item.kind === "SKILL" && item.type !== "UNCLEAR" && item.outcome === "GAP") {
-        unresolvedGapSkills.push(item.value);
-      }
-    }
-  }
+  const unresolvedGapSkills = assessedJobs.flatMap(job => missingSkills(job.assessments[0]?.items));
 
   const growthProgress = computeGrowthProgress({
     baseline: baseline

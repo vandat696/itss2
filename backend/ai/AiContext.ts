@@ -1,3 +1,4 @@
+import { readSkills } from "@/shared/profile/SkillRatings";
 import { readFile } from "node:fs/promises";
 import { resolve, sep } from "node:path";
 import mammoth from "mammoth";
@@ -21,16 +22,20 @@ export type StudentAiContext = {
   contextText: string;
 };
 
-async function extractTextFromStoredCv(fileKey: string): Promise<string> {
-  const directory = cvDirectory();
-  const fullPath = resolve(directory, fileKey);
-  if (!fullPath.startsWith(directory + sep)) return "";
-
+async function extractTextFromStoredCv(fileKey: string, fileData?: Uint8Array | null): Promise<string> {
   let buffer: Buffer;
-  try {
-    buffer = await readFile(fullPath);
-  } catch {
-    return "";
+  if (fileData && fileData.byteLength > 0) {
+    buffer = Buffer.from(fileData);
+  } else {
+    const directory = cvDirectory();
+    const fullPath = resolve(directory, fileKey);
+    if (!fullPath.startsWith(directory + sep)) return "";
+
+    try {
+      buffer = await readFile(fullPath);
+    } catch {
+      return "";
+    }
   }
 
   try {
@@ -67,7 +72,7 @@ export async function buildStudentAiContext(userId: string): Promise<StudentAiCo
         snapshots: {
           take: 1,
           orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-          select: { original: true, fileKey: true, createdAt: true },
+          select: { original: true, fileKey: true, fileData: true, createdAt: true },
         },
       },
     }),
@@ -97,9 +102,9 @@ export async function buildStudentAiContext(userId: string): Promise<StudentAiCo
   ]);
 
   const latestSnapshot = profile?.snapshots[0] ?? null;
-  const latestCvText = latestSnapshot ? await extractTextFromStoredCv(latestSnapshot.fileKey) : "";
+  const latestCvText = latestSnapshot ? await extractTextFromStoredCv(latestSnapshot.fileKey, latestSnapshot.fileData) : "";
 
-  const skills = profile ? asStringArray(profile.skills) : [];
+  const skills = profile ? readSkills(profile.skills).skills : [];
   const major = profile?.major ?? "";
   const year = profile?.year ?? "";
   const months = profile?.months ?? null;

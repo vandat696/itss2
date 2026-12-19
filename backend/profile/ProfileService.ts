@@ -1,21 +1,22 @@
 import { randomUUID } from "node:crypto";
-import { mkdir, unlink, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { calendarToday } from "@/shared/milestones/MilestoneRules";
 import { z } from "zod";
 import { db } from "@/backend/database/PrismaClient";
-import { FormError, long, short, validate } from "@/shared/FormValidation";
+import { FormError, short, validate } from "@/shared/FormValidation";
+import { profileEntries } from "@/shared/profile/ProfileEntries";
+import { ratedSkills, ratingsSchema, readSkills } from "@/shared/profile/SkillRatings";
 import { dedupeCanonicalSkills } from "@/shared/matching/SkillDictionary";
 import { resolveImmutableBaseline } from "@/shared/profile/BaselineProfileRules";
 import { safeSkills, safeSlots, slotsSchema } from "./ProfileData";
-import { cvDirectory } from "./CvStorage";
 import { validatedCvFile } from "./CvValidation";
 
 export const profileSchema = z.object({
   major: short,
   year: short,
   skills: z.array(short.min(1)).max(60),
-  experience: long,
-  projects: long,
+  skillRatings: ratingsSchema.optional(),
+  experience: profileEntries,
+  projects: profileEntries,
   months: z.number().int().min(0).max(600).nullable(),
   availability: slotsSchema.default([]),
   classSchedule: slotsSchema.default([]),
@@ -38,7 +39,7 @@ export async function readBaseline(userId: string) {
     const profile = {
       major: row.major,
       year: row.year,
-      skills: safeSkills(row.skills),
+      ...readSkills(row.skills),
       experience: row.experience,
       months: row.months,
       projects: row.projects,
@@ -76,7 +77,7 @@ export async function writeProfile(
   mode: "upsert" | "create" | "update",
   file?: File,
 ) {
-  const data = validate(profileSchema, input);
+  const { skillRatings, ...data } = validate(profileSchema, input);
   data.skills = normalizeSkills(data.skills);
   if (
     !Object.values(data).some((value) => (Array.isArray(value) ? value.length > 0 : value !== "" && value !== null)) &&
@@ -85,83 +86,82 @@ export async function writeProfile(
     throw new FormError("Hãy nhập ít nhất một thông tin hoặc đính kèm CV.");
   }
 
-  let uploaded: { path: string; key: string; original: string } | undefined;
-  try {
-    if (file) {
-      const { bytes, fileType } = await validatedCvFile(file);
-      const folder = cvDirectory();
-      const key = `${randomUUID()}.${fileType}`;
-      await mkdir(folder, { recursive: true });
-      const path = join(folder, key);
-      await writeFile(path, bytes, { flag: "wx" });
-      uploaded = { key, path, original: file.name.slice(0, 200) };
-    }
-    return await db.$transaction(async (tx) => {
-      const where = { userId };
-      const create = { userId, ...data };
-      const profile =
-        mode === "create"
-          ? await tx.studentProfile.create({ data: create })
-          : mode === "update"
-            ? await tx.studentProfile.update({ where, data })
-            : await tx.studentProfile.upsert({ where, create, update: data });
+  const validated = file ? await validatedCvFile(file) : undefined;
+  const uploaded = file && validated ? {
+    bytes: new Uint8Array(validated.bytes),
+    key: `${randomUUID()}.${validated.fileType}`,
+    original: file.name.slice(0, 200),
+  } : undefined;
 
-      const existingBaselineRow = await tx.baselineProfile.findUnique({ where: { profileId: profile.id } });
-      const existingBaseline = existingBaselineRow
-        ? {
-            id: existingBaselineRow.id,
-            profileId: existingBaselineRow.profileId,
-            major: existingBaselineRow.major,
-            year: existingBaselineRow.year,
-            skills: safeSkills(existingBaselineRow.skills),
-            experience: existingBaselineRow.experience,
-            months: existingBaselineRow.months,
-            projects: existingBaselineRow.projects,
-            availability: safeSlots(existingBaselineRow.availability),
-            classSchedule: safeSlots(existingBaselineRow.classSchedule),
-            weeklySessions: existingBaselineRow.weeklySessions,
-            hasCv: existingBaselineRow.hasCv,
-            createdAt: existingBaselineRow.createdAt,
-          }
-        : null;
+  return db.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId} FOR UPDATE`;
+    const where = { userId };
+    const previous = skillRatings === undefined
+      ? await tx.studentProfile.findUnique({ where, select: { skills: true } })
+      : null;
+    const levels = skillRatings ?? readSkills(previous?.skills ?? []).skillRatings;
+    const skills = ratedSkills(data.skills, levels);
+    const update = { ...data, skills };
+    const create = { userId, ...update };
+    const profile =
+      mode === "create"
+        ? await tx.studentProfile.create({ data: create })
+        : mode === "update"
+          ? await tx.studentProfile.update({ where, data: update })
+          : await tx.studentProfile.upsert({ where, create, update });
 
-      const baselineResolution = resolveImmutableBaseline(existingBaseline, profile.id, data, Boolean(uploaded));
+    const existingBaseline = await tx.baselineProfile.findUnique({
+      where: { profileId: profile.id }, select: { id: true },
+    });
+    const hasBaseline = existingBaseline || await tx.progressRecord.findFirst({
+      where: { userId, kind: "BASELINE" },
+      select: { id: true },
+    });
+    if (!hasBaseline) {
+      const baselineResolution = resolveImmutableBaseline(null, profile.id, data, Boolean(uploaded));
       if (baselineResolution.action === "CREATE") {
-        await tx.baselineProfile.create({ data: baselineResolution.data });
-      }
-
-      const firstCv = uploaded && !(await tx.cvSnapshot.count({ where: { profileId: profile.id } }));
-      if (uploaded) {
-        await tx.cvSnapshot.create({
-          data: { profileId: profile.id, original: uploaded.original, fileKey: uploaded.key, skills: data.skills },
+        await tx.baselineProfile.create({
+          data: { ...baselineResolution.data, skills: ratedSkills(baselineResolution.data.skills, levels) },
         });
       }
+    }
 
-      const existingLegacyBaseline = await tx.progressRecord.findFirst({
-        where: { userId, profileId: profile.id, kind: "BASELINE" },
-        select: { id: true },
-      });
-      await tx.progressRecord.create({
+    const firstCv = uploaded && !(await tx.cvSnapshot.count({ where: { profileId: profile.id } }));
+    if (uploaded) {
+      const snapshot = await tx.cvSnapshot.create({
         data: {
-          userId,
-          profileId: profile.id,
-          kind: existingLegacyBaseline ? "PROFILE" : "BASELINE",
-          title: !existingLegacyBaseline
-            ? "Tạo hồ sơ đầu tiên"
-            : firstCv
-              ? "Lưu CV đầu tiên"
-              : "Cập nhật hồ sơ năng lực",
-          detail: uploaded
-            ? `CV: ${uploaded.original}`
-            : [data.major, data.year].filter(Boolean).join(" · ") || "Hồ sơ nhập thủ công",
-          skills: data.skills,
-          ...(!existingLegacyBaseline ? { profileSnapshot: data } : {}),
+          profileId: profile.id, original: uploaded.original, fileKey: uploaded.key,
+          fileData: uploaded.bytes, skills: data.skills,
         },
       });
-      return profile;
+      if (firstCv) {
+        await tx.milestone.create({
+          data: {
+            userId, type: "CV", status: "COMPLETED", title: "CV đầu tiên",
+            description: uploaded.original, learned: "", successCriteria: "Lưu CV đầu tiên",
+            completedAt: snapshot.createdAt, dueDate: calendarToday(snapshot.createdAt),
+          },
+        });
+      }
+    }
+
+    await tx.progressRecord.create({
+      data: {
+        userId,
+        profileId: profile.id,
+        kind: hasBaseline ? "PROFILE" : "BASELINE",
+        title: !hasBaseline
+          ? "Tạo hồ sơ đầu tiên"
+          : firstCv
+            ? "Lưu CV đầu tiên"
+            : "Cập nhật hồ sơ năng lực",
+        detail: uploaded
+          ? `CV: ${uploaded.original}`
+          : [data.major, data.year].filter(Boolean).join(" · ") || "Hồ sơ nhập thủ công",
+        skills: data.skills,
+        ...(!hasBaseline ? { profileSnapshot: { ...data, skillRatings: readSkills(skills).skillRatings } } : {}),
+      },
     });
-  } catch (error) {
-    if (uploaded) await unlink(uploaded.path).catch(() => {});
-    throw error;
-  }
+    return { ...profile, ...readSkills(profile.skills) };
+  });
 }

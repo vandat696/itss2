@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { requireUser } from "@/backend/auth/Session";
 import { db } from "@/backend/database/PrismaClient";
 import { visibleJobsWhere } from "@/backend/jobs/JobPostingQueries";
-import { safeSkills } from "@/backend/profile/ProfileData";
+import { readSkills, ratedSkills } from "@/shared/profile/SkillRatings";
 import { normalizeSkills } from "@/backend/profile/ProfileService";
 import { ActionState, FormError, formFailure, input } from "@/shared/FormValidation";
 import { growthRecordSchema } from "@/shared/journey/GrowthRecordRules";
@@ -87,6 +87,7 @@ export async function promotePracticedSkill(rawSkill: string): Promise<ActionSta
   if (!skill) return { error: "Kỹ năng không hợp lệ." };
   try {
     await db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${user.id} FOR UPDATE`;
       const profile = await tx.studentProfile.findUnique({
         where: { userId: user.id },
         select: { id: true, skills: true },
@@ -94,12 +95,12 @@ export async function promotePracticedSkill(rawSkill: string): Promise<ActionSta
       if (!profile) {
         throw new FormError("Hãy tạo hồ sơ năng lực trước khi thêm kỹ năng.");
       }
-      const currentSkills = safeSkills(profile.skills);
+      const { skills: currentSkills, skillRatings } = readSkills(profile.skills);
       const updatedSkills = normalizeSkills([...currentSkills, skill]);
       if (updatedSkills.length === currentSkills.length) return;
       await tx.studentProfile.update({
         where: { id: profile.id },
-        data: { skills: updatedSkills },
+        data: { skills: ratedSkills(updatedSkills, skillRatings) },
       });
       await tx.progressRecord.create({
         data: {

@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { long, short } from "@/shared/FormValidation";
+import { short } from "@/shared/FormValidation";
+import { profileEntries } from "./ProfileEntries";
 import { days, timePattern, type Slot } from "@/shared/matching/JobMatchingRules";
 
 export const profileSlotSchema = z
@@ -16,8 +17,8 @@ export const profileFormSchema = z.object({
   major: short.min(1, "Hãy nhập chuyên ngành của bạn."),
   year: short,
   skills: z.array(short.min(1)).max(60, "Tối đa 60 kỹ năng."),
-  experience: long,
-  projects: long,
+  experience: profileEntries,
+  projects: profileEntries,
   months: z
     .number({ message: "Số tháng kinh nghiệm phải là số nguyên từ 0 đến 600." })
     .int("Số tháng kinh nghiệm phải là số nguyên từ 0 đến 600.")

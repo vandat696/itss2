@@ -5,7 +5,7 @@ import { db } from "@/backend/database/PrismaClient";
 import { ApiError } from "@/backend/http/JsonApi";
 import { visibleJobsWhere } from "@/backend/jobs/JobPostingQueries";
 import { long, required, short, validate } from "@/shared/FormValidation";
-import { calendarToday, completeMilestone, milestoneTypes, validDueDate } from "@/shared/milestones/MilestoneRules";
+import { defaultCriteria, defaultDeadline, calendarToday, completeMilestone, milestoneTypes, validDueDate } from "@/shared/milestones/MilestoneRules";
 import { normalizeSkills } from "@/backend/profile/ProfileService";
 
 const metadataSchema = z.object({
@@ -105,9 +105,12 @@ export async function writeMilestone(
 
     const existing = id ? await tx.milestone.findFirst({
       where: { id, userId },
-      select: { id: true, assessmentId: true, jobId: true, learningDraft: true, completedAt: true, rationale: true, targetSkill: true },
+      select: { id: true, dueDate: true, successCriteria: true, assessmentId: true, jobId: true, learningDraft: true, completedAt: true, rationale: true, targetSkill: true },
     }) : null;
     if (id && !existing) throw new ApiError("Không tìm thấy cột mốc yêu cầu.", 404);
+
+    metadata.dueDate ??= existing?.dueDate ?? defaultDeadline();
+    metadata.successCriteria ||= existing?.successCriteria || defaultCriteria(metadata.type);
 
     const journeyId = id ? undefined : draft.journeyId;
     if (journeyId && !await tx.careerJourney.findFirst({ where: { id: journeyId, userId }, select: { id: true } })) {

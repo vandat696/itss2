@@ -1,4 +1,7 @@
 import { getT } from "@/backend/i18n/getT";
+import Link from "next/link";
+import { compareSkills } from "@/shared/profile/SkillRatings";
+import { readSkillGaps } from "@/backend/journey/JourneyQueries";
 import { Download, Flag } from "lucide-react";
 import { requireUser } from "@/backend/auth/Session";
 import { readJob } from "@/backend/jobs/JobPostingQueries";
@@ -13,11 +16,15 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
   const t = await getT();
   const [user, rawQuery] = await Promise.all([requireUser("/profile"), searchParams]);
   const query = singleValues(rawQuery, ["job", "start", "cv"]);
-  const [profile, baseline, job] = await Promise.all([
+  const [profile, baseline, job, gaps] = await Promise.all([
     readProfile(user.id),
     readBaseline(user.id),
     query.job ? readJob(user.id, query.job) : null,
+    readSkillGaps(user.id),
   ]);
+  const comparison = baseline && profile
+    ? compareSkills({ skills: baseline.skills, skillRatings: baseline.profile?.skillRatings }, profile, gaps)
+    : null;
   const origin = job && (job.confirmedAt || job.sample) ? job.id : "";
   const onboarding = query.start === "1" && !profile && !origin;
   const updatingCv = query.cv === "1" && !origin;
@@ -28,28 +35,29 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
       </Back>
       <Heading title={t(onboarding ? "Xác nhận điểm xuất phát" : updatingCv ? "Hồ sơ & CV" : "Hồ sơ năng lực")}>{t("Ghi lại kỹ năng, kinh nghiệm, lịch học cố định và lịch rảnh để tìm cơ hội phù hợp với bạn.")}</Heading>
       <div className="stack">
-        {baseline && (
-          <section className="card stack compact" aria-label={t("Mốc xuất phát ban đầu")}>
-            <div className="aside-note">
-              <span className="tile-icon green">
-                <Flag size={18} aria-hidden="true" />
-              </span>
-              <div>
-                <strong>{t("Mốc xuất phát ban đầu (bất biến) · ")}{t(dateLabel(baseline.createdAt, t.locale))}</strong>
-                <p className="muted">{t("Được giữ nguyên khi bạn cập nhật hồ sơ hoặc tải CV mới để đo lường tiến bộ cá nhân.")}</p>
-              </div>
+        {baseline && comparison && (
+          <section className="card stack compact">
+            <div className="section-heading-row">
+              <h2 className="actions"><Flag size={19} />{t("Điểm xuất phát")} · {dateLabel(baseline.createdAt, t.locale)}</h2>
+              <Link className="text-link" href="/milestones">{t("Cột mốc của bạn")}</Link>
             </div>
             <div className="tags">
-              {baseline.skills.length > 0 ? (
-                baseline.skills.map((skill) => (
-                  <span className="tag" key={skill}>
-                    {t(skill)}
-                  </span>
-                ))
-              ) : (
-                <small className="muted">{t("Mốc ban đầu chưa có kỹ năng khai báo.")}</small>
-              )}
+              {baseline.skills.map(skill => <span className="tag neutral" key={skill}>{skill}</span>)}
             </div>
+            {[
+              { label: "Kỹ năng đã cải thiện", skills: comparison.improved.map(({ name, from, to }) => `${name} · ${t(from)} → ${t(to)}`), tone: "green" },
+              { label: "Kỹ năng mới trong hồ sơ", skills: comparison.added, tone: "blue" },
+              { label: "Cần phát triển", skills: comparison.develop, tone: "amber" },
+            ].map(group => (
+              <div key={group.label} className="skill-change">
+                <strong>{t(group.label)}</strong>
+                <div className="tags">
+                  {group.skills.length ? group.skills.map(skill => (
+                    <span className={`tag ${group.tone}`} key={skill}>{skill}</span>
+                  )) : "—"}
+                </div>
+              </div>
+            ))}
           </section>
         )}
         <p className="muted">{t("Hồ sơ năng lực và tệp CV được lưu riêng theo tài khoản ")}<strong>{user.email}</strong>{t(". Chỉ tài khoản của bạn mới có quyền xem, chỉnh sửa và tải lại CV.")}</p>

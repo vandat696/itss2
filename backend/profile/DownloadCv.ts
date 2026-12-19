@@ -14,19 +14,22 @@ export async function downloadCv(id: string) {
   }
   const snapshot = await db.cvSnapshot.findFirst({
     where: { id, profile: { userId: user.id } },
+    select: { fileKey: true, fileData: true, original: true },
   });
   const missing = () =>
     new Response("Không tìm thấy tệp CV.", { status: 404, headers: { "Cache-Control": "no-store" } });
   if (!snapshot) return missing();
-  const directory = cvDirectory();
-  const path = resolve(directory, snapshot.fileKey);
-  if (!path.startsWith(directory + sep)) return missing();
-  let file: Buffer;
-  try {
-    file = await readFile(path);
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return missing();
-    throw error;
+  let file = snapshot.fileData;
+  if (!file) {
+    const directory = cvDirectory();
+    const path = resolve(directory, snapshot.fileKey);
+    if (!path.startsWith(directory + sep)) return missing();
+    try {
+      file = await readFile(path);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") return missing();
+      throw error;
+    }
   }
   const isDocx = snapshot.fileKey.toLowerCase().endsWith(".docx");
   const contentType = isDocx

@@ -7,6 +7,7 @@ import { safeSkills, safeSlots } from "@/backend/profile/ProfileData";
 describe("safeSkills và safeSlots xử lý JSON an toàn", () => {
   it("safeSkills giữ lại chuỗi hợp lệ và bỏ qua dữ liệu lỗi hoặc null", () => {
     expect(safeSkills(["React", "TypeScript"])).toEqual(["React", "TypeScript"]);
+    expect(safeSkills(["Git", { name: "SQL", level: "Khá" }, null])).toEqual(["Git", "SQL"]);
     expect(safeSkills(["React", 123, null, undefined, { name: "SQL" }, true, "Git"])).toEqual([
       "React",
       "Git",

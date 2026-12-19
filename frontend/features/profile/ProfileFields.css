@@ -1,0 +1,32 @@
+.skill-rating {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(118px, 38%) 44px;
+  gap: 8px;
+  align-items: center;
+}
+.skill-rating select { font-size: .86rem; }
+.skill-change { display: flex; gap: 8px 16px; flex-wrap: wrap; align-items: center; font-size: .9rem; }
+.skill-change strong { min-width: 185px; }
+.skill-change .tag { overflow-wrap: anywhere; }
+.profile-entries h2 { display: flex; gap: 9px; align-items: center; }
+.profile-entries h2 svg { color: var(--primary-text); }
+.profile-entries fieldset {
+  min-width: 0;
+  padding: 12px 16px 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+}
+.profile-entries fieldset :is(input, textarea, select) { background: white; }
+.profile-entries .section-heading-row strong { color: var(--primary-text); }
+.profile-entries .section-heading-row button { padding: 7px; min-height: 36px; }
+.profile-entries .section-heading-row button:hover { color: #ad302a; background: #ffe8e4; }
+.profile-save {
+  position: sticky;
+  bottom: 0;
+  padding: 12px 0;
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+  z-index: 2;
+}
+.profile-entries :is(input, select, textarea, button) { scroll-margin-bottom: 100px; }

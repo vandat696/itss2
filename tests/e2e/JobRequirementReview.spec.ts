@@ -51,9 +51,8 @@ test("gợi ý JD, xác nhận nguồn, giải thích và giữ nguyên đánh g
   await expect(page.getByText("67%", { exact: true })).toBeVisible();
   await page.locator("#assessment-UNKNOWN summary").filter({ hasText: "HTML" }).first().click();
   await expect(page.getByText("Bạn đã đánh dấu cần thêm thông tin trước khi kết luận tiêu chí này.", { exact: true })).toBeVisible();
-  await page.goto("/journey");
-  const result = page.locator(`a[href^="/jobs/${jobId}/match?assessment="]`);
-  const savedHref = (await result.getAttribute("href"))!;
+  const result = await page.request.get(`/api/jobs/${jobId}/assessments`);
+  const savedHref = `/jobs/${jobId}/match?assessment=${(await result.json()).latest.id}`;
   await page.goto("/profile");
   await page.getByLabel("Kỹ năng").fill("HTML, React");
   await page.getByRole("button", { name: "Lưu hồ sơ", exact: true }).click();
