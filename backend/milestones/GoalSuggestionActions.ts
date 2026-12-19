@@ -105,5 +105,5 @@ export async function saveSelectedGoals(jobId: string, _: ActionState, form: For
 
   revalidatePath("/journey");
   revalidatePath("/journeys");
-  redirect("/journeys#levels");
+  redirect("/journeys#learning-latest");
 }

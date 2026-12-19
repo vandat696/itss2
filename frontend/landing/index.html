@@ -12,6 +12,8 @@
   <link rel="icon" href="assets/MichiiFavicon.svg" type="image/svg+xml">
   <link rel="preload" href="assets/NotoSansVietnameseRegular.woff" as="font" type="font/woff" crossorigin>
   <link rel="stylesheet" href="LandingStyles.css">
+  <link rel="stylesheet" href="LanguagePicker.css">
+  <script src="LandingTranslations.js" defer></script>
   <script src="LandingInteractions.js" defer></script>
 </head>
 <body>
@@ -35,6 +37,14 @@
       <a class="brand" href="#top" aria-label="Michii — Trang chủ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>michii<span class="brand-dot">.</span></a>
       <nav class="desktop-nav" aria-label="Điều hướng chính"><a href="#gia-tri">Vì sao Michii?</a><a href="#cach-hoat-dong">Cách hoạt động</a><a href="#cau-hoi">Câu hỏi thường gặp</a></nav>
       <a class="button nav-cta" href="/home">Khám phá ngay <svg class="icon"><use href="#i-arrow-up"/></svg></a>
+      <details class="language-picker">
+        <summary aria-label="Ngôn ngữ · Tiếng Việt"><span class="language-flag" data-flag="vi" aria-hidden="true"></span></summary>
+        <ul class="language-options" aria-label="Ngôn ngữ">
+          <li><button type="button" lang="vi" data-locale="vi" aria-pressed="true"><span class="language-flag" data-flag="vi" aria-hidden="true"></span><span>Tiếng Việt</span></button></li>
+          <li><button type="button" lang="en" data-locale="en" aria-pressed="false"><span class="language-flag" data-flag="en" aria-hidden="true"></span><span>English</span></button></li>
+          <li><button type="button" lang="ja" data-locale="ja" aria-pressed="false"><span class="language-flag" data-flag="ja" aria-hidden="true"></span><span>日本語</span></button></li>
+        </ul>
+      </details>
       <button class="menu-toggle" aria-label="Mở menu" aria-expanded="false" aria-controls="mobile-nav"><span></span><span></span></button>
     </div>
     <nav class="mobile-nav" id="mobile-nav" aria-label="Điều hướng di động" hidden><a href="#gia-tri">Vì sao Michii?</a><a href="#cach-hoat-dong">Cách hoạt động</a><a href="#cau-hoi">Câu hỏi thường gặp</a><a class="button" href="/home">Khám phá ngay <svg class="icon"><use href="#i-arrow"/></svg></a></nav>

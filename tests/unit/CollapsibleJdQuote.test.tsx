@@ -1,7 +1,8 @@
 ﻿// @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
 import { CollapsibleJdQuote } from "@/frontend/features/matching/CollapsibleJdQuote";
+import { renderLocalized as render } from "./renderLocalized";
 
 describe("trích dẫn JD thu gọn cho màn hình di động", () => {
   it("tự động thu gọn trích dẫn dài và cho phép mở rộng / thu gọn lại", () => {

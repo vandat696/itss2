@@ -48,6 +48,7 @@ export async function updateAssessment(id: string, _: ActionState, form: FormDat
     return formFailure(error);
   }
   revalidatePath("/journey");
+  revalidatePath("/journeys");
   redirect(`/jobs/${jobId}/match${save ? "?saved=1" : "?updated=1"}`);
 }
 
@@ -64,5 +65,6 @@ export async function reassessWithNote(jobId: string, _: ActionState, form: Form
   }
   revalidatePath(`/jobs/${jobId}/match`);
   revalidatePath("/journey");
+  revalidatePath("/journeys");
   redirect(`/jobs/${jobId}/match?updated=1#match-history`);
 }

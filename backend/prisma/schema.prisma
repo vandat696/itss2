@@ -156,6 +156,14 @@ model JobPosting {
   experience      String
   applyUrl        String?
   sourceUrl       String?
+  companyUrl      String?
+  externalSource  String?
+  externalId      String?
+  externalLocation String?
+  externalQualifications String?
+  externalSkills  String[]          @default([])
+  externalListed  Boolean           @default(true)
+  postedAt        DateTime?
   sample          Boolean           @default(false)
   revision        Int               @default(1)
   confirmedAt     DateTime?
@@ -169,6 +177,7 @@ model JobPosting {
   growthRecords   GrowthRecord[]
 
   @@index([userId, sample])
+  @@unique([externalSource, externalId])
 }
 
 model JobRequirement {

@@ -1,3 +1,5 @@
+import { useT } from "@/frontend/i18n/useT";
 export default function Loading() {
-  return <div className="card" role="status">Đang tải dữ liệu…</div>;
+  const t = useT();
+  return <div className="card" role="status">{t("Đang tải dữ liệu…")}</div>;
 }

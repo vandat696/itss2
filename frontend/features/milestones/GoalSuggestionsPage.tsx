@@ -1,3 +1,4 @@
+import { getT } from "@/backend/i18n/getT";
 import type { SearchParams } from "@/frontend/routing/SearchParams";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/backend/auth/Session";
@@ -9,6 +10,7 @@ import { Back, Heading } from "@/frontend/components/SharedUi";
 import { GoalSuggestionsForm } from "./GoalSuggestionsForm";
 
 export default async function GoalSuggestionsPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<SearchParams> }) {
+  const t = await getT();
   const { id } = await params;
   const { assessment } = await searchParams;
   const assessmentId = typeof assessment === "string" ? assessment : undefined;
@@ -49,11 +51,11 @@ export default async function GoalSuggestionsPage({ params, searchParams }: { pa
   return (
     <div className="reading-width">
       <Back href={matchHref}>
-        {latestAssessment ? "Về kết quả đánh giá" : "Về chi tiết JD"}
+        {t(latestAssessment ? "Về kết quả đánh giá" : "Về chi tiết JD")}
       </Back>
-      <Heading japanese="目標候補の選択・調整" title="Chọn bài học">
+      <Heading title={t("Chọn bài học")}>
         <strong>{job.title}</strong> · {job.company}
-        {latestAssessment?.percent != null && <> · Phù hợp {latestAssessment.percent}%</>}
+        {latestAssessment?.percent != null && <>{t(" · Phù hợp ")}{latestAssessment.percent}%</>}
       </Heading>
       <GoalSuggestionsForm assessmentId={latestAssessment?.id} matchHref={matchHref} jobId={job.id} candidates={selectable} emptyReason={generated.emptyReason} />
     </div>

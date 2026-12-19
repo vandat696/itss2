@@ -65,6 +65,7 @@ const jobSchema = z.object({
   jdText: z.string().max(20000, "JD tối đa 20.000 ký tự."),
   applyUrl: optionalHttpUrl,
   sourceUrl: optionalHttpUrl,
+  companyUrl: optionalHttpUrl,
   requirements: z.array(requirementSchema).max(30),
 });
 
@@ -75,7 +76,7 @@ export async function saveJob(id: string, _: ActionState, form: FormData): Promi
   try {
     const rawSessions = input(form, "sessionsPerWeek").trim();
     const sessionsPerWeek = rawSessions ? (/^\d+$/.test(rawSessions) ? Number(rawSessions) : NaN) : null;
-    const { requirements, applyUrl, sourceUrl, ...fields } = validate(jobSchema, {
+    const { requirements, applyUrl, sourceUrl, companyUrl, ...fields } = validate(jobSchema, {
       title: input(form, "title"),
       company: input(form, "company"),
       major: input(form, "major"),
@@ -86,6 +87,7 @@ export async function saveJob(id: string, _: ActionState, form: FormData): Promi
       experience: input(form, "experience"),
       applyUrl: input(form, "applyUrl").trim(),
       sourceUrl: input(form, "sourceUrl").trim(),
+      companyUrl: input(form, "companyUrl").trim(),
       jdText: input(form, "jdText"),
       requirements: form.getAll("criterion").map((kind, index) => ({
         kind,
@@ -105,7 +107,7 @@ export async function saveJob(id: string, _: ActionState, form: FormData): Promi
     }
 
     const existingJobs = await db.jobPosting.findMany({
-      where: visibleJobsWhere(user.id),
+      where: { ...visibleJobsWhere(user.id), externalSource: null },
       select: { id: true, title: true, company: true, sourceUrl: true, applyUrl: true },
     });
     const duplicate = findDuplicateJob(existingJobs, {
@@ -125,6 +127,7 @@ export async function saveJob(id: string, _: ActionState, form: FormData): Promi
       ...fields,
       applyUrl: applyUrl || null,
       sourceUrl: sourceUrl || null,
+      companyUrl: companyUrl || null,
       confirmedAt: confirm ? new Date() : null,
     };
     const rows = requirements.map((item, order) => ({ ...item, order }));

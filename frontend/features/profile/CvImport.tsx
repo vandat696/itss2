@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/frontend/i18n/useT";
 import { useRef, useState } from "react";
 import { FileSearch, UploadCloud } from "lucide-react";
 import { SectionTitle } from "@/frontend/components/SharedUi";
@@ -26,6 +27,7 @@ export function CvImport({ onApply, title = "CV đính kèm (PDF / DOCX)" }: {
   onApply: (draft: CvApplyDraft) => number;
   title?: string;
 }) {
+  const t = useT();
   const fileInput = useRef<HTMLInputElement>(null);
   const inFlight = useRef<AbortController | null>(null);
   const [file, setFile] = useState<File>();
@@ -104,12 +106,12 @@ export function CvImport({ onApply, title = "CV đính kèm (PDF / DOCX)" }: {
 
   return (
     <section className="card stack">
-      <SectionTitle detail="Hỗ trợ tệp CV PDF (có text, tối đa 12 trang) hoặc DOCX tối đa 5 MB để điền nhanh, hoặc nhập thủ công bên dưới.">
-        {title}
+      <SectionTitle detail={t("Hỗ trợ tệp CV PDF (có text, tối đa 12 trang) hoặc DOCX tối đa 5 MB để điền nhanh, hoặc nhập thủ công bên dưới.")}>
+        {t(title)}
       </SectionTitle>
       <label className="upload">
         <UploadCloud size={24} aria-hidden="true" />
-        <span>{file ? file.name : "Chọn tệp PDF hoặc DOCX"}</span>
+        <span>{t(file ? file.name : "Chọn tệp PDF hoặc DOCX")}</span>
         <input
           ref={fileInput}
           name="cv"
@@ -122,7 +124,7 @@ export function CvImport({ onApply, title = "CV đính kèm (PDF / DOCX)" }: {
         <div className="actions">
           <button type="button" className="button secondary" disabled={pending} onClick={readCv}>
             <FileSearch size={16} aria-hidden="true" />
-            {pending ? "Đang đọc CV…" : "Gợi ý thông tin từ CV"}
+            {t(pending ? "Đang đọc CV…" : "Gợi ý thông tin từ CV")}
           </button>
           <button
             type="button"
@@ -131,26 +133,24 @@ export function CvImport({ onApply, title = "CV đính kèm (PDF / DOCX)" }: {
               if (fileInput.current) fileInput.current.value = "";
               select();
             }}
-          >
-            Bỏ tệp đã chọn
-          </button>
+          >{t("Bỏ tệp đã chọn")}</button>
         </div>
       )}
       {error && (
         <p role="alert" className="notice amber">
-          {error}
+          {t(error)}
         </p>
       )}
       {warnings.length > 0 && (
         <ul className="notice amber stack compact" role="status">
           {warnings.map((warning, index) => (
-            <li key={index}>{warning}</li>
+            <li key={index}>{t(warning)}</li>
           ))}
         </ul>
       )}
       {message && (
         <p role="status" className="muted">
-          {message}
+          {t(message)}
         </p>
       )}
       {draft && (
@@ -158,7 +158,7 @@ export function CvImport({ onApply, title = "CV đính kèm (PDF / DOCX)" }: {
           <dl className="draft-values">
             {Object.entries(draft).map(([key, value]) => (
               <div key={key}>
-                <dt>{labels[key as keyof CvApplyDraft]}</dt>
+                <dt>{t(labels[key as keyof CvApplyDraft])}</dt>
                 <dd>{value}</dd>
               </div>
             ))}
@@ -175,9 +175,7 @@ export function CvImport({ onApply, title = "CV đính kèm (PDF / DOCX)" }: {
                   : "Các trường tương ứng đã có nội dung. Bạn có thể chỉnh trực tiếp bên dưới.",
               );
             }}
-          >
-            Điền vào các ô trống
-          </button>
+          >{t("Điền vào các ô trống")}</button>
         </div>
       )}
     </section>

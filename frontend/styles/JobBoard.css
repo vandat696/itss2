@@ -35,6 +35,36 @@
 .advanced-fields, .vacancies { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
 .advanced-fields .field span { color: var(--ink); }
 .advanced-fields input { color: var(--ink); }
+.job-results { scroll-margin-top: 24px; }
+.job-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.job-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  grid-template-areas: "icon content tags arrow";
+  align-items: center;
+  gap: 8px 18px;
+  min-block-size: 6.625rem;
+  padding: 16px 24px;
+  border-width: 1px;
+  border-radius: 16px;
+  box-shadow: none;
+  transition: background-color .15s, border-color .15s;
+}
+.job-card > .tile-icon { grid-area: icon; width: 42px; height: 42px; border-radius: 11px; }
+.job-card > svg { grid-area: arrow; color: var(--primary-text); }
+.job-card-content { grid-area: content; display: grid; gap: 7px; overflow-wrap: anywhere; }
+.job-card-content > strong { font-size: 1.125rem; line-height: 1.35; }
+.job-meta { display: flex; flex-wrap: wrap; gap: 4px 15px; color: var(--muted); font-size: .875rem; }
+.job-meta > span { display: inline-flex; align-items: baseline; gap: 4px; }
+.job-meta > span:first-child { flex-basis: 100%; font-weight: 650; }
+.job-meta svg { flex: none; align-self: center; }
+.job-card-tags { grid-area: tags; justify-content: flex-end; max-width: 290px; }
+.job-card-tags .tag { padding: 2px 8px; }
+.schedule-pill { display: inline-flex; align-items: center; gap: 4px; }
+.schedule-pill svg { flex: none; }
+.job-pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; }
+.job-pagination .button { min-width: 44px; min-height: 44px; padding: 6px 10px; }
+.job-pagination [aria-current=page] { cursor: default; }
 .board-title { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin: 0 0 20px; }
 .board .board-title { margin-top: 30px; }
 .board-title h2 { font-size: 1.4rem; }
@@ -134,6 +164,16 @@
   .orbit { opacity: .22; }
 }
 @media (max-width: 680px) {
+  .job-card {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: "icon content arrow" "icon tags arrow";
+    align-content: center;
+    column-gap: 12px;
+    padding: 14px;
+  }
+  .job-card > .tile-icon { width: 34px; height: 34px; border-radius: 9px; }
+  .job-card-content > strong { font-size: 1rem; }
+  .job-card-tags { justify-content: flex-start; max-width: none; }
   .vacancy-group { padding: 12px; gap: 9px; }
   .vacancy-group .tile-icon { width: 35px; height: 35px; }
   .vacancy-values small { width: 100%; }

@@ -27,8 +27,9 @@ export function deadlineState(item: { status: string; dueDate: string | null }, 
   return item.dueDate < today ? "overdue" : item.dueDate === today ? "today" : "open";
 }
 
-export function dueDateLabel(value: string) {
-  return value.split("-").reverse().join("/");
+export function dueDateLabel(value: string, locale = "vi") {
+  if (locale === "vi" || !validDueDate(value)) return value.split("-").reverse().join("/");
+  return new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" }).format(new Date(`${value}T00:00:00Z`));
 }
 
 export const milestoneTemplates = [

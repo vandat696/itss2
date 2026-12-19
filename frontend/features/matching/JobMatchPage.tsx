@@ -1,3 +1,4 @@
+import { getT } from "@/backend/i18n/getT";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/backend/auth/Session";
@@ -13,6 +14,7 @@ import { ScheduleConflictBanner } from "./ScheduleConflictBanner";
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<SearchParams> };
 
 export default async function MatchPage({ params, searchParams }: Props) {
+  const t = await getT();
   const [{ id }, rawQuery] = await Promise.all([params, searchParams]);
   const user = await requireUser(`/jobs/${id}/match`);
   const query = singleValues(rawQuery, ["assessment", "saved", "updated"]);
@@ -32,34 +34,29 @@ export default async function MatchPage({ params, searchParams }: Props) {
 
   return (
     <>
-      <Back href="/jobs">Về danh sách tuyển dụng</Back>
+      <Back href="/jobs">{t("Về danh sách tuyển dụng")}</Back>
       <Heading
-        japanese="適合度の評価結果"
-        title="Kết quả độ phù hợp"
+        title={t("Kết quả độ phù hợp")}
         action={
           history.length > 1 && (
-            <a href="#match-history" className="button secondary">
-              So sánh lịch sử ({history.length})
+            <a href="#match-history" className="button secondary">{t("So sánh lịch sử (")}{history.length})
             </a>
           )
         }
       >
         {job.title} · {job.company}
-        {job.sample && " · Tin mẫu"}
+        {t(job.sample && " · Tin mẫu")}
       </Heading>
       {!historical && ((query.saved && saved) || query.updated) && (
         <p className="notice green" role="status">
-          {query.saved && saved ? "Đã lưu cơ hội và kết quả đối chiếu." : "Đã cập nhật kết quả đối chiếu."}
+          {t(query.saved && saved ? "Đã lưu cơ hội và kết quả đối chiếu." : "Đã cập nhật kết quả đối chiếu.")}
         </p>
       )}
       {historical && (
         <div className="notice amber">
-          <strong>Bạn đang xem kết quả đã lưu trước đó</strong>
-          <p>
-            Hồ sơ hoặc yêu cầu tuyển dụng đã thay đổi sau lần đối chiếu này.{" "}
-            <Link className="text-link" href={`/jobs/${id}/match`}>
-              Xem kết quả hiện tại
-            </Link>
+          <strong>{t("Bạn đang xem kết quả đã lưu trước đó")}</strong>
+          <p>{t("Hồ sơ hoặc yêu cầu tuyển dụng đã thay đổi sau lần đối chiếu này.")}{" "}
+            <Link className="text-link" href={`/jobs/${id}/match`}>{t("Xem kết quả hiện tại")}</Link>
           </p>
         </div>
       )}

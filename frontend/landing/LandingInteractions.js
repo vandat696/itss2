@@ -4,12 +4,66 @@ const $ = (query, root = document) => root.querySelector(query);
 const $$ = (query, root = document) => [...root.querySelectorAll(query)];
 const icon = (name) => `<svg class="icon" aria-hidden="true"><use href="#i-${name}"/></svg>`;
 
+const languageCookie = 'michii_locale';
+const languages = new Set(['vi', 'en', 'ja']);
+const preference = new URLSearchParams(location.search).get('lang') ?? document.cookie.match(/(?:^|;\s*)michii_locale=([^;]+)/)?.[1];
+const locale = languages.has(preference) ? preference : 'vi';
+const messages = globalThis.michiiLandingMessages?.[locale] ?? {};
+const translate = (text, ...values) => {
+  const key = text.trim().replace(/\s+/gu, ' ');
+  const translated = Object.hasOwn(messages, key) ? text.replace(/\S(?:[\s\S]*\S)?/u, () => messages[key]) : text;
+  return translated.replace(/\{(\d+)\}/gu, (token, index) => values[Number(index)] ?? token);
+};
+
+function translateContent(root) {
+  if (locale === 'vi') return;
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    if (!node.parentElement.closest('script, style, svg, .language-picker')) node.nodeValue = translate(node.nodeValue);
+  }
+  for (const element of root.querySelectorAll('[aria-label], [title], [alt], meta[content]')) {
+    for (const name of ['aria-label', 'title', 'alt', 'content']) {
+      if (element.hasAttribute(name)) element.setAttribute(name, translate(element.getAttribute(name)));
+    }
+  }
+}
+
+document.documentElement.lang = locale;
+translateContent(document);
+const languagePicker = $('.language-picker');
+const languageTrigger = $('summary', languagePicker);
+$('.language-flag', languageTrigger).dataset.flag = locale;
+$$('[data-locale]', languagePicker).forEach(button => {
+  const selected = button.dataset.locale;
+  button.setAttribute('aria-pressed', String(selected === locale));
+  if (selected === locale) languageTrigger.setAttribute('aria-label', `${translate('Ngôn ngữ')} · ${button.textContent.trim()}`);
+  button.addEventListener('click', () => {
+    languagePicker.open = false;
+    languageTrigger.focus();
+    if (!languages.has(selected) || selected === locale) return;
+    document.cookie = `${languageCookie}=${selected}; Max-Age=31536000; Path=/; SameSite=Lax`;
+    const url = new URL(location.href);
+    url.searchParams.set('lang', selected);
+    location.replace(url);
+  });
+});
+languagePicker.addEventListener('keydown', event => {
+  if (event.key !== 'Escape' || !languagePicker.open) return;
+  event.preventDefault();
+  event.stopPropagation();
+  languagePicker.open = false;
+  languageTrigger.focus();
+});
+document.addEventListener('pointerdown', event => {
+  if (languagePicker.open && !languagePicker.contains(event.target)) languagePicker.open = false;
+});
+
 // Navigation is available without JavaScript; only the mobile disclosure needs it.
 const menuToggle = $('.menu-toggle');
 const mobileNav = $('#mobile-nav');
 function setMenuOpen(open) {
   menuToggle.setAttribute('aria-expanded', String(open));
-  menuToggle.setAttribute('aria-label', open ? 'Đóng menu' : 'Mở menu');
+  menuToggle.setAttribute('aria-label', translate(open ? 'Đóng menu' : 'Mở menu'));
   mobileNav.hidden = !open;
 }
 const closeMenu = () => setMenuOpen(false);
@@ -75,11 +129,12 @@ function selectProcessStep(index) {
   });
   const panel = $('#step-preview');
   panel.innerHTML = processPanels[index];
+  translateContent(panel);
   panel.classList.remove('changed');
   void panel.offsetWidth;
   panel.classList.add('changed');
   $('#how-panel').setAttribute('aria-labelledby', `step-tab-${index}`);
-  $('#step-caption').textContent = processCaptions[index];
+  $('#step-caption').textContent = translate(processCaptions[index]);
 }
 
 function connectTabs(tabs, onSelect) {
@@ -135,7 +190,7 @@ const demoPanel = $('#demo-content');
 let demoState = { tab: 0, job: 'frontend', milestone: null, completed: false };
 let demoOpener = null;
 let previousOverflow = '';
-function announce(message) { $('#demo-status').textContent = message; }
+function announce(message) { $('#demo-status').textContent = translate(message); }
 function renderDemo(index = demoState.tab, focusPanel = false) {
   demoState.tab = index;
   $$('[data-demo-tab]').forEach((tab, i) => {
@@ -158,14 +213,15 @@ function renderDemo(index = demoState.tab, focusPanel = false) {
       demoState.job = event.target.value;
       renderDemo(1);
       $('#demo-job').focus();
-      announce(`Đã hiển thị đối chiếu mẫu cho ${sampleJobs[demoState.job].title}.`);
+      announce(translate('Đã hiển thị đối chiếu mẫu cho {0}.', sampleJobs[demoState.job].title));
     });
   } else if (!demoState.milestone) {
     demoPanel.innerHTML = `<div class="demo-empty">${icon('flag')}<h3>Hành trình đang chờ bước đầu tiên.</h3><p>Xem đối chiếu mẫu rồi chọn một điều để cải thiện.</p><button class="button" data-demo-next="1">Xem độ phù hợp ${icon('arrow')}</button></div>`;
   } else {
     const milestoneJob = sampleJobs[demoState.milestone];
-    demoPanel.innerHTML = `<div class="demo-progress"><span>Cột mốc từ ${milestoneJob.title}</span><span>${demoState.completed ? '1 / 1 hoàn thành' : '0 / 1 hoàn thành'}</span></div><article class="demo-milestone"><span>${demoState.completed ? '✓ ĐÃ HOÀN THÀNH · MẪU' : 'BƯỚC TIẾP THEO CỦA BẠN'}</span><h3>${milestoneJob.milestone}</h3><p>${milestoneJob.action}</p><div class="demo-info-box"><strong>Thế nào là hoàn thành?</strong>${milestoneJob.done}</div>${demoState.completed ? `<div class="demo-completion">${icon('check')}Một bước tiến mới đã được ghi nhận!</div><p style="margin-top:12px">Ghi nhận mẫu: Đã hoàn thành bài thực hành và ghi lại điều học được.</p>` : ''}</article><div class="demo-actions"><button class="demo-back" data-demo-next="1">← Xem lại đối chiếu</button><button class="button" ${demoState.completed ? 'data-reset-demo' : 'data-complete-milestone'}>${demoState.completed ? 'Thử lại hành trình' : 'Hoàn thành & ghi nhận'} ${icon(demoState.completed ? 'arrow' : 'check')}</button></div>`;
+    demoPanel.innerHTML = `<div class="demo-progress"><span>${translate('Cột mốc từ {0}', milestoneJob.title)}</span><span>${demoState.completed ? '1 / 1 hoàn thành' : '0 / 1 hoàn thành'}</span></div><article class="demo-milestone"><span>${demoState.completed ? '✓ ĐÃ HOÀN THÀNH · MẪU' : 'BƯỚC TIẾP THEO CỦA BẠN'}</span><h3>${milestoneJob.milestone}</h3><p>${milestoneJob.action}</p><div class="demo-info-box"><strong>Thế nào là hoàn thành?</strong>${milestoneJob.done}</div>${demoState.completed ? `<div class="demo-completion">${icon('check')}Một bước tiến mới đã được ghi nhận!</div><p style="margin-top:12px">Ghi nhận mẫu: Đã hoàn thành bài thực hành và ghi lại điều học được.</p>` : ''}</article><div class="demo-actions"><button class="demo-back" data-demo-next="1">← Xem lại đối chiếu</button><button class="button" ${demoState.completed ? 'data-reset-demo' : 'data-complete-milestone'}>${demoState.completed ? 'Thử lại hành trình' : 'Hoàn thành & ghi nhận'} ${icon(demoState.completed ? 'arrow' : 'check')}</button></div>`;
   }
+  translateContent(demoPanel);
   if (focusPanel) demoPanel.focus({ preventScroll: true });
 }
 connectTabs($$('[data-demo-tab]'), (index) => renderDemo(index));

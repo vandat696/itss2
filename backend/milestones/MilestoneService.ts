@@ -129,10 +129,11 @@ export async function writeMilestone(
     }
     const fields = {
       ...metadata,
+      targetSkill: level || metadata.type === "SKILL" ? existing?.targetSkill ?? metadata.targetSkill : "",
       ...(result ? { learned: result.learned, learningDraft: result } : {}),
       ...(level && {
         learningDraft: { ...(result ?? learningSchema.parse(existing?.learningDraft)), level },
-        targetSkill: existing?.targetSkill, rationale: existing?.rationale,
+        rationale: existing?.rationale,
       }),
       assessmentId: existing?.jobId === metadata.jobId ? existing?.assessmentId : source?.id ?? null,
     };
@@ -187,7 +188,7 @@ export async function saveLearningResult(userId: string, id: string, input: unkn
 
 export async function removeMilestone(userId: string, id: string) {
   return db.$transaction(async (tx) => {
-    const milestone = await tx.milestone.findFirst({ where: { id, userId }, select: { journeyId: true, learningDraft: true } });
+    const milestone = await tx.milestone.findFirst({ where: { id, userId }, select: { journeyId: true, type: true, learningDraft: true } });
     const deleted = await tx.milestone.deleteMany({ where: { id, userId } });
     if (!milestone || deleted.count === 0) throw new ApiError("Không tìm thấy cột mốc yêu cầu.", 404);
     return milestone;

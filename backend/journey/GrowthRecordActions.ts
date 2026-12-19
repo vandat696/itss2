@@ -68,6 +68,7 @@ export async function saveGrowthRecord(_: ActionState, form: FormData): Promise<
   }
 
   revalidatePath("/journey");
+  revalidatePath("/journeys");
   redirect("/journey#growth-timeline");
 }
 
@@ -75,4 +76,5 @@ export async function deleteGrowthRecord(id: string) {
   const user = await requireUser("/journey");
   await db.growthRecord.deleteMany({ where: { id, userId: user.id } });
   revalidatePath("/journey");
+  revalidatePath("/journeys");
 }
