@@ -4,6 +4,7 @@ import { useT } from "@/frontend/i18n/useT";
 import { allChecked, readLevel } from "@/shared/milestones/Level";
 import { useState } from "react";
 import Link from "next/link";
+import { Trash2 } from "lucide-react";
 import type { MilestoneType } from "@prisma/client";
 import { ActionForm } from "@/frontend/components/ActionForm";
 import { Field, SectionTitle, dateLabel } from "@/frontend/components/SharedUi";
@@ -43,6 +44,22 @@ export function MilestoneForm({ milestone, jobs, back, draft, learning }: {
       {!milestone?.completedAt && <div className="actions">
         <button name="intent" value="save" className="button secondary" disabled={pending}>{t("Lưu tiến độ")}</button>
         <button name="intent" value="complete" className="button primary" disabled={pending || !ready}>{t("Hoàn thành level")}</button>
+        {milestone && (
+          <button
+            type="submit"
+            name="intent"
+            value="delete"
+            disabled={pending}
+            formNoValidate
+            className="button danger-outline milestone-delete-btn"
+            onClick={(event) => {
+              if (!window.confirm(t("Xóa nhiệm vụ chưa hoàn thành này khỏi cây kinh nghiệm?"))) event.preventDefault();
+            }}
+          >
+            <Trash2 size={16} aria-hidden="true" />
+            {t("Xóa nhiệm vụ")}
+          </button>
+        )}
       </div>}
     </section>}
     <section className="card stack">
@@ -81,9 +98,25 @@ export function MilestoneForm({ milestone, jobs, back, draft, learning }: {
     </section>
     <div className="actions"><button name="intent" value="save" disabled={pending} className={`button ${milestone && !milestone.completedAt ? "secondary" : "primary"}`}>{t(pending ? "Đang lưu…" : "Lưu cột mốc")}</button>
       {!milestone?.completedAt && <button name="intent" value="complete" disabled={pending || !ready} className={`button ${milestone ? "primary" : "secondary"}`}>{t("Hoàn thành và lưu ghi nhận")}</button>}
+      {milestone && !milestone.completedAt && !level && (
+        <button
+          type="submit"
+          name="intent"
+          value="delete"
+          disabled={pending}
+          formNoValidate
+          className="button danger-outline milestone-delete-btn"
+          onClick={(event) => {
+            if (!window.confirm(t("Xóa cột mốc chưa hoàn thành này?"))) event.preventDefault();
+          }}
+        >
+          <Trash2 size={16} aria-hidden="true" />
+          {t("Xóa cột mốc")}
+        </button>
+      )}
       <Link href={back} className="button quiet">{t("Hủy")}</Link>
     </div>
-    {milestone && <button type="submit" name="intent" value="delete" disabled={pending} formNoValidate className="text-link delete-button fit" onClick={(event) => {
+    {milestone && (milestone.completedAt || level) && <button type="submit" name="intent" value="delete" disabled={pending} formNoValidate className="text-link delete-button fit" onClick={(event) => {
       if (!window.confirm("Xóa cột mốc này? Nhật ký hoàn thành trước đây sẽ được giữ lại.")) event.preventDefault();
     }}>{t("Xóa cột mốc")}</button>}
   </>}</ActionForm>;

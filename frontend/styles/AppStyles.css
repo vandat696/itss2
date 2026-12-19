@@ -340,6 +340,17 @@ textarea { resize: vertical; }
 @media (max-width: 560px) { .score-summary { flex-direction: column; align-items: flex-start; } }
 @media (max-width: 420px) { .jd-import { padding: 15px; } .assessment-totals { gap: 6px; } .assessment-totals > div { padding: 12px 8px; } .assessment-totals :is(span, a) { font-size: .65rem; } }
 .delete-button { display: inline-flex; align-items: center; gap: 5px; color: #a65050; padding: 8px 0; margin-left: auto; }
+.button.danger-outline {
+  border-color: #e4b4af;
+  background: #fff7f6;
+  color: #a22e24;
+  box-shadow: 0 3px #e4b4af;
+}
+.button.danger-outline:hover:not(:disabled) {
+  background: #fdeae8;
+  border-color: #d69690;
+}
+.milestone-delete-btn { margin-left: auto; }
 @media (max-width: 1080px) {
   .topbar-inner { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; padding-block: 12px 8px; }
   .topbar nav { order: 3; flex-basis: 100%; justify-content: center; }

@@ -26,7 +26,7 @@ export const learningSchema = learningDetailsSchema.extend({
   skills: z.array(short.min(1)).max(60).default([]),
 });
 const milestoneSchema = metadataSchema.extend({
-  checked: z.array(z.number().int().min(0).max(2)).max(3).optional(),
+  checked: z.array(z.number().int().min(0).max(10)).max(10).optional(),
   result: learningSchema.optional(),
 });
 const archivedLearning = "Đã hoàn thành cột mốc.";
