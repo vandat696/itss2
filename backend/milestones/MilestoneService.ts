@@ -191,9 +191,16 @@ export async function saveLearningResult(userId: string, id: string, input: unkn
 
 export async function removeMilestone(userId: string, id: string) {
   return db.$transaction(async (tx) => {
-    const milestone = await tx.milestone.findFirst({ where: { id, userId }, select: { journeyId: true, type: true, learningDraft: true } });
-    const deleted = await tx.milestone.deleteMany({ where: { id, userId } });
-    if (!milestone || deleted.count === 0) throw new ApiError("Không tìm thấy cột mốc yêu cầu.", 404);
+    const milestone = await tx.milestone.findFirst({
+      where: { id, userId },
+      select: { journeyId: true, type: true, learningDraft: true, status: true, completedAt: true },
+    });
+    if (!milestone) throw new ApiError("Không tìm thấy cột mốc yêu cầu.", 404);
+    if (milestone.completedAt || milestone.status === "COMPLETED") {
+      throw new ApiError("Không thể xóa cột mốc đã hoàn thành.", 409);
+    }
+    const deleted = await tx.milestone.deleteMany({ where: { id, userId, status: "OPEN", completedAt: null } });
+    if (deleted.count === 0) throw new ApiError("Không thể xóa cột mốc đã hoàn thành.", 409);
     return milestone;
   });
 }
