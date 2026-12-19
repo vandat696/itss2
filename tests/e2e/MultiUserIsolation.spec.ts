@@ -53,7 +53,7 @@ test("đăng ký, đăng nhập, đăng xuất và cô lập hoàn toàn dữ li
   await pageA.getByRole("link", { name: "Xem và nhận bài học" }).click();
   await pageA.getByRole("checkbox", { name: /HTML/ }).check();
   await pageA.getByRole("button", { name: "Nhận 1 bài học" }).click();
-  const lesson = pageA.locator("a.lesson-stop");
+  const lesson = pageA.locator('[data-kind="milestone"] > a.lesson-stop').filter({ hasText: "HTML" });
   await expect(lesson).toContainText("HTML");
   const lessonUrl = await lesson.getAttribute("href");
 

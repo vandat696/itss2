@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import createNextIntlPlugin from "next-intl/plugin";
 
 const config: NextConfig = {
   experimental: { serverActions: { bodySizeLimit: "7mb" } },
@@ -7,4 +8,4 @@ const config: NextConfig = {
     return { beforeFiles: [{ source: "/gioi-thieu", destination: "/landing/index.html" }] };
   },
 };
-export default config;
+export default createNextIntlPlugin()(config);

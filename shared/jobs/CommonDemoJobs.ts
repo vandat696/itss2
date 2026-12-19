@@ -198,6 +198,7 @@ export const createJobApiSchema = z.object({
   experience: short.optional().default(""),
   sourceUrl: httpUrlSchema.optional().default(""),
   applyUrl: httpUrlSchema.optional().default(""),
+  companyUrl: httpUrlSchema.optional().default(""),
   requirements: z.array(apiRequirementSchema).max(30).optional().default([]),
 });
 

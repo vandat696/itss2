@@ -1,15 +1,19 @@
+import { useT } from "@/frontend/i18n/useT";
+import { getT } from "@/backend/i18n/getT";
 import Link from "next/link";
+import { Fragment } from "react";
 import {
   AlertTriangle,
   Compass,
   Sparkle,
   BriefcaseBusiness,
   CalendarCheck2,
-  CalendarClock,
   CalendarDays,
+  ChevronLeft,
   ChevronRight,
+  ClipboardCheck,
   Link2,
-  Plus,
+  MapPin,
   Search,
 } from "lucide-react";
 import { compareJob } from "@/backend/jobs/JobPostingActions";
@@ -27,6 +31,7 @@ import { SearchParams, singleValues } from "@/frontend/routing/SearchParams";
 import { JobForm } from "./JobPostingForm";
 
 const filters = ["q", "major", "type", "skill", "time", "day", "available"] as const;
+const jobsPerPage = 12;
 const searchKey = (value: string) => normalize(value).normalize("NFD").replace(/\p{M}/gu, "").replace(/đ/g, "d");
 const matches = (text: string, term: string | undefined) => searchKey(text).includes(searchKey(term ?? ""));
 
@@ -39,109 +44,99 @@ function RecommendationCard({
   job: Job;
   href: string;
 }) {
-  const scheduleTone =
-    item.scheduleReport.status === "CONFLICT"
-      ? "amber"
-      : item.scheduleReport.status === "COMPATIBLE"
-        ? "green"
-        : "neutral";
-  const ScheduleIcon =
-    item.scheduleReport.status === "CONFLICT"
-      ? AlertTriangle
-      : item.scheduleReport.status === "COMPATIBLE"
-        ? CalendarCheck2
-        : CalendarClock;
-  const scheduleLabel =
-    item.scheduleReport.status === "CONFLICT"
-      ? "Cảnh báo lịch"
-      : item.scheduleReport.status === "COMPATIBLE"
-        ? "Hợp lịch"
-        : "Cần xác nhận lịch";
+  const t = useT();
+  const scheduleConflict = item.scheduleReport.status === "CONFLICT";
+  const compatibleSchedule = item.scheduleReport.status === "COMPATIBLE";
+  const source = job.externalSource ?? (job.sample ? "Tin mẫu" : null);
 
   return (
-    <li>
-      <Link href={href} className="card job-card recommendation-card">
-        <span className="tile-icon">
-          <BriefcaseBusiness size={18} />
-        </span>
-        <div className="job-card-content">
-          <div className="recommendation-head">
-            <div className="tags">
-              <span className="tag lavender">{jobLabels[job.type]}</span>
-              {job.major && <span className="tag neutral">{job.major}</span>}
-              <span className={`tag schedule-pill ${scheduleTone}`}>
-                <ScheduleIcon size={13} aria-hidden="true" />
-                {scheduleLabel}
-              </span>
-            </div>
-            <span className={`tag match-pill ${item.percent === null ? "neutral" : item.percent >= 70 ? "green" : "lavender"}`}>
-              {item.percent === null ? "Chưa xác định" : `${item.percent}% tham khảo`}
-            </span>
-          </div>
-          <strong>{job.title}</strong>
-          <p>{job.company}</p>
-          <span className="job-meta">
-            <CalendarDays size={16} aria-hidden="true" />
-            {job.schedule || "Lịch chưa rõ"}
-          </span>
-          <span className="job-meta">
-            <Link2 size={16} aria-hidden="true" />
-            {job.sample ? "Tin mẫu" : job.sourceUrl || job.applyUrl ? "Có liên kết nguồn gốc" : "JD nhập thủ công"}
-          </span>
-          {item.reasons.length > 0 && (
-            <ul className="recommendation-reasons">
-              {item.reasons.slice(0, 2).map((reason, idx) => (
-                <li key={idx}>{reason}</li>
-              ))}
-              {item.scheduleReport.status === "CONFLICT" && item.scheduleReport.conflicts[0] && (
-                <li className="schedule-warning-inline">{item.scheduleReport.conflicts[0].reason}</li>
-              )}
-            </ul>
-          )}
+    <li className="card job-card recommendation-card">
+      <span className="tile-icon" aria-hidden="true">
+        <BriefcaseBusiness size={18} />
+      </span>
+      <div className="job-card-content">
+        <Link href={href} className="job-card-title">{job.sample ? t(job.title) : job.title}</Link>
+        <div className="job-meta">
+          <span>{job.company}</span>
+          {job.externalLocation && <span><MapPin size={14} aria-hidden="true" /> {job.externalLocation}</span>}
+          {job.schedule && <span><CalendarDays size={14} aria-hidden="true" /> {job.sample ? t(job.schedule) : job.schedule}</span>}
+          {source && <span><Link2 size={14} aria-hidden="true" /> {t(source)}</span>}
         </div>
-        <ChevronRight size={17} aria-hidden="true" />
-      </Link>
+      </div>
+      <div className="tags job-card-tags">
+        <span className="tag lavender">{t(jobLabels[job.type])}</span>
+        {job.major && <span className="tag neutral">{t(job.major)}</span>}
+        {scheduleConflict && <span className="tag amber schedule-pill"><AlertTriangle size={13} aria-hidden="true" />{t(" Cảnh báo lịch")}</span>}
+        {compatibleSchedule && <span className="tag green schedule-pill"><CalendarCheck2 size={13} aria-hidden="true" />{t(" Hợp lịch")}</span>}
+        {item.percent !== null && (
+          <span className={`tag ${item.percent >= 70 ? "green" : "lavender"}`}>{item.percent}{t("% tham khảo")}</span>
+        )}
+      </div>
+      {(job.confirmedAt || job.sample) && <form className="job-card-match" action={compareJob.bind(null, job.id, job.revision)}>
+        <button className="button secondary" aria-label={t(`Đối chiếu JD: ${job.sample ? t(job.title) : job.title}`)}>
+          <ClipboardCheck size={16} aria-hidden="true" />{t("Đối chiếu JD")}
+        </button>
+      </form>}
     </li>
   );
 }
 
 export default async function JobsPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  const t = await getT();
   const [user, rawQuery] = await Promise.all([requireUser("/jobs"), searchParams]);
   const [jobs, profile] = await Promise.all([readJobs(user.id), readProfile(user.id)]);
-  const query = singleValues(rawQuery, ["job", "view", ...filters]);
+  const query = singleValues(rawQuery, ["job", "view", "page", ...filters]);
   const available = query.available === "1";
   const filterDay = days.find((day) => String(day) === query.day);
   const shown = jobs.filter(
     (job) =>
-      matches(`${job.title} ${job.company} ${job.description} ${job.requirements.map((item) => item.value).join(" ")}`, query.q) &&
-      matches(job.major, query.major) &&
+      job.externalListed &&
+      matches(`${job.title} ${job.sample ? t(job.title) : ""} ${job.company} ${job.externalLocation ?? ""} ${job.description} ${job.externalQualifications ?? ""} ${job.externalSkills.join(" ")} ${job.requirements.map((item) => item.value).join(" ")}`, query.q) &&
+      matches(`${job.major} ${t(job.major)}`, query.major) &&
       (!query.type || query.type === job.type) &&
       matches(
-        job.requirements
+        [...job.externalSkills, ...job.requirements
           .filter((item) => item.kind === "SKILL")
-          .map((item) => item.value)
+          .map((item) => item.value)]
           .join(" "),
         query.skill,
       ) &&
-      matches(job.schedule, query.time) &&
+      matches(job.sample ? `${job.schedule} ${t(job.schedule)}` : job.schedule, query.time) &&
       (!filterDay || scheduleSlots(job).some((slot) => slot.day === filterDay)) &&
       (!available || fitsProfileSchedule(job, profile)),
   );
   const selected = jobs.find((job) => job.id === query.job);
   const filter = new URLSearchParams();
   for (const key of filters) if (query[key]) filter.set(key, query[key]);
-  const href = (id: string) => `/jobs?${new URLSearchParams({ ...Object.fromEntries(filter), job: id })}`;
-  const previewHref = (id: string) => `/jobs?${new URLSearchParams({ ...Object.fromEntries(filter), view: id })}`;
-  const listHref = filter.size ? `/jobs?${filter}` : "/jobs";
+  const pageCount = Math.max(1, Math.ceil(shown.length / jobsPerPage));
+  const requestedPage = /^[1-9]\d*$/.test(query.page ?? "") ? Number(query.page) : 1;
+  const page = Math.min(requestedPage, pageCount);
+  const pageParams = (number: number) => {
+    const params = new URLSearchParams(filter);
+    if (number > 1) params.set("page", String(number));
+    return params;
+  };
+  const pageHref = (number: number) => {
+    const params = pageParams(number);
+    return params.size ? `/jobs?${params}` : "/jobs";
+  };
+  const detailHref = (key: "job" | "view", id: string) => {
+    const params = pageParams(page);
+    params.set(key, id);
+    return `/jobs?${params}`;
+  };
+  const href = (id: string) => detailHref("job", id);
+  const previewHref = (id: string) => detailHref("view", id);
+  const listHref = pageHref(page);
 
   if (query.job === "new" || (selected && !selected.sample && !selected.confirmedAt && selected.userId === user.id)) {
     return (
       <div className="jd-review-workspace" id="job-detail">
-        <Back href={listHref}>Về danh sách tuyển dụng</Back>
-        <Heading japanese="求人情報・応募条件" title={selected?.title ?? "Nhập JD để đối chiếu"}>
-          {selected
+        <Back href={listHref}>{t("Về danh sách tuyển dụng")}</Back>
+        <Heading title={t(selected?.title ?? "Nhập JD để đối chiếu")}>
+          {t(selected
             ? `${selected.company} · ${jobLabels[selected.type]}${selected.sample ? " · Tin mẫu" : ""}`
-            : "Lưu riêng một JD bạn tìm được để so sánh với hồ sơ của mình."}
+            : "Lưu riêng một JD bạn tìm được để so sánh với hồ sơ của mình.")}
         </Heading>
         <JobForm key={selected?.id ?? "new"} job={selected ?? null} />
       </div>
@@ -153,17 +148,16 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
     const isDraft = !preview.sample && !preview.confirmedAt && preview.userId === user.id;
     const needsReview = isDraft && preview.requirements.some(item => item.sourceText && (!item.reviewed || !preview.jdText.includes(item.sourceText)));
     return <div className="reading-width">
-        <Back href={listHref}>Về danh sách tuyển dụng</Back>
+        <Back href={listHref}>{t("Về danh sách tuyển dụng")}</Back>
       <article className="card stack vacancy">
-        <JobDetails job={preview} />
-        <div className="actions">
+        <JobDetails job={preview} action={<div className="actions">
           {needsReview || (isDraft && !preview.requirements.length)
-            ? <Link className="button primary" href={href(preview.id)}>Kiểm tra yêu cầu để so sánh</Link>
+            ? <Link className="button primary" href={href(preview.id)}>{t("Kiểm tra yêu cầu để so sánh")}</Link>
             : <form action={compareJob.bind(null, preview.id, preview.revision)}>
-              <button className="button primary">{isDraft ? "Xác nhận yêu cầu và so sánh với hồ sơ" : "So sánh với hồ sơ"}</button>
+              <button className="button primary"><ClipboardCheck size={17} aria-hidden="true" />{t(isDraft ? "Xác nhận yêu cầu và so sánh với hồ sơ" : "Đối chiếu JD với hồ sơ")}</button>
             </form>}
-          {isDraft && <Link className="text-link" href={href(preview.id)}>Sửa bản nháp</Link>}
-        </div>
+          {isDraft && <Link className="text-link" href={href(preview.id)}>{t("Sửa bản nháp")}</Link>}
+        </div>} />
       </article>
     </div>;
   }
@@ -182,33 +176,43 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
       : null,
     shown,
   );
+  const start = (page - 1) * jobsPerPage;
+  const end = start + jobsPerPage;
+  const ranked = recommendations.ranked.slice(start, end);
+  const undetermined = recommendations.undetermined.slice(
+    Math.max(0, start - recommendations.ranked.length),
+    Math.max(0, end - recommendations.ranked.length),
+  );
+  const pageNumbers = [...new Set([1, page - 1, page, page + 1, pageCount])]
+    .filter(number => number >= 1 && number <= pageCount)
+    .sort((a, b) => a - b);
 
   return (
     <>
       <header className="job-banner">
         <div className="orbit" aria-hidden="true"><Compass strokeWidth={1.3} /><Sparkle /><Sparkle /></div>
-        <h1>Tìm việc phù hợp với bạn</h1>
-        <form className="job-search" key={filter.toString()}>
+        <h1>{t("Tìm việc phù hợp với bạn")}</h1>
+        <form className="job-search" action="/jobs" key={filter.toString()}>
           <div className="search-line">
             <Search size={21} />
-            <input aria-label="Tìm kiếm" type="search" name="q" placeholder="Vị trí, công ty hoặc kỹ năng" defaultValue={query.q} />
-            <select aria-label="Loại công việc" name="type" defaultValue={query.type ?? ""}>
-              <option value="">Tất cả loại việc</option>
-              {jobTypes.map(type => <option key={type} value={type}>{jobLabels[type]}</option>)}
+            <input aria-label={t("Tìm kiếm")} type="search" name="q" placeholder={t("Vị trí, công ty hoặc kỹ năng")} defaultValue={query.q} />
+            <select aria-label={t("Loại công việc")} name="type" defaultValue={query.type ?? ""}>
+              <option value="">{t("Tất cả loại việc")}</option>
+              {jobTypes.map(type => <option key={type} value={type}>{t(jobLabels[type])}</option>)}
             </select>
-            <button className="button primary">Tìm kiếm</button>
+            <button className="button primary">{t("Tìm kiếm")}</button>
           </div>
-          <Disclosure label="Bộ lọc nâng cao" open={Boolean(query.major || query.skill || query.time || query.day || available)}>
+          <Disclosure label={t("Bộ lọc nâng cao")} open={Boolean(query.major || query.skill || query.time || query.day || available)}>
             <div className="advanced-fields">
-              <Field label="Chuyên ngành"><input name="major" defaultValue={query.major} /></Field>
-              <Field label="Kỹ năng"><input name="skill" defaultValue={query.skill} /></Field>
-              <Field label="Lịch làm việc"><input name="time" placeholder="Ví dụ Thứ 2" defaultValue={query.time} /></Field>
-              <Field label="Ngày có ca làm">
+              <Field label={t("Chuyên ngành")}><input name="major" defaultValue={query.major} /></Field>
+              <Field label={t("Kỹ năng")}><input name="skill" defaultValue={query.skill} /></Field>
+              <Field label={t("Lịch làm việc")}><input name="time" placeholder={t("Ví dụ Thứ 2")} defaultValue={query.time} /></Field>
+              <Field label={t("Ngày có ca làm")}>
                 <select name="day" defaultValue={filterDay ?? ""}>
-                  <option value="">Tất cả các ngày</option>
+                  <option value="">{t("Tất cả các ngày")}</option>
                   {days.map((day) => (
                     <option key={day} value={day}>
-                      {dayLabel(day)}
+                      {t(dayLabel(day))}
                     </option>
                   ))}
                 </select>
@@ -216,8 +220,8 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
               <label className="inline-check">
                 <input type="checkbox" name="available" value="1" defaultChecked={available} />
                 <span>
-                  <strong>Phù hợp lịch rảnh trong hồ sơ</strong>
-                  <small>Chỉ hiện tin có điều kiện lịch bắt buộc đã rõ và bạn đáp ứng được.</small>
+                  <strong>{t("Phù hợp lịch rảnh trong hồ sơ")}</strong>
+                  <small>{t("Chỉ hiện tin có điều kiện lịch bắt buộc đã rõ và bạn đáp ứng được.")}</small>
                 </span>
               </label>
             </div>
@@ -225,43 +229,32 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
         </form>
       </header>
       {(query.job || query.view) && (
-        <p className="notice amber" role="status">
-          Không tìm thấy tin này.
-        </p>
+        <p className="notice amber" role="status">{t("Không tìm thấy tin này.")}</p>
       )}
       {available && !profile && (
-        <div className="notice amber">
-          Hãy thêm lịch rảnh vào{" "}
-          <Link href="/profile" className="text-link">
-            hồ sơ
-          </Link>{" "}
-          để dùng bộ lọc này.
-        </div>
+        <div className="notice amber">{t("Hãy thêm lịch rảnh vào")}{" "}
+          <Link href="/profile" className="text-link">{t("hồ sơ")}</Link>{" "}{t("để dùng bộ lọc này.")}</div>
       )}
-      <section className="stack job-results">
+      <section className="stack job-results" id="job-results">
         <div className="section-heading-row">
-          <SectionTitle>Danh sách cơ hội · {shown.length}</SectionTitle>
-          <Link className="button secondary" href={href("new")}><Plus size={17} /> Nhập JD</Link>
+          <SectionTitle>{t("Danh sách cơ hội · ")}{shown.length}</SectionTitle>
           {filter.size > 0 && (
-            <Link href="/jobs" className="text-link">
-              Xóa bộ lọc
-            </Link>
+            <Link href="/jobs" className="text-link">{t("Xóa bộ lọc")}</Link>
           )}
         </div>
 
         {shown.length === 0 ? (
-          <Empty title="Không có tin phù hợp">
-            <p>Thử đổi bộ lọc hoặc nhập JD bạn đang quan tâm.</p>
+          <Empty title={t("Không có tin phù hợp")}>
+            <p>{t("Thử đổi từ khóa hoặc bộ lọc.")}</p>
           </Empty>
         ) : (
           <div className="stack">
-            {recommendations.ranked.length > 0 && (
+            {ranked.length > 0 && (
               <div className="stack compact">
-                <h3 className="group-subtitle">
-                  Xếp hạng theo độ phù hợp tham khảo ({recommendations.ranked.length})
+                <h3 className="group-subtitle">{t("Xếp hạng theo độ phù hợp tham khảo (")}{recommendations.ranked.length})
                 </h3>
                 <ul className="job-grid">
-                  {recommendations.ranked.map((item) => {
+                  {ranked.map((item) => {
                     const job = jobMap.get(item.jobId);
                     return job ? (
                       <RecommendationCard key={item.jobId} item={item} job={job} href={previewHref(item.jobId)} />
@@ -271,26 +264,35 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
               </div>
             )}
 
-            {recommendations.undetermined.length > 0 && (
-              <div className="stack compact">
-                <h3 className="group-subtitle">
-                  Chưa đủ dữ liệu để tính tỷ lệ ({recommendations.undetermined.length})
-                </h3>
-                <p className="muted">
-                  Các tin này được tách riêng khỏi danh sách xếp hạng thay vì gán thành 0%. Bạn vẫn có thể mở xem và đối
-                  chiếu bình thường.
-                </p>
-                <ul className="job-grid">
-                  {recommendations.undetermined.map((item) => {
-                    const job = jobMap.get(item.jobId);
-                    return job ? (
-                      <RecommendationCard key={item.jobId} item={item} job={job} href={previewHref(item.jobId)} />
-                    ) : null;
-                  })}
-                </ul>
-              </div>
+            {undetermined.length > 0 && (
+              <ul className="job-grid">
+                {undetermined.map((item) => {
+                  const job = jobMap.get(item.jobId);
+                  return job ? (
+                    <RecommendationCard key={item.jobId} item={item} job={job} href={previewHref(item.jobId)} />
+                  ) : null;
+                })}
+              </ul>
             )}
           </div>
+        )}
+        {pageCount > 1 && (
+          <nav className="job-pagination" aria-label={t("Phân trang việc làm")}>
+            {page > 1 && <Link className="button secondary" href={`${pageHref(page - 1)}#job-results`} rel="prev" aria-label={t("Trang trước")}>
+              <ChevronLeft size={18} aria-hidden="true" />
+            </Link>}
+            {pageNumbers.map((number, index) => (
+              <Fragment key={number}>
+                {index > 0 && number > pageNumbers[index - 1] + 1 && <span aria-hidden="true">…</span>}
+                {number === page
+                  ? <span className="button primary" aria-current="page">{number}</span>
+                  : <Link className="button secondary" href={`${pageHref(number)}#job-results`} aria-label={t(`Trang ${number}`)}>{number}</Link>}
+              </Fragment>
+            ))}
+            {page < pageCount && <Link className="button secondary" href={`${pageHref(page + 1)}#job-results`} rel="next" aria-label="Trang sau">
+              <ChevronRight size={18} aria-hidden="true" />
+            </Link>}
+          </nav>
         )}
       </section>
     </>

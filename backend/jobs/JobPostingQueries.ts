@@ -3,7 +3,7 @@ import { db } from "@/backend/database/PrismaClient";
 const include = { requirements: { orderBy: { order: "asc" as const } } };
 
 export const visibleJobsWhere = (userId: string) => ({
-  OR: [{ sample: true, userId: null }, { userId }],
+  OR: [{ sample: true, userId: null }, { externalSource: { not: null }, userId: null }, { userId }],
 });
 
 export const readJob = (userId: string, id: string) =>

@@ -1,7 +1,8 @@
 ﻿// @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import { GrowthTimeline } from "@/frontend/features/journey/GrowthTimeline";
+import { renderLocalized as render } from "./renderLocalized";
 
 describe("giao diện Growth Timeline (Task 22)", () => {
   it("hiển thị trạng thái rỗng rõ ràng khi chưa có bản ghi thành quả", () => {

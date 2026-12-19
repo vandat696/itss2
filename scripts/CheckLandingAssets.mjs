@@ -12,6 +12,9 @@ for (const match of html.matchAll(/\bhref="#([^"]+)"/g)) {
 }
 for (const match of html.matchAll(/(?:src|href)="([^"#]+)"/g)) {
   if (match[1].startsWith('/')) assert(['/home', '/journey', '/profile', '/jobs'].includes(match[1]), `Unknown application route: ${match[1]}`);
+  else if (match[1] === 'LandingTranslations.js') {
+    for (const locale of ['en', 'ja']) await access(resolve(root, '../../shared/i18n/messages', `${locale}.json`));
+  }
   else if (!/^https?:/.test(match[1])) await access(resolve(root, match[1]));
 }
 for (const match of css.matchAll(/url\('([^']+)'\)/g)) await access(resolve(root, match[1]));

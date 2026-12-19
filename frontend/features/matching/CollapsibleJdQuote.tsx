@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/frontend/i18n/useT";
 import { useState } from "react";
 
 const COLLAPSE_THRESHOLD = 140;
@@ -11,6 +12,7 @@ export function CollapsibleJdQuote({
   text: string;
   label?: string;
 }) {
+  const t = useT();
   const [expanded, setExpanded] = useState(false);
   const trimmed = text.trim();
   const isLong = trimmed.length > COLLAPSE_THRESHOLD;
@@ -18,7 +20,7 @@ export function CollapsibleJdQuote({
 
   return (
     <blockquote className="jd-source jd-source-safe">
-      <span>{label}</span>
+      <span>{t(label)}</span>
       <p className="jd-source-body">{visible}</p>
       {isLong && (
         <button
@@ -27,7 +29,7 @@ export function CollapsibleJdQuote({
           aria-expanded={expanded}
           onClick={() => setExpanded((current) => !current)}
         >
-          {expanded ? "Thu gọn" : "Xem thêm"}
+          {t(expanded ? "Thu gọn" : "Xem thêm")}
         </button>
       )}
     </blockquote>

@@ -1,22 +1,26 @@
+import { getT } from "@/backend/i18n/getT";
 import Link from "next/link";
-import { BookOpen, Trophy } from "lucide-react";
+import { BookOpen, GraduationCap, Trophy } from "lucide-react";
 import { readExperienceTree } from "@/backend/journey/CareerJourneyQueries";
 import { requireUser } from "@/backend/auth/Session";
 import { LevelMap } from "./LevelMap";
 
 export default async function MyJourneysPage() {
+  const t = await getT();
   const user = await requireUser("/journeys");
   const tree = await readExperienceTree(user.id);
   return <div className="journey-level-page">
     <header className="journey-heading">
-      <h1>Cây kinh nghiệm</h1>
+      <h1>{t("Cây kinh nghiệm")}</h1>
       <div className="actions">
+        <Link className="button secondary" href="/journeys/skills">
+          <GraduationCap size={20} aria-hidden="true" />{t("Chọn kỹ năng để học")}
+        </Link>
         <Link className="button secondary rewards-link" href="/journeys/achievements">
-          <Trophy size={20} aria-hidden="true" /> Thành tựu ({tree.achievements.length})
+          <Trophy size={20} aria-hidden="true" />{t(`Thành tựu (${tree.achievements.length})`)}
         </Link>
         <Link className="button secondary" href="/journey">
-          <BookOpen size={18} aria-hidden="true" /> Nhật ký tiến bộ
-        </Link>
+          <BookOpen size={18} aria-hidden="true" />{t(" Nhật ký tiến bộ")}</Link>
       </div>
     </header>
     <LevelMap {...tree} />

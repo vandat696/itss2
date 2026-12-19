@@ -10,7 +10,7 @@ export const GET = () =>
   handleApi(async () => {
     const user = await requireApiUser();
     const jobs = await db.jobPosting.findMany({
-      where: visibleJobsWhere(user.id),
+      where: { ...visibleJobsWhere(user.id), externalListed: true },
       include: { requirements: { orderBy: { order: "asc" } } },
       orderBy: [{ sample: "desc" }, { updatedAt: "desc" }],
     });
@@ -31,7 +31,7 @@ export const POST = (request: Request) =>
 
     const input = parsed.data;
     const existing = await db.jobPosting.findMany({
-      where: visibleJobsWhere(user.id),
+      where: { ...visibleJobsWhere(user.id), externalSource: null },
       select: { id: true, title: true, company: true, sourceUrl: true, applyUrl: true },
     });
     const duplicate = findDuplicateJob(existing, {
@@ -61,6 +61,7 @@ export const POST = (request: Request) =>
         experience: input.experience,
         sourceUrl: input.sourceUrl || null,
         applyUrl: input.applyUrl || null,
+        companyUrl: input.companyUrl || null,
         sample: false,
         requirements: {
           create: input.requirements.map((item, order) => ({

@@ -1,3 +1,4 @@
+import { useT } from "@/frontend/i18n/useT";
 import Link from "next/link";
 import { Plus } from "lucide-react";
 import type { Journey } from "@/backend/journey/JourneyQueries";
@@ -32,19 +33,21 @@ function compareMilestones(a: Milestone, b: Milestone) {
 }
 
 function MilestoneRow({ item, today }: { item: Milestone; today: string }) {
+  const t = useT();
   const badge = badges[deadlineState(item, today)];
-  const date = item.dueDate ? `Hạn ${dueDateLabel(item.dueDate)}` : dateLabel(item.completedAt ?? item.createdAt);
+  const date = item.dueDate ? `Hạn ${dueDateLabel(item.dueDate, t.locale)}` : dateLabel(item.completedAt ?? item.createdAt, t.locale);
   return (
     <RowLink
       href={`/milestones/${item.id}`}
       title={item.title}
-      detail={`${[milestoneLabels[item.type], item.career, date, item.successCriteria].filter(Boolean).join(" · ")}`}
-      badge={<span className={`tag ${badge.tone}`}>{badge.label}</span>}
+      detail={t(`${[milestoneLabels[item.type], item.career, date, item.successCriteria].filter(Boolean).join(" · ")}`)}
+      badge={<span className={`tag ${badge.tone}`}>{t(badge.label)}</span>}
     />
   );
 }
 
 export function JourneyMilestoneList({ milestones, completed, progress, status, primaryAction, baseHref = "/journey", newHref = "/milestones/new" }: Props) {
+  const t = useT();
   const active = tabs.find((tab) => tab.value === status)?.value ?? "all";
   const today = calendarToday();
   const visible = milestones.filter((item) => {
@@ -57,34 +60,31 @@ export function JourneyMilestoneList({ milestones, completed, progress, status, 
   return (
     <section className="card stack">
       <div className="section-heading-row">
-        <SectionTitle detail={total ? `${completed} / ${total} cột mốc đã hoàn thành` : undefined}>
-          Cột mốc của bạn
-        </SectionTitle>
+        <SectionTitle detail={t(total ? `${completed} / ${total} cột mốc đã hoàn thành` : undefined)}>{t("Cột mốc của bạn")}</SectionTitle>
         <Link className={`button ${primaryAction ? "primary" : "secondary"}`} href={newHref}>
-          <Plus size={17} /> Tạo cột mốc
-        </Link>
+          <Plus size={17} />{t(" Tạo cột mốc")}</Link>
       </div>
       {total > 0 && (
         <>
-          <progress className="progress" aria-label="Tiến độ cột mốc" value={progress} max={100} />
-          <nav className="milestone-tabs" aria-label="Lọc cột mốc">
+          <progress className="progress" aria-label={t("Tiến độ cột mốc")} value={progress} max={100} />
+          <nav className="milestone-tabs" aria-label={t("Lọc cột mốc")}>
             {tabs.map(({ value, label }) => (
               <Link
                 key={value}
                 href={value === "all" ? `${baseHref}#milestone-list` : `${baseHref}?status=${value}#milestone-list`}
                 aria-current={active === value ? "page" : undefined}
               >
-                {label}
+                {t(label)}
               </Link>
             ))}
           </nav>
         </>
       )}
       <div id="milestone-list" className="stack compact">
-        {total === 0 && <Empty title="Chưa có cột mốc">Ví dụ, bạn có thể đặt mục tiêu bổ sung một dự án vào CV.</Empty>}
+        {total === 0 && <Empty title={t("Chưa có cột mốc")}>{t("Ví dụ, bạn có thể đặt mục tiêu bổ sung một dự án vào CV.")}</Empty>}
         {total > 0 && visible.length === 0 && (
-          <Empty title="Không có cột mốc trong nhóm này">
-            <Link href={`${baseHref}#milestone-list`} className="text-link">Xem tất cả cột mốc</Link>
+          <Empty title={t("Không có cột mốc trong nhóm này")}>
+            <Link href={`${baseHref}#milestone-list`} className="text-link">{t("Xem tất cả cột mốc")}</Link>
           </Empty>
         )}
         {visible.length > 0 && <ol className={baseHref === "/journey" ? "stack compact" : "milestone-map stack compact"}>

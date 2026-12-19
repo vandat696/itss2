@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/frontend/i18n/useT";
 import { useState } from "react";
 import Link from "next/link";
 import { CheckSquare, Sparkles } from "lucide-react";
@@ -29,6 +30,7 @@ export function GoalSuggestionsForm({
   candidates: SelectableGoal[];
   emptyReason: string | null;
 }) {
+  const t = useT();
   const [drafts, setDrafts] = useState<EditableGoal[]>(() =>
     candidates.map((item) => ({
       ...item,
@@ -47,9 +49,9 @@ export function GoalSuggestionsForm({
     <div className="stack">
       {drafts.length === 0 ? (
         <section className="card stack">
-          <Empty title="Chưa có mục tiêu gợi ý tự động">
-            <p>{emptyReason ?? "Chưa xác định được kỹ năng cần học."}</p>
-            <Link className="text-link" href={matchHref}>Về kết quả đối chiếu</Link>
+          <Empty title={t("Chưa có mục tiêu gợi ý tự động")}>
+            <p>{t(emptyReason ?? "Chưa xác định được kỹ năng cần học.")}</p>
+            <Link className="text-link" href={matchHref}>{t("Về kết quả đối chiếu")}</Link>
           </Empty>
         </section>
       ) : (
@@ -74,10 +76,9 @@ export function GoalSuggestionsForm({
               />
 
               <div className="section-heading-row">
-                <SectionTitle detail="Chỉ bài học bạn nhận mới được nối vào vị trí hiện tại trên cây kinh nghiệm.">
-                  Bài học gợi ý ({drafts.length})
+                <SectionTitle detail={t("Bài học đang thực hiện xuất hiện trên nhánh nét đứt của cây kinh nghiệm.")}>{t("Bài học gợi ý (")}{drafts.length})
                 </SectionTitle>
-                <span className="tag lavender">Đã chọn: {selectedGoals.length}</span>
+                <span className="tag lavender">{t("Đã chọn: ")}{selectedGoals.length}</span>
               </div>
 
               {drafts.map((goal) => (
@@ -96,47 +97,37 @@ export function GoalSuggestionsForm({
                       <strong>{goal.title}</strong>
                     </label>
                     <div className="tags">
-                      {goal.targetSkill && <span className="tag">{goal.targetSkill}</span>}
+                      {goal.targetSkill && <span className="tag">{t(goal.targetSkill)}</span>}
                       {goal.alreadyExists ? (
-                        <span className="tag green">Đã có trong hành trình</span>
+                        <span className="tag green">{t("Đã có trong hành trình")}</span>
                       ) : (
-                        <span className="tag neutral">{milestoneLabels[goal.type]}</span>
+                        <span className="tag neutral">{t(milestoneLabels[goal.type])}</span>
                       )}
                     </div>
                   </div>
 
                   <p className="muted">
                     <Sparkles size={14} style={{ display: "inline", verticalAlign: "-2px", marginRight: 5 }} />
-                    <strong>Lý do gợi ý:</strong> {goal.rationale}
+                    <strong>{t("Lý do gợi ý:")}</strong> {t(goal.rationale)}
                   </p>
 
-                  <p><strong>Bài thực hành</strong> · {goal.completionCriteria}</p>
-                  <small>Mức nhập môn · Gợi ý học trong 7 ngày</small>
-                  <details className="disclosure"><summary>Điều chỉnh bài học</summary>
-                    <div className="two">
-                      <Field label="Tên bài học">
-                        <input
-                          value={goal.title}
-                          disabled={goal.alreadyExists}
-                          maxLength={160}
-                          onChange={(event) => updateDraft(goal.key, { title: event.target.value })}
-                        />
-                      </Field>
-                      <Field label="Hạn hoàn thành">
-                        <input
-                          type="date"
-                          min="1900-01-01"
-                          max="9999-12-31"
-                          value={goal.dueDate}
-                          disabled={goal.alreadyExists}
-                          onChange={(event) => updateDraft(goal.key, { dueDate: event.target.value })}
-                        />
-                      </Field>
-                    </div>
-
+                  <p><strong>{t("Bài thực hành")}</strong> · {t(goal.completionCriteria)}</p>
+                  {!goal.alreadyExists && <Field label={t("Ngày dự kiến hoàn thành")}>
+                    <input type="date" min="1900-01-01" max="9999-12-31" value={goal.dueDate}
+                      onChange={(event) => updateDraft(goal.key, { dueDate: event.target.value })} />
+                  </Field>}
+                  <details className="disclosure"><summary>{t("Điều chỉnh bài học")}</summary>
+                    <Field label={t("Tên bài học")}>
+                      <input
+                        value={goal.title}
+                        disabled={goal.alreadyExists}
+                        maxLength={160}
+                        onChange={(event) => updateDraft(goal.key, { title: event.target.value })}
+                      />
+                    </Field>
                     <Field
-                      label="Tiêu chí hoàn thành đo lường được"
-                      help="Bạn có thể chỉnh sửa tiêu chí sao cho cụ thể và khả thi với lịch học hiện tại."
+                      label={t("Tiêu chí hoàn thành đo lường được")}
+                      help={t("Bạn có thể chỉnh sửa tiêu chí sao cho cụ thể và khả thi với lịch học hiện tại.")}
                     >
                       <textarea
                         rows={2}
@@ -152,11 +143,9 @@ export function GoalSuggestionsForm({
               <div className="actions">
                 <button className="button primary" disabled={pending || selectedGoals.length === 0} type="submit">
                   <CheckSquare size={16} />
-                  {pending ? "Đang lưu các mục tiêu…" : `Nhận ${selectedGoals.length} bài học`}
+                  {t(pending ? "Đang lưu các mục tiêu…" : `Nhận ${selectedGoals.length} bài học`)}
                 </button>
-                <Link className="button quiet" href={matchHref}>
-                  Bỏ qua và về kết quả
-                </Link>
+                <Link className="button quiet" href={matchHref}>{t("Bỏ qua và về kết quả")}</Link>
               </div>
             </div>
           )}

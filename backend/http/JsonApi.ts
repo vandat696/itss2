@@ -1,5 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { FormError } from "@/shared/FormValidation";
+import { getT } from "@/backend/i18n/getT";
 
 export function json(data: unknown, status = 200) {
   return Response.json(data, { status, headers: { "Cache-Control": "no-store" } });
@@ -13,14 +14,15 @@ export async function handleApi(operation: () => Promise<Response>) {
   try {
     return await operation();
   } catch (error) {
-    if (error instanceof FormError) return json({ error: error.message }, error instanceof ApiError ? error.status : 400);
+    const t = await getT();
+    if (error instanceof FormError) return json({ error: t(error.message) }, error instanceof ApiError ? error.status : 400);
     if (error instanceof Prisma.PrismaClientKnownRequestError) {
-      if (error.code === "P2025") return json({ error: "Không tìm thấy dữ liệu yêu cầu." }, 404);
-      if (error.code === "P2002") return json({ error: "Dữ liệu đã tồn tại." }, 409);
-      if (error.code === "P2003") return json({ error: "Dữ liệu liên kết không còn tồn tại." }, 409);
+      if (error.code === "P2025") return json({ error: t("Không tìm thấy dữ liệu yêu cầu.") }, 404);
+      if (error.code === "P2002") return json({ error: t("Dữ liệu đã tồn tại.") }, 409);
+      if (error.code === "P2003") return json({ error: t("Dữ liệu liên kết không còn tồn tại.") }, 409);
     }
     console.error(error);
-    return json({ error: "Chưa thể xử lý yêu cầu. Vui lòng thử lại." }, 500);
+    return json({ error: t("Chưa thể xử lý yêu cầu. Vui lòng thử lại.") }, 500);
   }
 }
 

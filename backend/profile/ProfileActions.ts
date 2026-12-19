@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
 import { requireUser } from "@/backend/auth/Session";
 import { type ActionState, formFailure, input } from "@/shared/FormValidation";
 import { parseSkills, writeProfile } from "./ProfileService";
@@ -44,5 +45,6 @@ export async function saveProfile(job: string, onboarding: boolean, updatingCv: 
   } catch (error) {
     return formFailure(error);
   }
+  revalidatePath("/journeys");
   redirect(job ? `/jobs/${encodeURIComponent(job)}/match` : onboarding || updatingCv ? "/" : onboarding || updatingCv ? "/" : "/journey");
 }

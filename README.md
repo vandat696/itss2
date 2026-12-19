@@ -4,6 +4,8 @@
 
 Danh sách việc làm ở `/`. Trang tổng quan ở `/home` hiển thị nút tải CV, các hành trình gần đây, kết quả đối chiếu gần nhất và tiến độ. Nút **Tải CV lên** hướng dẫn người dùng mới chọn CV hoặc nhập tay, xác nhận hồ sơ năng lực và lưu điểm xuất phát. Trang giới thiệu và nút **Xem bản mẫu nhanh** ở `/gioi-thieu`.
 
+Chọn **Tiếng Việt**, **English** hoặc **日本語** ở đầu trang. Michii lưu ngôn ngữ trong cookie và mặc định dùng tiếng Việt. Mã nguồn giao diện dùng chuỗi tiếng Việt làm khóa. Các bản dịch nằm trong `shared/i18n/messages/`, với `{0}`, `{1}` để chèn dữ liệu vào câu. Giữ nguyên mã kỹ năng, dữ liệu nhập trong biểu mẫu và nội dung gốc từ nguồn tuyển dụng.
+
 Ở kết quả đối chiếu, chọn **Thêm vào hành trình** để đưa một yêu cầu cần cải thiện vào bản đồ cột mốc. Sau khi hoàn thành và ghi nhận thành quả, bạn có thể mở kết quả gốc hoặc đối chiếu lại với hồ sơ hiện tại. Các cột mốc đã có trước đây và lịch sử chung xem ở `/journey`.
 
 ## MVP Phase 2 · Team A
@@ -70,6 +72,22 @@ Trên macOS/Linux, dùng `cp .env.example .env`. Mở [Michii](http://127.0.0.1:
 `npm run check:merge` liệt kê tệp và dòng còn dấu xung đột Git. Kiểm tra này cũng chạy trước khi tạo Prisma Client, khởi động dev server và build. Trên Windows, nếu Prisma báo `EPERM` với `query_engine-windows.dll.node` sau khi cập nhật schema, dừng phiên dev/start hiện tại bằng Ctrl+C, chạy lại `npm run db:setup`, rồi khởi động ứng dụng.
 
 `npm run dev` và `npm run build` sao chép trang giới thiệu từ `frontend/landing/` vào `public/landing/`. Sau khi sửa nguồn, khởi động lại dev server để cập nhật bản sao. `npm run check` kiểm tra nguồn landing. `npm run build:landing` tạo bản tĩnh ở `dist/`. Các liên kết từ bản tĩnh đến ứng dụng cần Next.js. Xem [hướng dẫn landing](docs/LandingPageGuide.md).
+
+### Đồng bộ tin tuyển dụng thật
+
+Chạy sau khi cấu hình `.env` và thực hiện `npm run db:setup` để áp dụng migration.
+
+```powershell
+npm run jobs:sync
+npm run jobs:sync -- --source bosch
+npm run --silent jobs:sync -- --dry-run
+```
+
+Lệnh đầu lấy tin thực tập và bán thời gian từ [Bosch Careers qua SmartRecruiters](https://developers.smartrecruiters.com/reference/v1listpostings) và [Jobicy](https://jobicy.com/jobs-rss-feed). Bosch giới hạn ở Việt Nam. Jobicy lấy tối đa 100 tin mới nhất và lọc theo khu vực có thể nhận ứng viên từ Việt Nam. Để xuất JSON mà không cần PostgreSQL, dùng `--dry-run`. Có thể thêm `--source bosch` hoặc `--source jobicy` để lấy riêng từng nguồn. Với Jobicy, chỉ chạy định kỳ vài lần mỗi ngày.
+
+Tin xuất hiện ở `/jobs` cùng địa điểm, ngày đăng và liên kết ứng tuyển. Trang chi tiết có liên kết website công ty khi địa chỉ đã được cung cấp. Với Bosch, lệnh đồng bộ cũng đọc trang chi tiết để hiển thị trích đoạn ngắn về công việc, yêu cầu và các kỹ năng nhận diện trong JD. Mở tin gốc để đọc đầy đủ. Đồng bộ lại dùng mã tin của từng nguồn để cập nhật. Nếu không tải được chi tiết, Michii giữ dữ liệu đã lưu trước đó. Tin rời danh sách của nguồn được ẩn khỏi kết quả tìm kiếm và vẫn mở được từ lịch sử.
+
+TopCV hiện trả HTTP 403 khi tải trang danh sách từ môi trường này. Để tích hợp nguồn TopCV, cần feed hoặc API dành cho việc lấy và hiển thị tin ngoài TopCV. [Điều khoản dịch vụ TopCV](https://www.topcv.vn/terms-of-service)
 
 Để chạy bản production trên máy cá nhân, dùng `npm run build` rồi `npm start`.
 

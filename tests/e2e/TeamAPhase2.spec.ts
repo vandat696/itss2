@@ -139,7 +139,10 @@ test("lưu nháp, hoàn thành, sửa thành quả và giữ nhật ký sau khi 
 test("giao diện không tràn ngang khi dùng bàn phím và giảm chuyển động", async ({ page }) => {
   await page.goto("/jobs?job=frontend-demo");
   await expect(page.getByLabel("Tên vị trí")).toHaveCount(0);
-  await page.getByRole("button", { name: "So sánh với hồ sơ" }).click();
+  await page.getByRole("button", { name: "Đối chiếu JD với hồ sơ" }).click();
+  await expect(page).toHaveURL(/\/profile\?job=frontend-demo$/);
+  await page.getByLabel("Kỹ năng").fill("HTML");
+  await page.getByRole("button", { name: "Lưu hồ sơ", exact: true }).click();
   await expect(page).toHaveURL(/\/match$/);
   await page.emulateMedia({ reducedMotion: "reduce" });
   for (const width of [375, 768, 1024, 1440]) {

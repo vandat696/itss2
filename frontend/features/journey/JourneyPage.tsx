@@ -1,8 +1,10 @@
+import { useT } from "@/frontend/i18n/useT";
+import { getT } from "@/backend/i18n/getT";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { requireUser } from "@/backend/auth/Session";
 import { readJourney, type Journey } from "@/backend/journey/JourneyQueries";
-import { dateLabel, Heading, RowLink, SectionTitle } from "@/frontend/components/SharedUi";
+import { Back, dateLabel, Heading, RowLink, SectionTitle } from "@/frontend/components/SharedUi";
 import { singleValues, type SearchParams } from "@/frontend/routing/SearchParams";
 import { JourneyMilestoneList } from "./JourneyMilestoneList";
 import { JourneyActivitySidebar } from "./JourneyActivitySidebar";
@@ -29,25 +31,26 @@ function nextStep({ profile, assessed }: Journey) {
 }
 
 function AssessmentHistory({ jobs }: { jobs: Journey["assessedJobs"] }) {
+  const t = useT();
   if (!jobs.length) return null;
   return (
     <section className="card stack">
-      <SectionTitle>Cơ hội đã xem</SectionTitle>
+      <SectionTitle>{t("Cơ hội đã xem")}</SectionTitle>
       {jobs.map((job) => (
         <div key={job.id} className="stack compact">
           <div>
             <strong>{job.title}</strong>
             <p className="muted">
               {job.company}
-              {job.saved && " · Đã lưu"}
+              {t(job.saved && " · Đã lưu")}
             </p>
           </div>
           {job.assessments.map((assessment) => (
             <RowLink
               key={assessment.id}
               href={`/jobs/${job.id}/match?assessment=${assessment.id}`}
-              title={assessment.percent === null ? "Chưa đủ thông tin" : `Phù hợp ${assessment.percent}%`}
-              detail={dateLabel(assessment.createdAt)}
+              title={t(assessment.percent === null ? "Chưa đủ thông tin" : `Phù hợp ${assessment.percent}%`)}
+              detail={t(dateLabel(assessment.createdAt, t.locale))}
             />
           ))}
         </div>
@@ -57,6 +60,7 @@ function AssessmentHistory({ jobs }: { jobs: Journey["assessedJobs"] }) {
 }
 
 export default async function JourneyPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  const t = await getT();
   const [user, rawQuery] = await Promise.all([requireUser("/journey"), searchParams]);
   const journey = await readJourney(user.id);
   const { status } = singleValues(rawQuery, ["status"]);
@@ -64,27 +68,23 @@ export default async function JourneyPage({ searchParams }: { searchParams: Prom
 
   return (
     <>
+      <Back href="/journeys">{t("Về cây kinh nghiệm")}</Back>
       <Heading
-        japanese="就職活動の歩み"
-        title="Hành trình tìm việc"
+        title={t("Hành trình tìm việc")}
         action={
           journey.profile && (
-            <Link className="button quiet" href="/profile">
-              Cập nhật hồ sơ
-            </Link>
+            <Link className="button quiet" href="/profile">{t("Cập nhật hồ sơ")}</Link>
           )
         }
-      >
-        Theo dõi cột mốc, ghi nhận thành quả theo timeline và đối chiếu tiến bộ so với mốc xuất phát.
-      </Heading>
+      >{t("Theo dõi cột mốc, ghi nhận thành quả theo timeline và đối chiếu tiến bộ so với mốc xuất phát.")}</Heading>
       {next && (
         <section className="card next-step">
           <div>
-            <h2>Bước tiếp theo</h2>
-            <p>{next.text}</p>
+            <h2>{t("Bước tiếp theo")}</h2>
+            <p>{t(next.text)}</p>
           </div>
           <Link className="button primary" href={next.href}>
-            {next.label}
+            {t(next.label)}
             <ArrowRight size={17} />
           </Link>
         </section>

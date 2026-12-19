@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/frontend/i18n/useT";
 import { PlusCircle } from "lucide-react";
 import { saveGrowthRecord } from "@/backend/journey/GrowthRecordActions";
 import { ActionForm } from "@/frontend/components/ActionForm";
@@ -16,18 +17,17 @@ export function GrowthRecordForm({
   milestones: MilestoneOption[];
   jobs: JobOption[];
 }) {
+  const t = useT();
   const today = calendarToday();
 
   return (
-    <section className="card stack" id="record-growth" aria-label="Ghi nhận thành quả phát triển">
+    <section className="card stack" id="record-growth" aria-label={t("Ghi nhận thành quả phát triển")}>
       <div className="aside-note">
         <span className="tile-icon lavender">
           <PlusCircle size={19} aria-hidden="true" />
         </span>
         <div>
-          <SectionTitle detail="Ghi lại kiến thức, kỹ năng, dự án đã làm và đường dẫn minh chứng (GitHub, bài viết, sản phẩm) theo ngày thực hiện.">
-            Ghi nhận thành quả mới
-          </SectionTitle>
+          <SectionTitle detail={t("Ghi lại kiến thức, kỹ năng, dự án đã làm và đường dẫn minh chứng (GitHub, bài viết, sản phẩm) theo ngày thực hiện.")}>{t("Ghi nhận thành quả mới")}</SectionTitle>
         </div>
       </div>
 
@@ -35,50 +35,50 @@ export function GrowthRecordForm({
         {(pending) => (
           <div className="stack compact">
             <div className="two">
-              <Field label="Tiêu đề thành quả">
+              <Field label={t("Tiêu đề thành quả")}>
                 <input
                   name="title"
                   required
                   maxLength={160}
-                  placeholder="Ví dụ: Hoàn thành mini-project React quản lý lịch học"
+                  placeholder={t("Ví dụ: Hoàn thành mini-project React quản lý lịch học")}
                 />
               </Field>
-              <Field label="Ngày thực hiện">
+              <Field label={t("Ngày thực hiện")}>
                 <input name="achievedOn" type="date" defaultValue={today} required />
               </Field>
             </div>
 
-            <Field label="Kiến thức đã học được">
+            <Field label={t("Kiến thức đã học được")}>
               <textarea
                 name="knowledge"
                 rows={2}
                 required
-                placeholder="Tóm tắt 2–3 điểm cốt lõi bạn đã nắm vững sau khi thực hành…"
+                placeholder={t("Tóm tắt 2–3 điểm cốt lõi bạn đã nắm vững sau khi thực hành…")}
               />
             </Field>
 
             <div className="two">
-              <Field label="Kỹ năng rèn luyện được" help="Phân cách bằng dấu phẩy; được chuẩn hóa theo từ điển.">
-                <input name="skillsGained" placeholder="Ví dụ: React, TypeScript, REST API" />
+              <Field label={t("Kỹ năng rèn luyện được")} help={t("Phân cách bằng dấu phẩy; được chuẩn hóa theo từ điển.")}>
+                <input name="skillsGained" placeholder={t("Ví dụ: React, TypeScript, REST API")} />
               </Field>
-              <Field label="URL minh chứng (tùy chọn)" help="Link GitHub, demo, portfolio hoặc ghi chú.">
+              <Field label={t("URL minh chứng (tùy chọn)")} help={t("Link GitHub, demo, portfolio hoặc ghi chú.")}>
                 <input name="evidenceUrl" type="url" placeholder="https://github.com/…" />
               </Field>
             </div>
 
             <div className="two">
-              <Field label="Kinh nghiệm rút ra (tùy chọn)">
-                <input name="experienceGained" placeholder="Ví dụ: Biết cách debug state và viết unit test" />
+              <Field label={t("Kinh nghiệm rút ra (tùy chọn)")}>
+                <input name="experienceGained" placeholder={t("Ví dụ: Biết cách debug state và viết unit test")} />
               </Field>
-              <Field label="Kết quả dự án / sản phẩm (tùy chọn)">
-                <input name="projectsGained" placeholder="Ví dụ: Đóng gói 3 màn hình responsive" />
+              <Field label={t("Kết quả dự án / sản phẩm (tùy chọn)")}>
+                <input name="projectsGained" placeholder={t("Ví dụ: Đóng gói 3 màn hình responsive")} />
               </Field>
             </div>
 
             <div className="two">
-              <Field label="Liên kết cột mốc (tùy chọn)">
+              <Field label={t("Liên kết cột mốc (tùy chọn)")}>
                 <select name="milestoneId" defaultValue="">
-                  <option value="">Không gắn cột mốc cụ thể</option>
+                  <option value="">{t("Không gắn cột mốc cụ thể")}</option>
                   {milestones.map((m) => (
                     <option key={m.id} value={m.id}>
                       {m.title}
@@ -86,9 +86,9 @@ export function GrowthRecordForm({
                   ))}
                 </select>
               </Field>
-              <Field label="Liên kết tin tuyển dụng (tùy chọn)">
+              <Field label={t("Liên kết tin tuyển dụng (tùy chọn)")}>
                 <select name="jobId" defaultValue="">
-                  <option value="">Không gắn tin tuyển dụng</option>
+                  <option value="">{t("Không gắn tin tuyển dụng")}</option>
                   {jobs.map((job) => (
                     <option key={job.id} value={job.id}>
                       {job.title} · {job.company}
@@ -100,7 +100,7 @@ export function GrowthRecordForm({
 
             <div className="actions">
               <button className="button primary" disabled={pending}>
-                {pending ? "Đang lưu thành quả…" : "Lưu vào Timeline phát triển"}
+                {t(pending ? "Đang lưu thành quả…" : "Lưu vào Timeline phát triển")}
               </button>
             </div>
           </div>

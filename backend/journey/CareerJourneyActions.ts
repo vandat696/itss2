@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
 import { requireUser } from "@/backend/auth/Session";
 import { db } from "@/backend/database/PrismaClient";
 import { formFailure, input, required, validate, type ActionState } from "@/shared/FormValidation";
@@ -14,5 +15,6 @@ export async function createJourney(suggestion: string, _: ActionState, form: Fo
   } catch (error) {
     return formFailure(error);
   }
+  revalidatePath("/journeys");
   redirect(`/journeys/${id}${suggestion ? `?${suggestion}` : ""}`);
 }
