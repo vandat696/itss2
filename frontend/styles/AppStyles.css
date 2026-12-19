@@ -473,3 +473,68 @@ textarea { resize: vertical; }
   .milestone-map { margin-left: 12px; padding-left: 20px; }
   .milestone-map > li::before { left: -36px; width: 26px; height: 26px; }
 }
+
+/* Job comparison */
+.fit-page { max-width: 960px; margin: auto; display: grid; gap: 18px; grid-template-columns: minmax(0, 1fr); }
+.fit-page .back { margin: 0; justify-self: start; }
+.fit-summary { display: flex; align-items: center; gap: clamp(20px, 4vw, 46px); padding: 26px 5%; }
+.fit-summary h1 { font-size: clamp(1.4rem, 3vw, 2rem); line-height: 1.25; }
+.fit-summary > div:last-child { min-width: 0; }
+.fit-result { margin-top: 14px; font-weight: 700; }
+.fit-summary .text-link { font-size: .86rem; }
+.fit-page summary { cursor: pointer; }
+.fit-meter {
+  position: relative;
+  flex: none;
+  width: 168px;
+  aspect-ratio: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.fit-meter svg { position: absolute; inset: 0; width: 100%; transform: rotate(-90deg); }
+.fit-meter circle { fill: none; stroke: #f4efdf; stroke-width: 11; }
+.fit-meter circle + circle { stroke: #68bd32; stroke-linecap: round; }
+.fit-meter strong { font-size: 2.65rem; line-height: 1.15; letter-spacing: -.055em; }
+.fit-meter span { color: var(--muted); font-size: .82rem; font-weight: 700; }
+.fit-page .schedule-banner { padding: 12px 18px; box-shadow: none; border-radius: 14px; }
+.schedule-banner summary { display: flex; align-items: center; gap: 9px; font-size: .92rem; font-weight: 700; }
+.schedule-banner summary::after { content: "+"; margin-left: auto; }
+.schedule-banner details[open] summary::after { content: "−"; }
+.schedule-banner details p { margin-block: 8px; font-size: .9rem; }
+.fit-groups { display: grid; gap: 18px; align-items: start; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.fit-groups .assessment-group { gap: 0; padding: 0 18px; }
+.fit-groups .assessment-group:only-child, #assessment-UNKNOWN { grid-column: 1 / -1; }
+.fit-groups .aside-note { align-items: center; padding-block: 16px; }
+.fit-groups .aside-note h2 { font-size: 1.07rem; }
+.fit-groups .aside-note p { font-size: .8rem; }
+.fit-groups .assessment-count { background: var(--primary-soft); }
+#assessment-MET { border-color: #b9df9c; box-shadow: 0 3px #b9df9c; }
+#assessment-MET .tile-icon, #assessment-MET .assessment-count { background: #e6f8d8; color: #326b17; }
+.criterion-row { display: flex; align-items: center; gap: 10px; border-top: 1px solid var(--line); flex-wrap: wrap; }
+.criterion-row .assessment-item { display: block; flex: 1 1 210px; }
+.criterion-row .assessment-item[open] { flex-basis: 100%; }
+.criterion-row .criterion-task { font-size: .8rem; min-height: 36px; padding: 6px 12px; margin-block: 6px 10px; }
+.fit-groups .assessment-item > summary {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding-block: 14px;
+  font-size: .95rem;
+}
+.assessment-item > summary small { margin-left: auto; font-size: .76rem; flex: none; }
+.assessment-item > summary svg { flex: none; color: var(--muted); }
+.assessment-item[open] > summary svg { transform: rotate(180deg); }
+.fit-groups .result-row { border: none; padding: 0; }
+.fit-groups .assessment-item > :not(summary) { margin-bottom: 12px; }
+.fit-groups .assessment-item select { font-size: .85rem; }
+.fit-page .fit-links { border-top: 1px solid var(--line); padding-top: 18px; }
+@media (max-width: 720px) {
+  .fit-groups { grid-template-columns: minmax(0, 1fr); }
+  .fit-summary { flex-direction: column; text-align: center; padding: 18px; gap: 12px; }
+  .fit-meter { width: 142px; }
+  .fit-meter strong { font-size: 2.1rem; }
+  .criterion-row { gap: 0 8px; }
+  .fit-groups .assessment-item > summary { flex-wrap: wrap; }
+}

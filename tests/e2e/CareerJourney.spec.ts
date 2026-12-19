@@ -49,6 +49,7 @@ test("hồ sơ, JD, đối chiếu, cột mốc và lịch sử sau khi tải l�
   await page.getByRole("button", { name: "Đối chiếu JD: Thực tập sinh Frontend" }).click();
   await expect(page).toHaveURL(/\/jobs\/frontend-demo\/match$/);
   await expect(page.getByText("80%", { exact: true })).toBeVisible();
+  await page.locator("#assessment-MET summary").filter({ hasText: "HTML" }).click();
   await page.getByLabel("Mức đáp ứng cho HTML").selectOption("GAP");
   await page.getByRole("button", { name: "Lưu để xem sau" }).click();
   await expect(page.getByText("Yêu cầu bắt buộc cần bổ sung")).toBeVisible();
@@ -61,7 +62,7 @@ test("hồ sơ, JD, đối chiếu, cột mốc và lịch sử sau khi tải l�
     .getByLabel("Ngày dự kiến hoàn thành").fill("2030-04-25");
   await page.getByRole("button", { name: "Nhận 2 bài học" }).click();
   const html = page.locator('[data-learning="pending"] > a.lesson-stop').filter({ hasText: "HTML" });
-  const completedHtml = page.locator('[data-kind="completed"] > a.lesson-stop').filter({ hasText: "HTML" });
+  const completedHtml = page.locator('[data-learning="completed"] > a.lesson-stop').filter({ hasText: "HTML" });
   await expect(page.locator('[data-learning] > a.lesson-stop')).toHaveCount(2);
   await expect(html).toContainText(/Dự kiến hoàn thành.*2030/);
   await html.click();
@@ -75,9 +76,9 @@ test("hồ sơ, JD, đối chiếu, cột mốc và lịch sử sau khi tải l�
   await steps.nth(2).check();
   await page.getByLabel("Điều đã học").fill("Đã luyện thẻ HTML ngữ nghĩa.");
   await page.getByRole("button", { name: "Hoàn thành level" }).click();
-  await expect(completedHtml).toContainText("Bạn đang ở đây");
+  await expect(completedHtml).toContainText("Đã hoàn thành");
   await expect(html).toHaveCount(0);
-  await expect(page.locator('[data-learning="completed"] > a.lesson-stop').filter({ hasText: "HTML" })).toContainText("Đã học");
+  await expect(completedHtml).toHaveCount(1);
   await completedHtml.click();
   await expect(page.getByText("Đã luyện thẻ HTML ngữ nghĩa.")).toBeVisible();
   const timeline = page.getByRole("region", { name: "Timeline thành quả phát triển" });
@@ -123,11 +124,10 @@ test("hồ sơ, JD, đối chiếu, cột mốc và lịch sử sau khi tải l�
   await page.getByLabel("Nội dung yêu cầu").fill("TypeScript");
   await page.getByRole("button", { name: "Xác nhận yêu cầu và xem mức độ phù hợp" }).click();
   await expect(page.getByText("Yêu cầu bắt buộc cần bổ sung")).toBeVisible();
-  await page.getByRole("link", { name: "Xem và nhận bài học" }).click();
-  await page.getByRole("checkbox", { name: /TypeScript/ }).check();
-  await page.getByRole("button", { name: "Nhận 1 bài học" }).click();
-  await expect(page.locator('li[data-kind="assessment"]').filter({ has: page.locator('a.lesson-stop').getByText('Thực tập TypeScript', { exact: true }) })
-    .locator(':scope > ul > li[data-learning] > a')).toContainText("TypeScript");
+  await page.locator(".criterion-row").filter({ hasText: "TypeScript" }).getByRole("link", { name: "Tạo nhiệm vụ" }).click();
+  await page.getByRole("button", { name: "Nhận nhiệm vụ" }).click();
+  await expect(page.locator("#learning-latest")).toContainText("TypeScript");
+  await expect(page.locator(".lesson-node:not([data-learning])")).toHaveCount(0);
   await completedHtml.click();
   await page.getByText("Xem cột mốc", { exact: true }).click();
   await page.getByLabel("Tên cột mốc").fill("Ôn HTML ngữ nghĩa");
@@ -136,7 +136,7 @@ test("hồ sơ, JD, đối chiếu, cột mốc và lịch sử sau khi tải l�
   await page.getByText("Xem cột mốc", { exact: true }).click();
   page.once("dialog", dialog => dialog.accept());
   await page.getByRole("button", { name: "Xóa cột mốc" }).click();
-  await expect(completedHtml).toContainText("Đã hoàn thành");
+  await expect(completedHtml).toHaveCount(0);
   await page.goto("/journey");
   await expect(timeline.getByText("Đã luyện thẻ HTML ngữ nghĩa.")).toBeVisible();
   await expect(page.getByRole("link", { name: /Ôn HTML ngữ nghĩa/ })).toHaveCount(0);

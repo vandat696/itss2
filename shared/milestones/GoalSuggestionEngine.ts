@@ -1,5 +1,5 @@
 import { canonicalSkill, plainText } from "@/shared/matching/SkillDictionary";
-import { type Item } from "@/shared/matching/JobMatchingRules";
+import { requirementLabel, type Item } from "@/shared/matching/JobMatchingRules";
 import { calendarToday } from "@/shared/milestones/MilestoneRules";
 import type { GoalCandidate } from "@/shared/career/CareerTypes";
 
@@ -69,6 +69,37 @@ export function generateGoalCandidates(params: {
       candidates.length === 0
         ? "JD này chưa có kỹ năng cần bổ sung được xác định từ kết quả đối chiếu."
         : null,
+  };
+}
+
+export function criterionGoal(jobId: string, jobTitle: string, item: Item): GoalCandidate | null {
+  if (item.outcome === "MET" && item.type !== "UNCLEAR") return null;
+  const skill = generateGoalCandidates({ jobId, jobTitle, items: [item] }).candidates[0];
+  if (skill) return skill;
+
+  const label = requirementLabel(item);
+  const clarify = item.type === "UNCLEAR" || item.kind === "OTHER";
+  const instructions = {
+    MAJOR: "Kiểm tra ngành tương đương và ghi lại môn học hoặc dự án liên quan.",
+    EXPERIENCE: "Tổng hợp thời gian thực tập, dự án và minh chứng cho kinh nghiệm liên quan.",
+    AVAILABILITY: "Đối chiếu ca làm với lịch học và ghi lại khung giờ có thể làm.",
+    SESSIONS: "Đếm số buổi rảnh mỗi tuần và đề xuất lịch làm phù hợp.",
+    SKILL: "Kiểm tra kỹ năng trong hồ sơ và bổ sung một ví dụ thực tế nếu có.",
+    OTHER: "Ghi lại yêu cầu và cách nhà tuyển dụng xác nhận điều kiện này.",
+  };
+  const completionCriteria = clarify
+    ? `Xác nhận với nhà tuyển dụng và ghi lại câu trả lời về “${label}”.`
+    : instructions[item.kind];
+  return {
+    key: item.id,
+    jobId,
+    title: `${clarify ? "Làm rõ" : "Bổ sung"} · ${label}`.slice(0, 160),
+    type: clarify ? "CLARIFY" : "RESEARCH",
+    targetSkill: "",
+    description: label,
+    rationale: item.explanation ?? "",
+    completionCriteria,
+    suggestedDueDate: addCalendarDays(calendarToday(), 7),
   };
 }
 

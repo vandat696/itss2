@@ -5,14 +5,14 @@ import { requireUser } from "@/backend/auth/Session";
 import { db } from "@/backend/database/PrismaClient";
 import { visibleJobsWhere } from "@/backend/jobs/JobPostingQueries";
 import { itemSchema } from "@/backend/matching/AssessmentData";
-import { generateGoalCandidates, isDuplicateMilestone } from "@/shared/milestones/GoalSuggestionEngine";
+import { criterionGoal, generateGoalCandidates, isDuplicateMilestone } from "@/shared/milestones/GoalSuggestionEngine";
 import { Back, Heading } from "@/frontend/components/SharedUi";
-import { GoalSuggestionsForm } from "./GoalSuggestionsForm";
+import { CriterionTask, GoalSuggestionsForm } from "./GoalSuggestionsForm";
 
 export default async function GoalSuggestionsPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<SearchParams> }) {
   const t = await getT();
   const { id } = await params;
-  const { assessment } = await searchParams;
+  const { assessment, criterion } = await searchParams;
   const assessmentId = typeof assessment === "string" ? assessment : undefined;
   const user = await requireUser(`/jobs/${id}/goals`);
 
@@ -37,6 +37,19 @@ export default async function GoalSuggestionsPage({ params, searchParams }: { pa
   if (!latestAssessment) redirect(`/jobs/${id}/match`);
   const matchHref = `/jobs/${id}/match?assessment=${latestAssessment.id}`;
   const items = itemSchema.parse(latestAssessment.items);
+  if (criterion) {
+    const item = items.find(entry => entry.id === criterion);
+    const goal = item && criterionGoal(job.id, job.title, item);
+    if (!goal) redirect(matchHref);
+    return (
+      <div className="reading-width">
+        <Back href={matchHref}>{t("Về kết quả đối chiếu")}</Back>
+        <Heading title={t("Tạo nhiệm vụ")}>{job.title} · {job.company}</Heading>
+        <CriterionTask key={goal.key} assessmentId={latestAssessment.id} criterionId={item.id}
+          goal={goal} alreadyExists={isDuplicateMilestone(existingMilestones, goal)} />
+      </div>
+    );
+  }
   const generated = generateGoalCandidates({
     jobId: job.id,
     jobTitle: job.title,

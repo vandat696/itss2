@@ -104,13 +104,14 @@
 .vacancy-header p { font-weight: 650; color: var(--muted); }
 .vacancy-schedule {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   padding: clamp(12px, 3vw, 20px);
   background: #fff9e5;
   border: 2px solid #f6d679;
   border-radius: 18px;
 }
-.vacancy-schedule-heading, .vacancy-schedule h2, .vacancy-shift, .vacancy-values {
+.vacancy-schedule-heading, .vacancy-schedule h2, .vacancy-values {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -118,34 +119,77 @@
 }
 .vacancy-schedule-heading { justify-content: space-between; color: var(--forest); }
 .vacancy-schedule-heading strong { font-size: .9rem; }
-.vacancy-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: clamp(3px, 1vw, 9px); }
-.vacancy-week span {
-  text-align: center;
-  padding: 9px 0;
-  color: var(--muted);
-  font-size: .85rem;
+.vacancy-week-scroll {
+  overflow-x: auto;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 12px;
   background: white;
 }
-.vacancy-week [data-shift=true] {
-  background: var(--primary);
-  border-color: var(--primary-edge);
-  box-shadow: 0 3px var(--primary-edge);
-  color: var(--ink);
-  font-weight: 800;
+.vacancy-week {
+  --schedule-hour-height: 32px;
+  display: grid;
+  min-width: 560px;
+  grid-template-columns: 56px repeat(7, minmax(72px, 1fr));
+  padding-bottom: 10px;
+  font-size: .8rem;
 }
-.vacancy-shift { padding-top: 4px; color: var(--forest); }
-.shift-time {
-  font-size: 1.1rem;
+.vacancy-week-axis {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: white;
+}
+.vacancy-week-heading {
+  text-align: center;
+  padding: 8px 0 12px;
+  border-bottom: 1px solid var(--line);
+  font-weight: 650;
+  color: var(--forest);
+}
+.vacancy-week-hours, .vacancy-week-track {
+  position: relative;
+  height: calc(14 * var(--schedule-hour-height));
+}
+.vacancy-week-hours span {
+  position: absolute;
+  right: 6px;
+  transform: translateY(-50%);
+  padding-inline: 2px;
+  background: white;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.vacancy-week-track {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-left: 1px solid var(--line);
+  box-shadow: 0 1px var(--line);
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0 calc(var(--schedule-hour-height) - 1px),
+    var(--line) calc(var(--schedule-hour-height) - 1px) var(--schedule-hour-height)
+  );
+}
+.vacancy-shift {
+  position: absolute;
+  inset-inline: 2px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 5px;
+  background: #ffe17a;
+  color: var(--ink);
+  font-size: .7rem;
+  line-height: 1.15;
+  text-align: center;
+}
+.vacancy-shift[data-type=PREFERRED] { background: #e9dafa; }
+.vacancy-shift strong, .vacancy-schedule-note strong {
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: var(--ink);
-  background: #ffe17a;
-  border-radius: 8px;
-  padding: 3px 9px;
 }
-.vacancy-shift small { margin-left: auto; }
-.vacancy-schedule-note strong { background: #ffe17a; padding-inline: 3px; border-radius: 4px; }
 .vacancy-description p { margin-top: 8px; line-height: 1.75; }
 .vacancy-groups { border: 2px solid var(--line); border-radius: 18px; margin-top: 12px; }
 .vacancy-groups:empty { display: none; }
@@ -192,7 +236,6 @@
   .vacancy-group { padding: 12px; gap: 9px; }
   .vacancy-group .tile-icon { width: 35px; height: 35px; }
   .vacancy-values small { width: 100%; }
-  .vacancy-shift small { margin-left: 0; }
   .job-banner { padding: 24px 16px 8px; }
   .orbit { display: none; }
   .job-search { margin-top: 18px; }

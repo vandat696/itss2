@@ -20,23 +20,17 @@ export function ScheduleConflictBanner({ report }: { report: ScheduleConflictRep
       className={`card stack compact schedule-banner schedule-${tone}`}
       aria-label={t("Kiểm tra tương thích lịch học và ca làm việc")}
     >
-      <div className="aside-note">
-        <span className={`tile-icon ${tone === "danger" ? "danger-icon" : tone}`}>
-          <Icon size={19} />
-        </span>
-        <div>
-          <h2>{t(heading)}</h2>
-          <p>{t(report.summary)}</p>
-        </div>
-      </div>
-      {report.conflicts.length > 0 && (
-        <ul className="schedule-conflict-list">
-          {report.conflicts.map((conflict, index) => (
-            <li key={index}>{t(conflict.reason)}</li>
-          ))}
-        </ul>
-      )}
-      <small>{t("Kiểm tra xung đột lịch được tách riêng khỏi tỷ lệ phù hợp tổng để bạn dễ trao đổi đổi ca với nhà tuyển dụng.")}</small>
+      <details open={report.status === "CONFLICT"}>
+        <summary><Icon size={19} aria-hidden="true" />{t(heading)}</summary>
+        <p>{t(report.summary)}</p>
+        {report.conflicts.length > 0 && (
+          <ul className="schedule-conflict-list">
+            {report.conflicts.map((conflict, index) => (
+              <li key={index}>{t(conflict.reason)}</li>
+            ))}
+          </ul>
+        )}
+      </details>
     </section>
   );
 }

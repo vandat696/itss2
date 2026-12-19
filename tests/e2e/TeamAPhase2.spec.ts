@@ -92,10 +92,11 @@ test("lọc lịch rảnh, phân tích số buổi và xem hai phiên bản đ�
 
   await expect(await request.put("/api/profile", { data: { ...profile, weeklySessions: 2 } })).toBeOK();
   await page.goto(`/jobs/${jobId}/match`);
-  const history = page.getByRole("region", { name: "Lịch sử và so sánh các lần đối chiếu" });
-  await history.getByText("Xem tất cả các lần đối chiếu đã lưu").click();
-  await expect(history.getByText("Lần 1 · 100% phù hợp", { exact: true })).toBeVisible();
-  await expect(history.getByText("Lần 2 · 0% phù hợp", { exact: true })).toBeVisible();
+  await expect(page.getByText("0%", { exact: true })).toBeVisible();
+  await expect(page.locator("#match-history")).toHaveCount(0);
+  await page.getByRole("link", { name: "Tạo nhiệm vụ" }).click();
+  await page.getByRole("button", { name: "Nhận nhiệm vụ" }).click();
+  await expect(page.locator("#learning-latest")).toContainText("3 buổi mỗi tuần");
   const result = await request.get(`/api/jobs/${jobId}/assessments`);
   await expect(result).toBeOK();
   expect(await result.json()).toMatchObject({
