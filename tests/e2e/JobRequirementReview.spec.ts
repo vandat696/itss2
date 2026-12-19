@@ -37,15 +37,19 @@ test("gợi ý JD, xác nhận nguồn, giải thích và giữ nguyên đánh g
   await page.getByRole("button", { name: "Xác nhận yêu cầu và xem mức độ phù hợp" }).click();
   await expect(page).toHaveURL(new RegExp(`/jobs/${jobId}/match$`));
   await expect(page.getByText("80%", { exact: true })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Phạm vi kết quả đánh giá" })).toContainText("3 / 5 tiêu chí đủ thông tin");
+  await expect(page.getByRole("region", { name: "Phạm vi kết quả đánh giá" })).toContainText("Đáp ứng 2 trong 3 yêu cầu đã đánh giá");
+  await expect(page.getByText("Cách tính điểm")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: /Thông tin cần bổ sung/ })).toBeVisible();
   await expect(page.getByText("Còn 2 tiêu chí cần bổ sung hoặc xác nhận", { exact: false })).toBeVisible();
   await expect(page.locator(".clarification-question")).toHaveCount(2);
   await expect(page.locator(".jd-source")).toHaveCount(5);
+  await page.locator("#assessment-MET summary").filter({ hasText: "HTML" }).click();
   await expect(page.getByText("Kỹ năng này xuất hiện trong hồ sơ đã khai báo (đã chuẩn hóa từ đồng nghĩa).", { exact: true })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("assessment-desktop.png"), fullPage: true });
   await page.getByLabel("Mức đáp ứng cho HTML", { exact: true }).selectOption("UNKNOWN");
   await page.getByRole("button", { name: "Lưu để xem sau", exact: true }).click();
   await expect(page.getByText("67%", { exact: true })).toBeVisible();
+  await page.locator("#assessment-UNKNOWN summary").filter({ hasText: "HTML" }).first().click();
   await expect(page.getByText("Bạn đã đánh dấu cần thêm thông tin trước khi kết luận tiêu chí này.", { exact: true })).toBeVisible();
   await page.goto("/journey");
   const result = page.locator(`a[href^="/jobs/${jobId}/match?assessment="]`);
@@ -58,6 +62,7 @@ test("gợi ý JD, xác nhận nguồn, giải thích và giữ nguyên đánh g
   await expect(page.getByText(/Hồ sơ hoặc yêu cầu tuyển dụng đã thay đổi sau lần đối chiếu này/)).toBeVisible();
   await expect(page.getByText("67%", { exact: true })).toBeVisible();
   const htmlItem = page.locator(".assessment-item").filter({ has: page.getByText("HTML", { exact: true }) });
+  await htmlItem.locator(":scope > summary").click();
   await htmlItem.getByText("Hồ sơ tại lần đối chiếu", { exact: true }).click();
   await expect(htmlItem.getByText("Kỹ năng đã khai báo: HTML.", { exact: true })).toBeVisible();
   await page.getByRole("link", { name: "Xem kết quả hiện tại", exact: true }).click();

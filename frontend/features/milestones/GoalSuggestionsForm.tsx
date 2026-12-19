@@ -19,6 +19,40 @@ type EditableGoal = SelectableGoal & {
   dueDate: string;
 };
 
+export function CriterionTask({ goal, assessmentId, criterionId, alreadyExists }: {
+  goal: GoalCandidate;
+  assessmentId: string;
+  criterionId: string;
+  alreadyExists: boolean;
+}) {
+  const t = useT();
+  return (
+    <section className="card stack">
+      <h2>{t(goal.title)}</h2>
+      <p>{t(goal.completionCriteria)}</p>
+      {alreadyExists ? (
+        <div className="actions">
+          <span>{t("Đã có trong hành trình")}</span>
+          <Link className="button primary" href="/journeys">{t("Xem hành trình")}</Link>
+        </div>
+      ) : (
+        <ActionForm action={saveSelectedGoals.bind(null, goal.jobId)}>
+          {(pending) => <>
+            <input type="hidden" name="assessment" value={assessmentId} />
+            <input type="hidden" name="criterion" value={criterionId} />
+            <Field label={t("Ngày dự kiến hoàn thành")}>
+              <input type="date" name="dueDate" defaultValue={goal.suggestedDueDate} />
+            </Field>
+            <button className="button primary" disabled={pending} type="submit">
+              <CheckSquare size={17} />{t("Nhận nhiệm vụ")}
+            </button>
+          </>}
+        </ActionForm>
+      )}
+    </section>
+  );
+}
+
 export function GoalSuggestionsForm({
   jobId, assessmentId, matchHref,
   candidates,

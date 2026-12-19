@@ -17,12 +17,12 @@ export default async function MyJourneysPage() {
           <GraduationCap size={20} aria-hidden="true" />{t("Chọn kỹ năng để học")}
         </Link>
         <Link className="button secondary rewards-link" href="/journeys/achievements">
-          <Trophy size={20} aria-hidden="true" />{t(`Thành tựu (${tree.achievements.length})`)}
+          <Trophy size={20} aria-hidden="true" />{t(`Thành tựu (${tree.achievementCount})`)}
         </Link>
         <Link className="button secondary" href="/journey">
           <BookOpen size={18} aria-hidden="true" />{t(" Nhật ký tiến bộ")}</Link>
       </div>
     </header>
-    <LevelMap {...tree} />
+    <LevelMap tasks={tree.tasks} />
   </div>;
 }

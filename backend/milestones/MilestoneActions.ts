@@ -34,7 +34,7 @@ export async function saveMilestone(id: string, draft: { journeyId?: string; ass
         },
       }, draft);
     journeyId = milestone.journeyId;
-    if (readLevel(milestone.learningDraft) || (milestone.type === "SKILL" && !journeyId)) {
+    if (readLevel(milestone.learningDraft)) {
       learningAnchor = intent === "delete" ? "levels"
         : "status" in milestone && milestone.status === "COMPLETED" ? "experience-latest" : "learning-latest";
     }
@@ -48,18 +48,20 @@ export async function saveMilestone(id: string, draft: { journeyId?: string; ass
 
 export async function startSkillPlan(_: ActionState, form: FormData): Promise<ActionState> {
   const user = await requireUser("/journeys/skills");
+  let milestoneId: string;
   try {
     const skill = input(form, "skill");
-    await writeMilestone(user.id, "", {
+    const milestone = await writeMilestone(user.id, "", {
       title: skill,
       targetSkill: skill,
       type: "SKILL",
       dueDate: input(form, "dueDate") || null,
     });
+    milestoneId = milestone.id;
   } catch (error) {
     return formFailure(error);
   }
   revalidatePath("/journey");
   revalidatePath("/journeys");
-  redirect("/journeys#learning-latest");
+  redirect(`/milestones/${milestoneId}`);
 }

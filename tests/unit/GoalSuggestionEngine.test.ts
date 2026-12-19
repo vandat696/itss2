@@ -1,6 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { generateGoalCandidates, isDuplicateMilestone } from "@/shared/milestones/GoalSuggestionEngine";
+import { criterionGoal, generateGoalCandidates, isDuplicateMilestone } from "@/shared/milestones/GoalSuggestionEngine";
 import type { Item } from "@/shared/matching/JobMatchingRules";
+
+it("chỉ tạo nhiệm vụ cho tiêu chí còn thiếu hoặc cần xác nhận", () => {
+  const item: Item = { id: "1", kind: "SKILL", type: "REQUIRED", value: "React", outcome: "GAP" };
+  expect(criterionGoal("job", "Dev", item)).toMatchObject({ type: "SKILL", targetSkill: "React" });
+  expect(criterionGoal("job", "Dev", { ...item, outcome: "MET" })).toBeNull();
+  const task = criterionGoal("job", "Dev", { ...item, type: "UNCLEAR", outcome: "UNKNOWN" });
+  expect(task).toMatchObject({ type: "CLARIFY", targetSkill: "" });
+  expect(criterionGoal("job", "Dev", { ...item, kind: "SESSIONS", value: "3" }))
+    .toMatchObject({ type: "RESEARCH", title: "Bổ sung · 3 buổi mỗi tuần" });
+});
 
 describe("bộ sinh gợi ý cột mốc từ kỹ năng còn thiếu (Phương án B)", () => {
   it("sinh một bài học cho mỗi kỹ năng thiếu kèm lý do + tiêu chí hoàn thành", () => {

@@ -26,7 +26,7 @@ export default async function MilestonePage({ params, searchParams }: { params: 
     job: job.id, assessment: assessment.id, title: query.title ?? "", type: query.type ?? "",
   })}` : "";
   const level = readLevel(milestone?.learningDraft);
-  const fromTree = Boolean(level || (milestone?.type === "SKILL" && !journeyId));
+  const fromTree = Boolean(level);
   const back = fromTree ? "/journeys#levels" : journeyId ? `/journeys/${journeyId}${suggestion}`
     : fromMatch ? `/jobs/${job.id}/match${assessment ? `?assessment=${assessment.id}` : ""}` : "/journey";
   const type = milestoneTypes.find((item) => item === query.type) ?? "RESEARCH";

@@ -11,7 +11,7 @@ import { db } from "@/backend/database/PrismaClient";
 import { visibleJobsWhere } from "@/backend/jobs/JobPostingQueries";
 import { ActionState, FormError, formFailure, input, long, required, short } from "@/shared/FormValidation";
 import { itemSchema } from "@/backend/matching/AssessmentData";
-import { generateGoalCandidates, isDuplicateMilestone } from "@/shared/milestones/GoalSuggestionEngine";
+import { criterionGoal, generateGoalCandidates, isDuplicateMilestone } from "@/shared/milestones/GoalSuggestionEngine";
 import { validDueDate } from "@/shared/milestones/MilestoneRules";
 
 const selectedGoalSchema = z.object({
@@ -29,24 +29,29 @@ const selectedGoalSchema = z.object({
     .default(""),
 });
 
+function selectedSkills(form: FormData) {
+  const raw = input(form, "selectedGoals");
+  let parsedJson: unknown;
+  try {
+    parsedJson = JSON.parse(raw);
+  } catch {
+    throw new FormError("Dữ liệu mục tiêu gửi lên không hợp lệ.");
+  }
+  const parsedList = z
+    .array(selectedGoalSchema)
+    .min(1, "Hãy chọn ít nhất 1 mục tiêu gợi ý trước khi lưu.")
+    .safeParse(parsedJson);
+  if (!parsedList.success) {
+    throw new FormError(parsedList.error.issues[0]?.message ?? "Hãy kiểm tra lại các mục tiêu đã chọn.");
+  }
+  return parsedList.data;
+}
+
 export async function saveSelectedGoals(jobId: string, _: ActionState, form: FormData): Promise<ActionState> {
   const user = await requireUser(`/jobs/${jobId}/goals`);
   try {
-    const raw = input(form, "selectedGoals");
-    let parsedJson: unknown;
-    try {
-      parsedJson = JSON.parse(raw);
-    } catch {
-      throw new FormError("Dữ liệu mục tiêu gửi lên không hợp lệ.");
-    }
-    const parsedList = z
-      .array(selectedGoalSchema)
-      .min(1, "Hãy chọn ít nhất 1 mục tiêu gợi ý trước khi lưu.")
-      .safeParse(parsedJson);
-    if (!parsedList.success) {
-      throw new FormError(parsedList.error.issues[0]?.message ?? "Hãy kiểm tra lại các mục tiêu đã chọn.");
-    }
-
+    const criterionId = input(form, "criterion");
+    const selected = criterionId ? [] : selectedSkills(form);
     const assessmentId = input(form, "assessment");
     await db.$transaction(async (tx) => {
       // Serialize new branches with completion of the last active level.
@@ -60,10 +65,19 @@ export async function saveSelectedGoals(jobId: string, _: ActionState, form: For
         where: { id: assessmentId, jobId, userId: user.id }, select: { items: true },
       });
       if (!assessment) throw new FormError("Hãy đối chiếu JD trước khi nhận bài học.");
-      const suggested = generateGoalCandidates({ jobId, jobTitle: job.title, items: itemSchema.parse(assessment.items) });
-      if (parsedList.data.some(goal => !suggested.missingSkills.includes(goal.targetSkill))) {
-        throw new FormError("Gợi ý đã thay đổi. Hãy mở lại kết quả đối chiếu.");
+      const items = itemSchema.parse(assessment.items);
+      const criterion = items.find(item => item.id === criterionId);
+      const task = criterion && criterionGoal(jobId, job.title, criterion);
+      if (criterionId && !task) throw new FormError("Gợi ý đã thay đổi. Hãy mở lại kết quả đối chiếu.");
+      const dueDate = input(form, "dueDate");
+      if (task && dueDate && !validDueDate(dueDate)) throw new FormError("Hạn hoàn thành không hợp lệ (YYYY-MM-DD).");
+      if (!task) {
+        const suggested = generateGoalCandidates({ jobId, jobTitle: job.title, items });
+        if (selected.some(goal => !suggested.missingSkills.includes(goal.targetSkill))) {
+          throw new FormError("Gợi ý đã thay đổi. Hãy mở lại kết quả đối chiếu.");
+        }
       }
+      const requested = task ? [{ ...task, dueDate }] : selected;
 
       const existing = await tx.milestone.findMany({
         where: { userId: user.id },
@@ -77,7 +91,7 @@ export async function saveSelectedGoals(jobId: string, _: ActionState, form: For
       const active = existing.find(item => item.status === "OPEN" && readLevel(item.learningDraft));
       const stage = readLevel(active?.learningDraft)?.stage ?? randomUUID();
       const known = existing.map(({ title, type, targetSkill, jobId }) => ({ title, type, targetSkill, jobId }));
-      const goals = parsedList.data.filter(goal => {
+      const goals = requested.filter(goal => {
         const candidate = { ...goal, jobId };
         if (isDuplicateMilestone(known, candidate)) return false;
         known.push(candidate);
@@ -103,6 +117,7 @@ export async function saveSelectedGoals(jobId: string, _: ActionState, form: For
     return formFailure(error);
   }
 
+  revalidatePath(`/jobs/${jobId}/goals`);
   revalidatePath("/journey");
   revalidatePath("/journeys");
   redirect("/journeys#learning-latest");
