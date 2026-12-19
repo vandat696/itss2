@@ -2,13 +2,14 @@
 
 import { useT } from "@/frontend/i18n/useT";
 import { useRef, useState } from "react";
-import { FileSearch, UploadCloud } from "lucide-react";
+import { FileSearch, Sparkles, Undo2, UploadCloud } from "lucide-react";
 import { SectionTitle } from "@/frontend/components/SharedUi";
 import type { CvExtractionResult } from "@/shared/career/CareerTypes";
 import { maxCvSizeBytes } from "@/shared/profile/CvUploadRules";
 
 export type CvApplyDraft = {
   major?: string;
+  year?: string;
   skills?: string;
   months?: string;
   experience?: string;
@@ -17,53 +18,60 @@ export type CvApplyDraft = {
 
 const labels: Record<keyof CvApplyDraft, string> = {
   major: "Chuyên ngành",
+  year: "Khóa / Năm học",
   skills: "Kỹ năng",
   months: "Số tháng kinh nghiệm",
   experience: "Kinh nghiệm",
   projects: "Dự án cá nhân",
 };
 
-export function CvImport({ onApply, title = "CV đính kèm (PDF / DOCX)" }: {
+export function CvImport({
+  onApply,
+  onUndo,
+  canUndo = false,
+  title = "CV đính kèm (PDF / DOCX)",
+}: {
   onApply: (draft: CvApplyDraft) => number;
+  onUndo?: () => void;
+  canUndo?: boolean;
   title?: string;
 }) {
   const t = useT();
   const fileInput = useRef<HTMLInputElement>(null);
   const inFlight = useRef<AbortController | null>(null);
   const [file, setFile] = useState<File>();
-  const [draft, setDraft] = useState<CvApplyDraft>();
+  const [appliedDraft, setAppliedDraft] = useState<CvApplyDraft>();
+  const [usedAi, setUsedAi] = useState(false);
   const [warnings, setWarnings] = useState<string[]>([]);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
 
-  const select = (next?: File) => {
+  async function readCv(targetFile?: File) {
+    const activeFile = targetFile ?? file;
+    if (!activeFile) return;
+
     inFlight.current?.abort();
     inFlight.current = null;
-    setFile(next);
-    setDraft(undefined);
-    setWarnings([]);
-    setMessage("");
-    setError("");
-    setPending(false);
-  };
 
-  async function readCv() {
-    if (!file || inFlight.current) return;
-    if (file.size > maxCvSizeBytes) {
+    if (activeFile.size > maxCvSizeBytes) {
       setError("CV vượt quá 5 MB. Hãy chọn tệp nhỏ hơn hoặc nhập thủ công.");
+      setPending(false);
       return;
     }
+
     const controller = new AbortController();
     inFlight.current = controller;
-    setDraft(undefined);
+    setAppliedDraft(undefined);
+    setUsedAi(false);
     setWarnings([]);
     setMessage("");
     setError("");
     setPending(true);
+
     try {
       const formData = new FormData();
-      formData.append("cv", file);
+      formData.append("cv", activeFile);
       const response = await fetch("/api/profile/extract-cv", {
         method: "POST",
         body: formData,
@@ -75,18 +83,27 @@ export function CvImport({ onApply, title = "CV đính kèm (PDF / DOCX)" }: {
         setError(data.error ?? "Chưa đọc được CV. Hãy thử lại hoặc nhập thủ công.");
         return;
       }
+
       setWarnings(data.warnings ?? []);
+      setUsedAi(Boolean(data.usedAi));
+
       const extracted = data.extracted;
       const nextDraft: CvApplyDraft = {};
       if (extracted?.major) nextDraft.major = extracted.major;
+      if (extracted?.year) nextDraft.year = extracted.year;
       if (extracted?.skills?.length) nextDraft.skills = extracted.skills.join(", ");
       if (extracted?.months !== undefined && extracted.months !== null) nextDraft.months = String(extracted.months);
       if (extracted?.experienceSnippet) nextDraft.experience = extracted.experienceSnippet;
       if (extracted?.projectsSnippet) nextDraft.projects = extracted.projectsSnippet;
 
       if (Object.keys(nextDraft).length > 0) {
-        setDraft(nextDraft);
-        setMessage("Kiểm tra nội dung trích xuất trước khi điền vào hồ sơ (chỉ điền vào các ô còn trống).");
+        const count = onApply(nextDraft);
+        setAppliedDraft(nextDraft);
+        setMessage(
+          count > 0
+            ? `Đã tự động điền ${count} trường từ CV vào biểu mẫu. Hãy kiểm tra lại trước khi lưu.`
+            : "Đã trích xuất thông tin từ CV. Bạn có thể chỉnh lại trực tiếp bên dưới.",
+        );
       } else {
         setMessage(
           data.rawTextLength
@@ -104,9 +121,24 @@ export function CvImport({ onApply, title = "CV đính kèm (PDF / DOCX)" }: {
     }
   }
 
+  const select = (next?: File) => {
+    inFlight.current?.abort();
+    inFlight.current = null;
+    setFile(next);
+    setAppliedDraft(undefined);
+    setUsedAi(false);
+    setWarnings([]);
+    setMessage("");
+    setError("");
+    setPending(false);
+    if (next) {
+      void readCv(next);
+    }
+  };
+
   return (
     <section className="card stack">
-      <SectionTitle detail={t("Hỗ trợ tệp CV PDF (có text, tối đa 12 trang) hoặc DOCX tối đa 5 MB để điền nhanh, hoặc nhập thủ công bên dưới.")}>
+      <SectionTitle detail={t("Hỗ trợ tệp CV PDF (có text, tối đa 12 trang) hoặc DOCX tối đa 5 MB. Hệ thống sẽ tự động phân tích và điền nhanh vào biểu mẫu.")}>
         {t(title)}
       </SectionTitle>
       <label className="upload">
@@ -120,20 +152,38 @@ export function CvImport({ onApply, title = "CV đính kèm (PDF / DOCX)" }: {
           onChange={(event) => select(event.target.files?.[0])}
         />
       </label>
-      {file && (
+      {(file || canUndo) && (
         <div className="actions">
-          <button type="button" className="button secondary" disabled={pending} onClick={readCv}>
-            <FileSearch size={16} aria-hidden="true" />
-            {t(pending ? "Đang đọc CV…" : "Gợi ý thông tin từ CV")}
-          </button>
-          <button
-            type="button"
-            className="button quiet"
-            onClick={() => {
-              if (fileInput.current) fileInput.current.value = "";
-              select();
-            }}
-          >{t("Bỏ tệp đã chọn")}</button>
+          {file && (
+            <>
+              <button type="button" className="button secondary" disabled={pending} onClick={() => void readCv(file)}>
+                <FileSearch size={16} aria-hidden="true" />
+                {t(pending ? "Đang phân tích CV…" : "Phân tích lại CV")}
+              </button>
+              <button
+                type="button"
+                className="button quiet"
+                onClick={() => {
+                  if (fileInput.current) fileInput.current.value = "";
+                  select();
+                }}
+              >{t("Bỏ tệp đã chọn")}</button>
+            </>
+          )}
+          {canUndo && onUndo && (
+            <button
+              type="button"
+              className="button secondary"
+              onClick={() => {
+                onUndo();
+                setAppliedDraft(undefined);
+                setMessage("Đã hoàn tác về thông tin trước khi nhập CV.");
+              }}
+            >
+              <Undo2 size={16} aria-hidden="true" />
+              {t("Hoàn tác")}
+            </button>
+          )}
         </div>
       )}
       {error && (
@@ -148,34 +198,27 @@ export function CvImport({ onApply, title = "CV đính kèm (PDF / DOCX)" }: {
           ))}
         </ul>
       )}
-      {message && (
-        <p role="status" className="muted">
-          {t(message)}
-        </p>
+      {(message || usedAi) && (
+        <div className="ai-cv-status-row" role="status">
+          {usedAi && (
+            <span className="ai-badge">
+              <Sparkles size={13} aria-hidden="true" />
+              {t("Đã phân tích bằng AI")}
+            </span>
+          )}
+          {message && <p className="muted">{t(message)}</p>}
+        </div>
       )}
-      {draft && (
+      {appliedDraft && (
         <div className="preview-block stack compact">
           <dl className="draft-values">
-            {Object.entries(draft).map(([key, value]) => (
+            {Object.entries(appliedDraft).map(([key, value]) => (
               <div key={key}>
                 <dt>{t(labels[key as keyof CvApplyDraft])}</dt>
                 <dd>{value}</dd>
               </div>
             ))}
           </dl>
-          <button
-            type="button"
-            className="button primary fit"
-            onClick={() => {
-              const count = onApply(draft);
-              setDraft(undefined);
-              setMessage(
-                count
-                  ? `Đã điền ${count} trường còn trống. Bạn có thể chỉnh lại trước khi lưu.`
-                  : "Các trường tương ứng đã có nội dung. Bạn có thể chỉnh trực tiếp bên dưới.",
-              );
-            }}
-          >{t("Điền vào các ô trống")}</button>
         </div>
       )}
     </section>

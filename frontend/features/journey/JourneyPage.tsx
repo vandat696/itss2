@@ -3,8 +3,10 @@ import { getT } from "@/backend/i18n/getT";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { requireUser } from "@/backend/auth/Session";
+import { deleteGrowthRecord } from "@/backend/journey/GrowthRecordActions";
 import { readJourney, type Journey } from "@/backend/journey/JourneyQueries";
 import { Back, dateLabel, Heading, RowLink, SectionTitle } from "@/frontend/components/SharedUi";
+import "@/frontend/styles/JourneyEnhance.css";
 import { singleValues, type SearchParams } from "@/frontend/routing/SearchParams";
 import { JourneyMilestoneList } from "./JourneyMilestoneList";
 import { JourneyActivitySidebar } from "./JourneyActivitySidebar";
@@ -103,7 +105,7 @@ export default async function JourneyPage({ searchParams }: { searchParams: Prom
             milestones={journey.milestones.map((m) => ({ id: m.id, title: m.title }))}
             jobs={journey.assessedJobs.map((j) => ({ id: j.id, title: j.title, company: j.company }))}
           />
-          <GrowthTimeline records={journey.growthRecords} />
+          <GrowthTimeline records={journey.growthRecords} onDelete={deleteGrowthRecord} />
           <AssessmentHistory jobs={journey.assessedJobs} />
         </div>
         <JourneyActivitySidebar journey={journey} />

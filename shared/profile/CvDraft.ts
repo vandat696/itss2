@@ -1,4 +1,4 @@
-export type CvDraft = { major?: string; skills?: string; experience?: string; projects?: string };
+export type CvDraft = { major?: string; year?: string; skills?: string; months?: string; experience?: string; projects?: string };
 
 const sections: [keyof CvDraft, RegExp][] = [
   ["major", /^(?:chuyên ngành|ngành học|major|field of study)(?:\s*[:：]\s*(.*))?$/iu],

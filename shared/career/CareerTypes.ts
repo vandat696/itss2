@@ -52,12 +52,15 @@ export type CvExtractionResult = {
   warnings: string[];
   extracted: {
     major?: string;
+    year?: string;
     skills: string[];
     months?: number | null;
     experienceSnippet?: string;
     projectsSnippet?: string;
   };
   rawTextLength: number;
+  usedAi?: boolean;
+  rawTextPreview?: string;
 };
 
 export type EvaluationApiResult = {

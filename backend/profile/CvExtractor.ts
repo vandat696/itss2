@@ -1,10 +1,37 @@
 import mammoth from "mammoth";
 import { extractText, getDocumentProxy } from "unpdf";
-import { extractMajorFromText, extractSkillsFromText, plainText } from "@/shared/matching/SkillDictionary";
+import { z } from "zod";
+import { buildCvExtractionPrompts } from "@/backend/ai/AiPrompts";
+import { generateJson, hasGeminiApiKey } from "@/backend/ai/GeminiClient";
+import {
+  canonicalMajor,
+  dedupeCanonicalSkills,
+  extractMajorFromText,
+  extractSkillsFromText,
+  plainText,
+} from "@/shared/matching/SkillDictionary";
 import type { CvExtractionResult } from "@/shared/career/CareerTypes";
 import { maxCvPages, type SupportedCvType } from "@/shared/profile/CvUploadRules";
 
 const MIN_READABLE_CHARS = 30;
+const MAX_INLINE_PDF_BYTES = 4 * 1024 * 1024;
+const MIN_INLINE_PDF_BYTES = 100;
+
+const aiCvSchema = z.object({
+  major: z.string().nullable().optional(),
+  year: z.string().nullable().optional(),
+  skills: z.array(z.string()).default([]),
+  months: z.number().nullable().optional(),
+  experienceSnippet: z.string().nullable().optional(),
+  projectsSnippet: z.string().nullable().optional(),
+});
+
+function cleanTextField(value: string | null | undefined, maxLength: number): string | undefined {
+  if (typeof value !== "string") return undefined;
+  const trimmed = value.replace(/\u0000/g, "").trim();
+  if (!trimmed || /^null$/i.test(trimmed)) return undefined;
+  return trimmed.slice(0, maxLength);
+}
 
 function extractExplicitMonths(rawText: string): number | undefined {
   const normalized = plainText(rawText);
@@ -88,13 +115,118 @@ export function extractProfileFromCvText(
   };
 }
 
+function mergeAiWithBaseline(
+  baseline: CvExtractionResult,
+  ai: z.infer<typeof aiCvSchema>,
+  rawTextPreview?: string,
+): CvExtractionResult {
+  const aiMajorRaw = cleanTextField(ai.major, 160);
+  const major = (aiMajorRaw ? canonicalMajor(aiMajorRaw) : undefined) ?? baseline.extracted.major;
+  const year = cleanTextField(ai.year, 80) ?? baseline.extracted.year;
+  const skills = dedupeCanonicalSkills([
+    ...ai.skills.map((skill) => skill.trim()).filter((skill) => skill && skill.length <= 120),
+    ...baseline.extracted.skills,
+  ]).slice(0, 60);
+
+  let months: number | undefined = baseline.extracted.months ?? undefined;
+  if (typeof ai.months === "number" && Number.isFinite(ai.months)) {
+    const rounded = Math.round(ai.months);
+    if (rounded >= 0 && rounded <= 600) months = rounded;
+  }
+
+  const experienceSnippet = cleanTextField(ai.experienceSnippet, 1500) ?? baseline.extracted.experienceSnippet;
+  const projectsSnippet = cleanTextField(ai.projectsSnippet, 1500) ?? baseline.extracted.projectsSnippet;
+
+  const warnings: string[] = [];
+  if (!major) warnings.push("Không tìm thấy tên chuyên ngành rõ ràng trong CV — giữ trống để bạn tự nhập.");
+  if (!skills.length) warnings.push("Chưa nhận diện được kỹ năng rõ ràng trong CV — bạn có thể bổ sung thủ công.");
+  if (months === undefined) warnings.push("Không tự suy diễn số tháng kinh nghiệm khi CV chưa ghi rõ.");
+
+  const hasAnyField = Boolean(
+    major || year || skills.length || months !== undefined || experienceSnippet || projectsSnippet,
+  );
+
+  return {
+    status: hasAnyField ? "EXTRACTED" : "NEEDS_MANUAL",
+    fileName: baseline.fileName,
+    fileType: baseline.fileType,
+    warnings,
+    extracted: {
+      major,
+      year,
+      skills,
+      months,
+      experienceSnippet,
+      projectsSnippet,
+    },
+    rawTextLength: baseline.rawTextLength,
+    usedAi: true,
+    rawTextPreview,
+  };
+}
+
+async function tryAiExtraction(
+  baseline: CvExtractionResult,
+  buffer: Buffer,
+  fileType: SupportedCvType,
+  rawText: string,
+  rawTextPreview?: string,
+): Promise<CvExtractionResult> {
+  if (!hasGeminiApiKey()) {
+    return { ...baseline, usedAi: false, rawTextPreview };
+  }
+
+  const compactLength = rawText.replace(/\s+/g, "").length;
+  const canUseText = compactLength >= MIN_READABLE_CHARS;
+  const canUseInlinePdf =
+    !canUseText &&
+    fileType === "pdf" &&
+    buffer.length > MIN_INLINE_PDF_BYTES &&
+    buffer.length <= MAX_INLINE_PDF_BYTES;
+
+  if (!canUseText && !canUseInlinePdf) {
+    return { ...baseline, usedAi: false, rawTextPreview };
+  }
+
+  try {
+    const prompts = buildCvExtractionPrompts({
+      rawText: canUseText ? rawText : undefined,
+      hasInlinePdf: canUseInlinePdf,
+    });
+    const aiData = await generateJson({
+      systemPrompt: prompts.systemPrompt,
+      userPrompt: prompts.userPrompt,
+      schema: aiCvSchema,
+      temperature: 0.1,
+      inlineData: canUseInlinePdf
+        ? {
+            mimeType: "application/pdf",
+            data: buffer.toString("base64"),
+          }
+        : undefined,
+    });
+    return mergeAiWithBaseline(baseline, aiData, rawTextPreview);
+  } catch {
+    return {
+      ...baseline,
+      usedAi: false,
+      rawTextPreview,
+      warnings: [
+        ...baseline.warnings,
+        "Chưa dùng được phân tích AI nên hệ thống tạm trích xuất cơ bản từ CV.",
+      ],
+    };
+  }
+}
+
 export async function extractCvFromBuffer(
   buffer: Buffer,
   fileName: string,
   fileType: SupportedCvType,
 ): Promise<CvExtractionResult> {
+  let rawText = "";
+  let parseFailed = false;
   try {
-    let rawText = "";
     if (fileType === "docx") {
       const result = await mammoth.extractRawText({ buffer });
       rawText = result.value ?? "";
@@ -112,6 +244,7 @@ export async function extractCvFromBuffer(
             warnings: [`Có thể đọc CV PDF tối đa ${maxCvPages} trang. Bạn vẫn có thể nhập thủ công.`],
             extracted: { skills: [] },
             rawTextLength: 0,
+            usedAi: false,
           };
         }
         const { text } = await extractText(pdf, { mergePages: true });
@@ -120,9 +253,15 @@ export async function extractCvFromBuffer(
         await pdf.loadingTask.destroy();
       }
     }
-    return extractProfileFromCvText(rawText, fileName, fileType);
   } catch {
-    return {
+    parseFailed = true;
+  }
+
+  const cleaned = rawText.replace(/\u0000/g, "").trim();
+  const rawTextPreview = cleaned ? cleaned.slice(0, 500) : undefined;
+
+  if (parseFailed) {
+    const fallback: CvExtractionResult = {
       status: "NEEDS_MANUAL",
       fileName,
       fileType,
@@ -131,6 +270,11 @@ export async function extractCvFromBuffer(
       ],
       extracted: { skills: [] },
       rawTextLength: 0,
+      usedAi: false,
     };
+    return tryAiExtraction(fallback, buffer, fileType, "", undefined);
   }
+
+  const baseline = extractProfileFromCvText(cleaned, fileName, fileType);
+  return tryAiExtraction(baseline, buffer, fileType, cleaned, rawTextPreview);
 }

@@ -6,7 +6,7 @@ import { db } from "@/backend/database/PrismaClient";
 import { FormError, long, short, validate } from "@/shared/FormValidation";
 import { dedupeCanonicalSkills } from "@/shared/matching/SkillDictionary";
 import { resolveImmutableBaseline } from "@/shared/profile/BaselineProfileRules";
-import { slotsSchema, skillsSchema } from "./ProfileData";
+import { safeSkills, safeSlots, slotsSchema } from "./ProfileData";
 import { cvDirectory } from "./CvStorage";
 import { validatedCvFile } from "./CvValidation";
 
@@ -38,12 +38,12 @@ export async function readBaseline(userId: string) {
     const profile = {
       major: row.major,
       year: row.year,
-      skills: skillsSchema.parse(row.skills),
+      skills: safeSkills(row.skills),
       experience: row.experience,
       months: row.months,
       projects: row.projects,
-      availability: slotsSchema.parse(row.availability),
-      classSchedule: slotsSchema.parse(row.classSchedule),
+      availability: safeSlots(row.availability),
+      classSchedule: safeSlots(row.classSchedule),
       weeklySessions: row.weeklySessions,
     };
     return {
@@ -64,7 +64,7 @@ export async function readBaseline(userId: string) {
   return {
     createdAt: legacy.createdAt,
     detail: legacy.detail,
-    skills: skillsSchema.parse(legacy.skills ?? []),
+    skills: safeSkills(legacy.skills),
     hasCv: legacy.detail.startsWith("CV:"),
     profile: profileSchema.safeParse(legacy.profileSnapshot).data ?? null,
   };
@@ -113,12 +113,12 @@ export async function writeProfile(
             profileId: existingBaselineRow.profileId,
             major: existingBaselineRow.major,
             year: existingBaselineRow.year,
-            skills: skillsSchema.parse(existingBaselineRow.skills),
+            skills: safeSkills(existingBaselineRow.skills),
             experience: existingBaselineRow.experience,
             months: existingBaselineRow.months,
             projects: existingBaselineRow.projects,
-            availability: slotsSchema.parse(existingBaselineRow.availability),
-            classSchedule: slotsSchema.parse(existingBaselineRow.classSchedule),
+            availability: safeSlots(existingBaselineRow.availability),
+            classSchedule: safeSlots(existingBaselineRow.classSchedule),
             weeklySessions: existingBaselineRow.weeklySessions,
             hasCv: existingBaselineRow.hasCv,
             createdAt: existingBaselineRow.createdAt,

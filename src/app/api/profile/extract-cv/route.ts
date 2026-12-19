@@ -43,7 +43,11 @@ export const POST = (request: Request) =>
     const result = await extractCvFromBuffer(buffer, fileName, fileType);
     const draft: CvDraft = {};
     if (result.extracted.major) draft.major = result.extracted.major;
+    if (result.extracted.year) draft.year = result.extracted.year;
     if (result.extracted.skills.length) draft.skills = result.extracted.skills.join(", ");
+    if (result.extracted.months !== undefined && result.extracted.months !== null) {
+      draft.months = String(result.extracted.months);
+    }
     if (result.extracted.experienceSnippet) draft.experience = result.extracted.experienceSnippet;
     if (result.extracted.projectsSnippet) draft.projects = result.extracted.projectsSnippet;
 
@@ -51,5 +55,7 @@ export const POST = (request: Request) =>
       ...result,
       draft,
       hasText: result.rawTextLength > 0,
+      usedAi: Boolean(result.usedAi),
+      rawTextPreview: result.rawTextPreview,
     });
   });

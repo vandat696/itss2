@@ -1,7 +1,7 @@
 "use client";
 
 import { useT } from "@/frontend/i18n/useT";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Plus, Trash2 } from "lucide-react";
 import type { Profile } from "@/backend/profile/ProfileData";
@@ -11,20 +11,36 @@ import { Field, SectionTitle } from "@/frontend/components/SharedUi";
 import { days, dayLabel, Slot } from "@/shared/matching/JobMatchingRules";
 import type { ActionState } from "@/shared/FormValidation";
 import { maxCvSizeBytes } from "@/shared/profile/CvUploadRules";
-import { CvImport } from "./CvImport";
+import { CvImport, type CvApplyDraft } from "./CvImport";
+
+type ProfileFields = {
+  major: string;
+  year: string;
+  skills: string;
+  months: string;
+  experience: string;
+  projects: string;
+};
 
 export function ProfileForm({ profile, origin, onboarding, updatingCv }: { profile: Profile | null; origin: string; onboarding: boolean; updatingCv: boolean }) {
   const t = useT();
   const [reviewing, setReviewing] = useState(false);
-  const [fields, setFields] = useState({
+  const [fields, setFields] = useState<ProfileFields>({
     major: profile?.major ?? "",
+    year: profile?.year ?? "",
     skills: profile?.skills.join(", ") ?? "",
     months: profile?.months !== null && profile?.months !== undefined ? String(profile.months) : "",
     experience: profile?.experience ?? "",
     projects: profile?.projects ?? "",
   });
+  const fieldsRef = useRef<ProfileFields>(fields);
+  useEffect(() => {
+    fieldsRef.current = fields;
+  }, [fields]);
+  const [previousFields, setPreviousFields] = useState<ProfileFields | null>(null);
   const { skills } = fields;
-  const edit = (name: keyof typeof fields, value: string) => setFields((current) => ({ ...current, [name]: value }));
+  const edit = (name: keyof ProfileFields, value: string) =>
+    setFields((current) => ({ ...current, [name]: value }));
   const [slots, setSlots] = useState<(Slot & { key: number })[]>(() =>
     (profile?.availability ?? []).map((slot, key) => ({ ...slot, key })),
   );
@@ -32,6 +48,29 @@ export function ProfileForm({ profile, origin, onboarding, updatingCv }: { profi
     (profile?.classSchedule ?? []).map((slot, index) => ({ ...slot, key: 100 + index })),
   );
   const [nextKey, setNextKey] = useState(200);
+
+  function applyDraft(draft: CvApplyDraft): number {
+    const updates: Partial<ProfileFields> = {};
+    const keys: (keyof CvApplyDraft)[] = ["major", "year", "skills", "months", "experience", "projects"];
+    for (const key of keys) {
+      const value = draft[key];
+      if (typeof value === "string" && value.trim().length > 0) {
+        updates[key] = value;
+      }
+    }
+    const count = Object.keys(updates).length;
+    if (count > 0) {
+      setPreviousFields((prev) => prev ?? fieldsRef.current);
+      setFields((current) => ({ ...current, ...updates }));
+    }
+    return count;
+  }
+
+  function undoDraft() {
+    if (!previousFields) return;
+    setFields(previousFields);
+    setPreviousFields(null);
+  }
 
   async function submitProfile(previous: ActionState, data: FormData) {
     if (onboarding && !reviewing) return previous;
@@ -52,15 +91,9 @@ export function ProfileForm({ profile, origin, onboarding, updatingCv }: { profi
           <div id="profile-cv" hidden={onboarding && reviewing}>
             <CvImport
               title={t(onboarding ? "Tải CV của bạn" : undefined)}
-              onApply={(draft) => {
-                const additions = Object.fromEntries(
-                  Object.entries(draft).filter(
-                    ([key, value]) => value && !fields[key as keyof typeof fields].trim(),
-                  ),
-                );
-                setFields({ ...fields, ...additions });
-                return Object.keys(additions).length;
-              }}
+              onApply={applyDraft}
+              onUndo={undoDraft}
+              canUndo={previousFields !== null}
             />
             {onboarding && (
               <button className="button primary" type="button" onClick={() => setReviewing(true)}>{t("Xác nhận hồ sơ")}</button>
@@ -80,7 +113,12 @@ export function ProfileForm({ profile, origin, onboarding, updatingCv }: { profi
                     />
                   </Field>
                   <Field label={t("Khóa / Năm học")}>
-                    <input name="year" defaultValue={profile?.year} placeholder={t("Ví dụ: Năm 3")} />
+                    <input
+                      name="year"
+                      value={fields.year}
+                      onChange={(event) => edit("year", event.target.value)}
+                      placeholder={t("Ví dụ: Năm 3")}
+                    />
                   </Field>
                 </div>
                 <Field label={t("Kỹ năng")} help={t("Phân cách bằng dấu phẩy.")}>

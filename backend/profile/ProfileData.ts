@@ -13,6 +13,24 @@ export const slotSchema = z
 export const slotsSchema = z.array(slotSchema).max(28);
 export const skillsSchema = z.array(z.string());
 
+export function safeSkills(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter((item): item is string => typeof item === "string");
+}
+
+export function safeSlots(value: unknown): Array<z.infer<typeof slotSchema>> {
+  if (!Array.isArray(value)) return [];
+  const valid: Array<z.infer<typeof slotSchema>> = [];
+  for (const item of value) {
+    const parsed = slotSchema.safeParse(item);
+    if (parsed.success) {
+      valid.push(parsed.data);
+      if (valid.length >= 28) break;
+    }
+  }
+  return valid;
+}
+
 export async function readProfile(userId: string) {
   const profile = await db.studentProfile.findUnique({
     where: { userId },
@@ -32,12 +50,12 @@ export async function readProfile(userId: string) {
         profileId: profile.baseline.profileId,
         major: profile.baseline.major,
         year: profile.baseline.year,
-        skills: skillsSchema.parse(profile.baseline.skills),
+        skills: safeSkills(profile.baseline.skills),
         experience: profile.baseline.experience,
         months: profile.baseline.months,
         projects: profile.baseline.projects,
-        availability: slotsSchema.parse(profile.baseline.availability),
-        classSchedule: slotsSchema.parse(profile.baseline.classSchedule),
+        availability: safeSlots(profile.baseline.availability),
+        classSchedule: safeSlots(profile.baseline.classSchedule),
         weeklySessions: profile.baseline.weeklySessions,
         hasCv: profile.baseline.hasCv,
         createdAt: profile.baseline.createdAt,
@@ -46,9 +64,9 @@ export async function readProfile(userId: string) {
 
   return {
     ...profile,
-    skills: skillsSchema.parse(profile.skills),
-    availability: slotsSchema.parse(profile.availability),
-    classSchedule: slotsSchema.parse(profile.classSchedule),
+    skills: safeSkills(profile.skills),
+    availability: safeSlots(profile.availability),
+    classSchedule: safeSlots(profile.classSchedule),
     baseline,
   };
 }

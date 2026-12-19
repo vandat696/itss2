@@ -2,7 +2,7 @@ import { z } from "zod";
 import type { ProgressRecord } from "@prisma/client";
 import { achievementSchema, readLevel } from "@/shared/milestones/Level";
 import { db } from "@/backend/database/PrismaClient";
-import { skillsSchema } from "@/backend/profile/ProfileData";
+import { safeSkills } from "@/backend/profile/ProfileData";
 import type { ExperienceNode } from "@/shared/journey/ExperienceTree";
 
 function collectAchievements(records: Pick<ProgressRecord, "id" | "milestoneId" | "learningResult">[]) {
@@ -50,10 +50,10 @@ export async function readExperienceTree(userId: string) {
   const learningIds = new Set(milestones.filter(item => item.type === "SKILL" || readLevel(item.learningDraft)).map(item => item.id));
   const nodes: ExperienceNode[] = [];
 
-  let previousSkills = skillsSchema.parse(initial?.skills ?? []);
+  let previousSkills = safeSkills(initial?.skills);
   for (const item of progress) {
     if (item.kind !== "PROFILE") continue;
-    const skills = skillsSchema.parse(item.skills ?? []);
+    const skills = safeSkills(item.skills);
     const added = skills.filter(skill => !previousSkills.includes(skill));
     previousSkills = skills;
     if (item.detail.startsWith("CV:") && cvs.some(cv => item.detail === `CV: ${cv.original}` &&
@@ -108,7 +108,7 @@ export async function readExperienceTree(userId: string) {
   }
 
   return {
-    started: initial?.createdAt, skills: skillsSchema.parse(initial?.skills ?? []), nodes, achievements,
+    started: initial?.createdAt, skills: safeSkills(initial?.skills), nodes, achievements,
   };
 }
 

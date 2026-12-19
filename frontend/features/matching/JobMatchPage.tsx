@@ -11,6 +11,7 @@ import { JobMatchNextSteps } from "./JobMatchNextSteps";
 import { JobMatchScoreSummary } from "./JobMatchScoreSummary";
 import { ScheduleConflictBanner } from "./ScheduleConflictBanner";
 import { ExternalSkillComparison } from "./ExternalSkillComparison";
+import { JobAiAdvicePanel } from "@/frontend/features/ai/JobAiAdvicePanel";
 import { skillMatches } from "@/shared/matching/SkillNormalizer";
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<SearchParams> };
@@ -90,6 +91,7 @@ export default async function MatchPage({ params, searchParams }: Props) {
           external={Boolean(job.externalSource)}
         />
       </div>
+      {!historical && <JobAiAdvicePanel jobId={id} assessmentId={assessment.id} />}
       <AssessmentHistoryCompare
         jobId={id}
         currentViewingId={assessment.id}

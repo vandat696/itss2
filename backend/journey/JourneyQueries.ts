@@ -1,7 +1,7 @@
 import { db } from "@/backend/database/PrismaClient";
 import { visibleJobsWhere } from "@/backend/jobs/JobPostingQueries";
 import { itemSchema } from "@/backend/matching/AssessmentData";
-import { readProfile, skillsSchema } from "@/backend/profile/ProfileData";
+import { readProfile, safeSkills } from "@/backend/profile/ProfileData";
 import { readBaseline } from "@/backend/profile/ProfileService";
 import { computeGrowthProgress } from "@/shared/journey/GrowthComparison";
 import { sortGrowthRecordsByDate } from "@/shared/journey/GrowthRecordRules";
@@ -30,8 +30,11 @@ export async function readJourney(userId: string) {
             { OR: [{ assessments: { some: { userId } } }, { saved: { some: { userId } } }] },
           ],
         },
-        include: {
-          saved: { where: { userId } },
+        select: {
+          id: true,
+          title: true,
+          company: true,
+          saved: { where: { userId }, select: { userId: true, jobId: true, createdAt: true } },
           assessments: {
             where: { userId },
             orderBy: { createdAt: "desc" },
@@ -54,7 +57,7 @@ export async function readJourney(userId: string) {
       id: row.id,
       title: row.title,
       knowledge: row.knowledge,
-      skillsGained: skillsSchema.parse(row.skillsGained),
+      skillsGained: safeSkills(row.skillsGained),
       experienceGained: row.experienceGained,
       projectsGained: row.projectsGained,
       evidenceUrl: row.evidenceUrl,
@@ -103,7 +106,7 @@ export async function readJourney(userId: string) {
   const addedSkills = baseline ? newSkills(profile?.skills ?? [], initialSkills) : [];
   const practicedFromProgress = timeline
     .filter((event) => event.kind === "MILESTONE")
-    .flatMap((event) => skillsSchema.parse(event.skills ?? []));
+    .flatMap((event) => safeSkills(event.skills));
   const practicedFromGrowth = growthRecords.flatMap((record) => record.skillsGained);
   const practicedSkills = newSkills([...practicedFromProgress, ...practicedFromGrowth], []);
   const metrics = progressMetrics(profile?.skills ?? [], initialSkills, milestones, cvCount);
