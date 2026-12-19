@@ -2,6 +2,7 @@ import { z } from "zod";
 import { Prisma, type ProgressRecord } from "@prisma/client";
 import { achievementSchema, readLevel } from "@/shared/milestones/Level";
 import { db } from "@/backend/database/PrismaClient";
+import { safeSkills } from "@/backend/profile/ProfileData";
 
 function collectAchievements(records: Pick<ProgressRecord, "id" | "milestoneId" | "learningResult">[]) {
   return records.flatMap(record => {
@@ -20,7 +21,7 @@ export async function readAchievements(userId: string) {
 }
 
 export async function readExperienceTree(userId: string) {
-  const [milestones, achievements] = await Promise.all([
+  const [milestones, achievements, openSkillCount, completedMilestoneCount, growthCount, progressRecords] = await Promise.all([
     db.milestone.findMany({
       where: { userId, learningDraft: { path: ["level"], not: Prisma.AnyNull } },
       select: {
@@ -30,6 +31,14 @@ export async function readExperienceTree(userId: string) {
       orderBy: [{ createdAt: "asc" }, { id: "asc" }],
     }),
     readAchievements(userId),
+    db.milestone.count({ where: { userId, status: "OPEN", type: "SKILL" } }),
+    db.milestone.count({ where: { userId, status: "COMPLETED" } }),
+    db.growthRecord.count({ where: { userId } }),
+    db.progressRecord.findMany({
+      where: { userId, kind: { in: ["BASELINE", "PROFILE"] } },
+      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+      select: { kind: true, skills: true },
+    }),
   ]);
   const earned = new Set(achievements.map(entry => entry.id));
   const tasks = milestones.flatMap(item => {
@@ -46,7 +55,29 @@ export async function readExperienceTree(userId: string) {
         : `/milestones/${item.id}`,
     }];
   });
-  return { tasks, achievementCount: achievements.length };
+
+  const baselineRecord = progressRecords.find(item => item.kind === "BASELINE");
+  const baselineSkillSet = new Set(safeSkills(baselineRecord?.skills).map(skill => skill.toLowerCase()));
+  const newSkillSet = new Set<string>();
+  for (const record of progressRecords) {
+    if (record.kind !== "PROFILE") continue;
+    for (const skill of safeSkills(record.skills)) {
+      if (!baselineSkillSet.has(skill.toLowerCase())) {
+        newSkillSet.add(skill.toLowerCase());
+      }
+    }
+  }
+
+  return {
+    tasks,
+    achievementCount: achievements.length,
+    summary: {
+      learningCount: openSkillCount,
+      completedCount: completedMilestoneCount,
+      growthCount,
+      newSkillsCount: newSkillSet.size,
+    },
+  };
 }
 
 export function readCareerJourney(userId: string, id: string) {

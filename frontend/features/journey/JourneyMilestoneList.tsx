@@ -62,7 +62,7 @@ export function JourneyMilestoneList({ milestones, completed, progress, status, 
       <div className="section-heading-row">
         <SectionTitle detail={t(total ? `${completed} / ${total} cột mốc đã hoàn thành` : undefined)}>{t("Cột mốc của bạn")}</SectionTitle>
         <Link className={`button ${primaryAction ? "primary" : "secondary"}`} href={newHref}>
-          <Plus size={17} />{t(" Tạo cột mốc")}</Link>
+          <Plus size={17} />{t("Tạo cột mốc")}</Link>
       </div>
       {total > 0 && (
         <>

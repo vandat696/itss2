@@ -9,7 +9,14 @@ export const skillKey = (name: string) => plainText(canonicalSkill(name));
 
 // Unrated skills retain the original string representation in the JSON column.
 export function readSkills(value: unknown) {
-  const entries = z.array(z.union([z.string(), rating])).parse(value);
+  const entries: (string | Rating)[] = [];
+  for (const item of Array.isArray(value) ? value : []) {
+    if (typeof item === "string") entries.push(item);
+    else {
+      const parsed = rating.safeParse(item);
+      if (parsed.success) entries.push(parsed.data);
+    }
+  }
   return {
     skills: entries.map(entry => typeof entry === "string" ? entry : entry.name),
     skillRatings: entries.filter(entry => typeof entry !== "string"),

@@ -9,7 +9,7 @@ import { profileEntries } from "@/shared/profile/ProfileEntries";
 import { ratedSkills, ratingsSchema, readSkills } from "@/shared/profile/SkillRatings";
 import { dedupeCanonicalSkills } from "@/shared/matching/SkillDictionary";
 import { resolveImmutableBaseline } from "@/shared/profile/BaselineProfileRules";
-import { slotsSchema, skillsSchema } from "./ProfileData";
+import { safeSkills, safeSlots, slotsSchema } from "./ProfileData";
 import { cvDirectory } from "./CvStorage";
 import { validatedCvFile } from "./CvValidation";
 
@@ -46,8 +46,8 @@ export async function readBaseline(userId: string) {
       experience: row.experience,
       months: row.months,
       projects: row.projects,
-      availability: slotsSchema.parse(row.availability),
-      classSchedule: slotsSchema.parse(row.classSchedule),
+      availability: safeSlots(row.availability),
+      classSchedule: safeSlots(row.classSchedule),
       weeklySessions: row.weeklySessions,
     };
     return {
@@ -68,7 +68,7 @@ export async function readBaseline(userId: string) {
   return {
     createdAt: legacy.createdAt,
     detail: legacy.detail,
-    skills: skillsSchema.parse(legacy.skills ?? []),
+    skills: safeSkills(legacy.skills),
     hasCv: legacy.detail.startsWith("CV:"),
     profile: profileSchema.safeParse(legacy.profileSnapshot).data ?? null,
   };

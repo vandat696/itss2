@@ -1,7 +1,7 @@
 "use client";
 
 import { useT } from "@/frontend/i18n/useT";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Plus, Trash2, X } from "lucide-react";
 import type { Profile } from "@/backend/profile/ProfileData";
@@ -13,7 +13,7 @@ import type { ActionState } from "@/shared/FormValidation";
 import { maxCvSizeBytes } from "@/shared/profile/CvUploadRules";
 import { dedupeCanonicalSkills, majorDictionary, skillDictionary } from "@/shared/matching/SkillDictionary";
 import { blankEntry, packEntries, unpackEntries } from "@/shared/profile/ProfileEntries";
-import { CvImport } from "./CvImport";
+import { CvImport, type CvApplyDraft } from "./CvImport";
 import { ProfileEntryList } from "./ProfileEntryList";
 import { proficiency, skillKey } from "@/shared/profile/SkillRatings";
 import "./ProfileFields.css";
@@ -36,6 +36,7 @@ export function ProfileForm({ profile, origin, onboarding, updatingCv }: { profi
   );
   const [fields, setFields] = useState({
     major: profile?.major ?? "",
+    year: profile?.year ?? "",
     skills: profile?.skills.join(", ") ?? "",
     months: profile?.months !== null && profile?.months !== undefined ? String(profile.months) : "",
   });
@@ -50,6 +51,40 @@ export function ProfileForm({ profile, origin, onboarding, updatingCv }: { profi
     (profile?.classSchedule ?? []).map((slot, index) => ({ ...slot, key: 100 + index })),
   );
   const [nextKey, setNextKey] = useState(200);
+
+  const latest = useRef({ fields, experience, projects });
+  useEffect(() => {
+    latest.current = { fields, experience, projects };
+  }, [fields, experience, projects]);
+  const [previous, setPrevious] = useState<typeof latest.current | null>(null);
+
+  function applyDraft({ experience: work, projects: portfolio, ...draft }: CvApplyDraft) {
+    // Extraction is asynchronous. Keep edits made while the file was being read.
+    const current = latest.current;
+    const additions = Object.fromEntries(Object.entries(draft).filter(
+      ([key, value]) => value?.trim() && !current.fields[key as keyof typeof fields].trim(),
+    ));
+    let count = Object.keys(additions).length;
+    if (count) setFields({ ...current.fields, ...additions });
+    if (work && !packEntries(current.experience)) {
+      setExperience([{ ...blankEntry, description: work }]);
+      count++;
+    }
+    if (portfolio && !packEntries(current.projects)) {
+      setProjects([{ ...blankEntry, description: portfolio }]);
+      count++;
+    }
+    if (count) setPrevious(before => before ?? current);
+    return count;
+  }
+
+  function undoDraft() {
+    if (!previous) return;
+    setFields(previous.fields);
+    setExperience(previous.experience);
+    setProjects(previous.projects);
+    setPrevious(null);
+  }
 
   async function submitProfile(previous: ActionState, data: FormData) {
     if (onboarding && !reviewing) return previous;
@@ -71,23 +106,9 @@ export function ProfileForm({ profile, origin, onboarding, updatingCv }: { profi
           <div id="profile-cv" hidden={onboarding && reviewing}>
             <CvImport
               title={t(onboarding ? "Tải CV của bạn" : undefined)}
-              onApply={(draft) => {
-                const { experience: work, projects: portfolio, ...text } = draft;
-                const additions = Object.fromEntries(
-                  Object.entries(text).filter(([key, value]) => value && !fields[key as keyof typeof fields].trim()),
-                );
-                setFields({ ...fields, ...additions });
-                let count = Object.keys(additions).length;
-                if (work && !packEntries(experience)) {
-                  setExperience([{ ...blankEntry, description: work }]);
-                  count++;
-                }
-                if (portfolio && !packEntries(projects)) {
-                  setProjects([{ ...blankEntry, description: portfolio }]);
-                  count++;
-                }
-                return count;
-              }}
+              onApply={applyDraft}
+              onUndo={undoDraft}
+              canUndo={previous !== null}
             />
             {onboarding && (
               <div className="actions">
@@ -109,7 +130,7 @@ export function ProfileForm({ profile, origin, onboarding, updatingCv }: { profi
                     {majors.map(major => <option key={major} value={major} />)}
                   </datalist>
                   <Field label={t("Khóa / Năm học")}>
-                    <input name="year" list="profile-years" defaultValue={profile?.year} maxLength={160}
+                    <input name="year" list="profile-years" value={fields.year} onChange={event => edit("year", event.target.value)} maxLength={160}
                       placeholder={t("Chọn năm hoặc nhập khóa")} />
                   </Field>
                   <datalist id="profile-years">

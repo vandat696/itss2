@@ -36,7 +36,8 @@ export function Navigation({ user }: { user: NavUser }) {
                 : path.startsWith(href.split("?")[0]) || (href === "/journeys" && (path === "/journey" || path.startsWith("/milestones")));
               return (
                 <Link key={href} href={href} aria-current={active ? "page" : undefined}>
-                  <Icon size={16} aria-hidden="true" />{t(label)}
+                  <Icon size={16} aria-hidden="true" />
+                  <span>{t(label)}</span>
                 </Link>
               );
             })}
@@ -49,7 +50,7 @@ export function Navigation({ user }: { user: NavUser }) {
             <>
               <span className="account-badge" title={user.email}>
                 <span className="account-avatar" aria-hidden="true">
-                  {t(Array.from(user.name)[0]?.toUpperCase() || "U")}
+                  {Array.from(user.name)[0]?.toUpperCase() || "U"}
                 </span>
                 <span className="account-name">{user.name}</span>
               </span>

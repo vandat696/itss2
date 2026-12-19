@@ -14,6 +14,23 @@ export const slotSchema = z
 export const slotsSchema = z.array(slotSchema).max(28);
 export const skillsSchema = z.array(z.string());
 
+export function safeSkills(value: unknown): string[] {
+  return readSkills(value).skills;
+}
+
+export function safeSlots(value: unknown): Array<z.infer<typeof slotSchema>> {
+  if (!Array.isArray(value)) return [];
+  const valid: Array<z.infer<typeof slotSchema>> = [];
+  for (const item of value) {
+    const parsed = slotSchema.safeParse(item);
+    if (parsed.success) {
+      valid.push(parsed.data);
+      if (valid.length >= 28) break;
+    }
+  }
+  return valid;
+}
+
 export async function readProfile(userId: string) {
   const profile = await db.studentProfile.findUnique({
     where: { userId },
@@ -37,8 +54,8 @@ export async function readProfile(userId: string) {
         experience: profile.baseline.experience,
         months: profile.baseline.months,
         projects: profile.baseline.projects,
-        availability: slotsSchema.parse(profile.baseline.availability),
-        classSchedule: slotsSchema.parse(profile.baseline.classSchedule),
+        availability: safeSlots(profile.baseline.availability),
+        classSchedule: safeSlots(profile.baseline.classSchedule),
         weeklySessions: profile.baseline.weeklySessions,
         hasCv: profile.baseline.hasCv,
         createdAt: profile.baseline.createdAt,
@@ -48,8 +65,8 @@ export async function readProfile(userId: string) {
   return {
     ...profile,
     ...readSkills(profile.skills),
-    availability: slotsSchema.parse(profile.availability),
-    classSchedule: slotsSchema.parse(profile.classSchedule),
+    availability: safeSlots(profile.availability),
+    classSchedule: safeSlots(profile.classSchedule),
     baseline,
   };
 }

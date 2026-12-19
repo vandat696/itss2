@@ -8,6 +8,7 @@ import { readJob } from "@/backend/jobs/JobPostingQueries";
 import { readProfile } from "@/backend/profile/ProfileData";
 import { readBaseline } from "@/backend/profile/ProfileService";
 import { ProfileForm } from "./ProfileForm";
+import { CvAiReviewPanel } from "@/frontend/features/ai/CvAiReviewPanel";
 import { Back, dateLabel, Disclosure, Heading } from "@/frontend/components/SharedUi";
 import { SearchParams, singleValues } from "@/frontend/routing/SearchParams";
 
@@ -61,6 +62,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
         )}
         <p className="muted">{t("Hồ sơ năng lực và tệp CV được lưu riêng theo tài khoản ")}<strong>{user.email}</strong>{t(". Chỉ tài khoản của bạn mới có quyền xem, chỉnh sửa và tải lại CV.")}</p>
         <ProfileForm profile={profile} origin={origin} onboarding={onboarding} updatingCv={updatingCv} />
+        {!onboarding && <CvAiReviewPanel jobId={origin || undefined} hasProfile={Boolean(profile)} />}
         {!!profile?.snapshots.length && (
           <div className="card">
             <Disclosure label={t(`CV đã lưu (${profile.snapshots.length})`)} open>

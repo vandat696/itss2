@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Info, TrendingUp } from "lucide-react";
 import type { GrowthProgressSummary } from "@/shared/career/CareerTypes";
 import { dateLabel, SectionTitle } from "@/frontend/components/SharedUi";
+import { PromoteSkillButton } from "./PromoteSkillButton";
 
 export function GrowthProgressPanel({ summary }: { summary: GrowthProgressSummary }) {
   const t = useT();
@@ -98,11 +99,15 @@ export function GrowthProgressPanel({ summary }: { summary: GrowthProgressSummar
         <div className="stack compact">
           <strong>{t("Kỹ năng đã luyện qua cột mốc & thành quả (chưa thêm vào hồ sơ đối chiếu)")}</strong>
           <div className="tags">
-            {summary.practicedSkills.map((skill) => (
-              <span key={skill} className="tag lavender">
-                {t(skill)}
-              </span>
-            ))}
+            {summary.practicedSkills.map((skill) =>
+              summary.hasBaseline ? (
+                <PromoteSkillButton key={skill} skill={skill} />
+              ) : (
+                <span key={skill} className="tag lavender">
+                  {t(skill)}
+                </span>
+              ),
+            )}
           </div>
           <small className="muted">{t("Bạn tự quyết định khi nào đủ tự tin để cập nhật các kỹ năng này vào")}{" "}
             <Link className="text-link" href="/profile">{t("hồ sơ năng lực")}</Link>

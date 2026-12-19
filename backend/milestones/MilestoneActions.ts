@@ -51,12 +51,16 @@ export async function startSkillPlan(_: ActionState, form: FormData): Promise<Ac
   const user = await requireUser("/journeys/skills");
   let milestoneId: string;
   try {
-    const skill = input(form, "skill");
+    const skill = input(form, "skill").trim();
+    const jobId = input(form, "jobId") || null;
     const milestone = await writeMilestone(user.id, "", {
       title: skill,
       targetSkill: skill,
       type: "SKILL",
+      jobId,
       dueDate: input(form, "dueDate") || null,
+      description: skill ? `Tập trung học các khái niệm cốt lõi và áp dụng thực hành với ${skill}.` : "",
+      successCriteria: skill ? `Hoàn thành 1 bài thực hành nhỏ về ${skill} và ghi lại 3 điểm chính đã học.` : "",
     });
     milestoneId = milestone.id;
   } catch (error) {
@@ -64,5 +68,6 @@ export async function startSkillPlan(_: ActionState, form: FormData): Promise<Ac
   }
   revalidatePath("/journey");
   revalidatePath("/journeys");
+  revalidatePath("/journeys/skills");
   redirect(`/milestones/${milestoneId}`);
 }

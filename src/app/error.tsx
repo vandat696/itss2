@@ -1,11 +1,20 @@
 "use client";
 
 import { useT } from "@/frontend/i18n/useT";
-import { useTransition } from "react";
+import { useEffect, useTransition } from "react";
 
-export default function ErrorPage({ retry }: { retry: () => void }) {
+export default function ErrorPage({
+  error,
+  retry,
+}: {
+  error: Error & { digest?: string };
+  retry: () => void;
+}) {
   const t = useT();
   const [pending, startTransition] = useTransition();
+  useEffect(() => {
+    console.error(error);
+  }, [error]);
   return (
     <section className="card stack" role="alert">
       <h1>{t("Chưa thể tải dữ liệu")}</h1>

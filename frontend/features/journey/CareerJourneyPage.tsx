@@ -34,7 +34,7 @@ export default async function CareerJourneyPage({ params, searchParams }: {
     <div className="stack">
       {suggestion && <section className="card next-step">
         <div><h2>{t("Mục tiêu từ kết quả đối chiếu")}</h2><p>{suggestion.title}</p></div>
-        <Link className="button primary" href={newHref}><Plus size={17} />{t(" Thêm cột mốc gợi ý")}</Link>
+        <Link className="button primary" href={newHref}><Plus size={17} />{t("Thêm cột mốc gợi ý")}</Link>
       </section>}
       <JourneyMilestoneList milestones={journey.milestones} completed={completed.length} progress={progress}
         status={typeof query.status === "string" ? query.status : undefined} primaryAction={!suggestion}

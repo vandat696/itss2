@@ -3,12 +3,15 @@ import Link from "next/link";
 import { BookOpen, Flag, GraduationCap, Trophy } from "lucide-react";
 import { readExperienceTree } from "@/backend/journey/CareerJourneyQueries";
 import { requireUser } from "@/backend/auth/Session";
+import "@/frontend/styles/JourneyEnhance.css";
 import { LevelMap } from "./LevelMap";
 
 export default async function MyJourneysPage() {
   const t = await getT();
   const user = await requireUser("/journeys");
   const tree = await readExperienceTree(user.id);
+  const { learningCount, completedCount, growthCount, newSkillsCount } = tree.summary;
+
   return <div className="journey-level-page">
     <header className="journey-heading">
       <h1>{t("Cây kinh nghiệm")}</h1>
@@ -23,9 +26,36 @@ export default async function MyJourneysPage() {
           <Trophy size={20} aria-hidden="true" />{t(`Thành tựu (${tree.achievementCount})`)}
         </Link>
         <Link className="button secondary" href="/journey">
-          <BookOpen size={18} aria-hidden="true" />{t(" Nhật ký tiến bộ")}</Link>
+          <BookOpen size={18} aria-hidden="true" />{t("Nhật ký tiến bộ")}</Link>
       </div>
     </header>
+    <section className="journey-summary-strip" aria-label={t("Tóm tắt hành trình")}>
+      <div className="journey-summary-card">
+        <small>{t("Kỹ năng đang học")}</small>
+        <strong>{learningCount}</strong>
+      </div>
+      <div className="journey-summary-card">
+        <small>{t("Cột mốc đã hoàn thành")}</small>
+        <strong>{completedCount}</strong>
+      </div>
+      <div className="journey-summary-card">
+        <small>{t("Bản ghi tiến bộ")}</small>
+        <strong>{growthCount}</strong>
+      </div>
+      <div className="journey-summary-card">
+        <small>{t("Kỹ năng mới")}</small>
+        <strong>{newSkillsCount}</strong>
+      </div>
+    </section>
+    {tree.tasks.length === 0 && (
+      <div className="journey-quickstart">
+        <p>{t("Bắt đầu hành trình bằng cách chọn một kỹ năng muốn học hoặc đối chiếu một JD phù hợp.")}</p>
+        <div className="actions">
+          <Link className="button primary" href="/journeys/skills">{t("Thêm kỹ năng đầu tiên")}</Link>
+          <Link className="button secondary" href="/jobs">{t("Khám phá tuyển dụng")}</Link>
+        </div>
+      </div>
+    )}
     <LevelMap tasks={tree.tasks} />
   </div>;
 }

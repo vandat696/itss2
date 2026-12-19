@@ -5,6 +5,8 @@ import { redirect } from "next/navigation";
 import { requireUser } from "@/backend/auth/Session";
 import { db } from "@/backend/database/PrismaClient";
 import { visibleJobsWhere } from "@/backend/jobs/JobPostingQueries";
+import { readSkills, ratedSkills } from "@/shared/profile/SkillRatings";
+import { normalizeSkills } from "@/backend/profile/ProfileService";
 import { ActionState, FormError, formFailure, input } from "@/shared/FormValidation";
 import { growthRecordSchema } from "@/shared/journey/GrowthRecordRules";
 
@@ -77,4 +79,45 @@ export async function deleteGrowthRecord(id: string) {
   await db.growthRecord.deleteMany({ where: { id, userId: user.id } });
   revalidatePath("/journey");
   revalidatePath("/journeys");
+}
+
+export async function promotePracticedSkill(rawSkill: string): Promise<ActionState> {
+  const user = await requireUser("/journey");
+  const skill = rawSkill.trim();
+  if (!skill) return { error: "Kỹ năng không hợp lệ." };
+  try {
+    await db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${user.id} FOR UPDATE`;
+      const profile = await tx.studentProfile.findUnique({
+        where: { userId: user.id },
+        select: { id: true, skills: true },
+      });
+      if (!profile) {
+        throw new FormError("Hãy tạo hồ sơ năng lực trước khi thêm kỹ năng.");
+      }
+      const { skills: currentSkills, skillRatings } = readSkills(profile.skills);
+      const updatedSkills = normalizeSkills([...currentSkills, skill]);
+      if (updatedSkills.length === currentSkills.length) return;
+      await tx.studentProfile.update({
+        where: { id: profile.id },
+        data: { skills: ratedSkills(updatedSkills, skillRatings) },
+      });
+      await tx.progressRecord.create({
+        data: {
+          userId: user.id,
+          profileId: profile.id,
+          kind: "PROFILE",
+          title: "Cập nhật hồ sơ năng lực",
+          detail: `Thêm kỹ năng đã luyện: ${skill}`,
+          skills: updatedSkills,
+        },
+      });
+    });
+  } catch (error) {
+    return formFailure(error);
+  }
+  revalidatePath("/journey");
+  revalidatePath("/journeys");
+  revalidatePath("/profile");
+  return {};
 }

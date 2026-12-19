@@ -5,10 +5,12 @@ import { NextIntlClientProvider } from "next-intl";
 import { getCurrentUser } from "@/backend/auth/Session";
 import { getT } from "@/backend/i18n/getT";
 import { Navigation } from "@/frontend/components/MainNavigation";
+import { AiAssistantWidget } from "@/frontend/features/ai/AiAssistantWidget";
 import "@/frontend/styles/AppStyles.css";
 import "@/frontend/landing/LanguagePicker.css";
 import "@/frontend/styles/JobBoard.css";
 import "@/frontend/styles/Levels.css";
+import "@/frontend/styles/AiAssistant.css";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
@@ -33,6 +35,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
               <a className="text-link" href="/gioi-thieu">{t("Giới thiệu Michii")}</a>
             </div>
           </footer>
+          {user && <AiAssistantWidget />}
         </NextIntlClientProvider>
       </body>
     </html>
