@@ -39,6 +39,10 @@ function WorkSchedule({ job }: { job: Job }) {
     }] : [];
   }).sort((a, b) => a.day - b.day || a.start.localeCompare(b.start));
   const sessionLabel = job.sessionsPerWeek == null ? "" : `${job.sessionsPerWeek} buổi/tuần`;
+  const flexibleSessions =
+    job.sessionsPerWeek != null && shifts.length > 0 && shifts.length < job.sessionsPerWeek
+      ? job.sessionsPerWeek - shifts.length
+      : 0;
   const repeatsShift = shifts.some(shift => {
     const text = `${dayLabel(shift.day)}, ${shift.start}–${shift.end}`;
     return job.schedule === text || job.schedule === `${text} (${sessionLabel})`;
@@ -97,6 +101,11 @@ function WorkSchedule({ job }: { job: Job }) {
           </li>
         ))}
       </ul>
+    )}
+    {flexibleSessions > 0 && (
+      <p className="vacancy-schedule-note">
+        {t(`Lịch trên hiển thị ${shifts.length} ca cố định bắt buộc; ${flexibleSessions} buổi còn lại linh hoạt sắp xếp theo lịch học của bạn (tổng ${job.sessionsPerWeek} buổi/tuần).`)}
+      </p>
     )}
     {job.schedule && !repeatsShift && <p className="vacancy-schedule-note">
       {hours.map((part, index) => index % 2 ? <strong key={index}>{t(part)}</strong> : part)}

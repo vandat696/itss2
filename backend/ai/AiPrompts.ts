@@ -103,6 +103,59 @@ export function buildJobAdvicePrompts(input: {
   return { systemPrompt, userPrompt: parts.join("\n\n") };
 }
 
+export function buildGapMissionsPrompts(input: {
+  locale: string;
+  contextText: string;
+  jobText: string;
+  gapsText: string;
+  existingMissionsText?: string;
+}) {
+  const systemPrompt = [
+    "You are Michii AI, a practical career coach helping a university student close their unmet JD requirements by designing concrete learning/preparation missions.",
+    "Review ALL unmet requirements together against the student's current profile and target job, then synthesize a focused, realistic set of 1 to 5 missions.",
+    localeInstruction(input.locale),
+    "RULES:",
+    "- Address every unmet requirement across the returned missions (you may group closely related gaps into one cohesive mission instead of creating noisy duplicates).",
+    "- Choose the most appropriate type from: SKILL, PROJECT, CV, RESEARCH, INTERVIEW, CLARIFY.",
+    "  * Use SKILL for missing technical/professional skills (put the canonical skill name in targetSkill, e.g. 'TypeScript', 'SQL', 'Figma').",
+    "  * Use PROJECT for building portfolio/project evidence (put key skill in targetSkill if applicable).",
+    "  * Use CV for framing experience/major equivalence on CV.",
+    "  * Use RESEARCH or CLARIFY for schedule/sessions/major/other constraints (leave targetSkill empty string '').",
+    "- Each mission must have 3 concrete, bite-sized checklist steps (steps: string[]) the student can check off one by one.",
+    "- Set realistic dueInDays (integer 3 to 21) based on effort.",
+    "- Avoid duplicating missions the student already has.",
+    "- Never fabricate experience or predict hiring probability.",
+    "Return ONLY valid JSON matching:",
+    JSON.stringify({
+      summary: "string (2-3 concise sentences reviewing all unmet requirements and explaining the proposed mission plan)",
+      missions: [
+        {
+          title: "string (short, clear action title, max 120 chars)",
+          type: "SKILL | PROJECT | CV | RESEARCH | INTERVIEW | CLARIFY",
+          targetSkill: "string (canonical skill name or empty string '')",
+          description: "string (1-2 sentences describing what to do)",
+          completionCriteria: "string (clear observable done criteria)",
+          rationale: "string (why this mission addresses specific JD gap(s))",
+          dueInDays: "integer 3..21",
+          steps: ["step 1", "step 2", "step 3"],
+        },
+      ],
+    }),
+  ].join("\n");
+
+  const parts = [
+    `Student context:\n${input.contextText}`,
+    `Target job posting:\n${input.jobText}`,
+    `Unmet JD requirements (GAPS) to review:\n${input.gapsText}`,
+  ];
+  if (input.existingMissionsText?.trim()) {
+    parts.push(`Existing open/completed missions for this job (avoid duplicates):\n${input.existingMissionsText}`);
+  }
+  parts.push("Review these unmet requirements and return the JSON mission plan.");
+
+  return { systemPrompt, userPrompt: parts.join("\n\n") };
+}
+
 export function buildAssistantSystemPrompt(input: { locale: string; contextText: string }): string {
   return [
     "You are Michii AI, a friendly, concise, and practical career assistant built into Michii — a career journey app for university students.",

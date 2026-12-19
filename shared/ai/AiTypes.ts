@@ -61,3 +61,44 @@ export const chatRequestSchema = z.object({
 
 export type ChatMessage = z.infer<typeof chatMessageSchema>;
 export type ChatRequest = z.infer<typeof chatRequestSchema>;
+
+export const aiMilestoneTypeSchema = z.enum(["CV", "SKILL", "PROJECT", "RESEARCH", "INTERVIEW", "CLARIFY"]);
+
+export const aiGeneratedMissionSchema = z.object({
+  title: z.string().trim().min(1).max(160),
+  type: aiMilestoneTypeSchema,
+  targetSkill: z.string().trim().max(120).optional().default(""),
+  description: z.string().trim().min(1).max(600),
+  completionCriteria: z.string().trim().min(1).max(500),
+  rationale: z.string().trim().min(1).max(500),
+  dueInDays: z
+    .number()
+    .min(1)
+    .max(60)
+    .transform((n) => Math.round(n))
+    .optional()
+    .default(7),
+  steps: z.array(z.string().trim().min(1).max(240)).min(2).max(5),
+});
+
+export const aiGapMissionsSchema = z.object({
+  summary: z.string().trim().min(1).max(1000),
+  missions: z.array(aiGeneratedMissionSchema).min(1).max(6),
+});
+
+export type AiGeneratedMission = z.infer<typeof aiGeneratedMissionSchema>;
+export type AiGapMissionsPlan = z.infer<typeof aiGapMissionsSchema>;
+
+export type GapMissionsApiResponse = {
+  summary: string;
+  created: Array<{
+    id: string;
+    title: string;
+    type: z.infer<typeof aiMilestoneTypeSchema>;
+    targetSkill: string;
+    rationale: string;
+    dueDate: string;
+    steps: string[];
+  }>;
+  skippedCount: number;
+};

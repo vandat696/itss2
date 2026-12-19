@@ -19,6 +19,7 @@
     "db:generate": "npm run check:merge && node scripts/GeneratePrismaClient.mjs",
     "jobs:sync": "tsx --env-file-if-exists=.env backend/jobs/SyncExternalJobs.ts",
     "db:seed-demo": "tsx --env-file-if-exists=.env backend/prisma/SeedDemoJobs.ts --account-only",
+    "db:seed-jobs": "tsx --env-file-if-exists=.env backend/prisma/SeedDiverseJobs.ts",
     "db:setup": "npm run db:generate && node --env-file-if-exists=.env scripts/ValidateDatabaseConfig.mjs && prisma migrate deploy && tsx --env-file-if-exists=.env backend/prisma/SeedDemoJobs.ts"
   },
   "dependencies": {

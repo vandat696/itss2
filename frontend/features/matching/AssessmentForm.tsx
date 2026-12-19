@@ -10,6 +10,7 @@ import { updateAssessment } from "@/backend/matching/AssessmentActions";
 import { requirementLabel, type Item } from "@/shared/matching/JobMatchingRules";
 import { displayOutcome, milestoneHref } from "./AssessmentMilestoneUrl";
 import { CollapsibleJdQuote } from "./CollapsibleJdQuote";
+import { GapAiMissionsAction } from "./GapAiMissionsAction";
 
 const groups = [
   {
@@ -32,7 +33,8 @@ const groups = [
   },
 ] as const;
 
-const outcomeLabels = { MET: "Đáp ứng", GAP: "Chưa đáp ứng", UNKNOWN: "Chưa xác định" };
+const outcomeLabels = { MET: "Đáp ứng", GAP: "Chưa đáp ứng", UNKNOWN: "Chưa xác định" } as const;
+const outcomeTagTones = { MET: "green", GAP: "lavender", UNKNOWN: "amber" } as const;
 
 type AssessmentProps = {
   id: string;
@@ -59,14 +61,10 @@ function AssessmentRow({ item, historical, jobId, id }: RowProps) {
         </summary>
         <div className="result-row">
           <small>{t(criterionLabels[item.kind])}{t(item.method === "SELF" && " · Bạn tự xác nhận")}</small>
-          {!historical && item.type !== "UNCLEAR" && (
-            <select aria-label={t(`Mức đáp ứng cho ${item.value}`)} name={`outcome-${item.id}`} defaultValue={item.outcome}>
-              {Object.entries(outcomeLabels).map(([value, text]) => (
-                <option key={value} value={value}>
-                  {t(text)}
-                </option>
-              ))}
-            </select>
+          {item.type !== "UNCLEAR" && (
+            <span className={`tag ${outcomeTagTones[item.outcome]}`}>
+              {t(outcomeLabels[item.outcome])}
+            </span>
           )}
         </div>
         <p className="assessment-explanation">
@@ -90,7 +88,7 @@ function AssessmentRow({ item, historical, jobId, id }: RowProps) {
           </p>
         )}
       </details>
-      {!historical && outcome !== "MET" && (
+      {!historical && outcome === "UNKNOWN" && (
         <Link className="button secondary criterion-task" href={milestoneHref(jobId, id, item.id)}>
           {t("Tạo nhiệm vụ")}
         </Link>
@@ -129,6 +127,9 @@ export function AssessmentForm({ id, jobId, items, historical, saved, external }
               {rows.map((item) => (
                 <AssessmentRow key={item.id} item={item} historical={historical} jobId={jobId} id={id} />
               ))}
+              {!historical && outcome === "GAP" && (
+                <GapAiMissionsAction jobId={jobId} assessmentId={id} gapCount={rows.length} />
+              )}
             </section>
           );
         })}
@@ -143,7 +144,6 @@ export function AssessmentForm({ id, jobId, items, historical, saved, external }
         <>
           {results}
           <div className="actions">
-            {items.length > 0 && <button disabled={pending} name="intent" value="update" className="button secondary">{t("Cập nhật đối chiếu")}</button>}
             <button disabled={pending} name="intent" value="save" className="button primary">
               <Bookmark size={16} />
               {t(saved ? "Lưu kết quả cập nhật" : "Lưu để xem sau")}

@@ -28,7 +28,9 @@ export async function updateAssessment(id: string, _: ActionState, form: FormDat
       }
       const items = itemSchema.parse(row.items).map((item) => {
         if (item.type === "UNCLEAR") return item;
-        const selected = input(form, `outcome-${item.id}`) as Outcome;
+        const raw = input(form, `outcome-${item.id}`);
+        if (!raw) return item;
+        const selected = raw as Outcome;
         if (!outcomes.includes(selected)) throw new FormError("Hãy kiểm tra trạng thái của từng tiêu chí.");
         return selected === item.outcome
           ? item
