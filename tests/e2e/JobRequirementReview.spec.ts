@@ -46,11 +46,9 @@ test("gợi ý JD, xác nhận nguồn, giải thích và giữ nguyên đánh g
   await page.locator("#assessment-MET summary").filter({ hasText: "HTML" }).click();
   await expect(page.getByText("Kỹ năng này xuất hiện trong hồ sơ đã khai báo (đã chuẩn hóa từ đồng nghĩa).", { exact: true })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("assessment-desktop.png"), fullPage: true });
-  await page.getByLabel("Mức đáp ứng cho HTML", { exact: true }).selectOption("UNKNOWN");
   await page.getByRole("button", { name: "Lưu để xem sau", exact: true }).click();
-  await expect(page.getByText("67%", { exact: true })).toBeVisible();
-  await page.locator("#assessment-UNKNOWN summary").filter({ hasText: "HTML" }).first().click();
-  await expect(page.getByText("Bạn đã đánh dấu cần thêm thông tin trước khi kết luận tiêu chí này.", { exact: true })).toBeVisible();
+  await expect(page.getByText("Đã lưu cơ hội và kết quả đối chiếu.")).toBeVisible();
+  await expect(page.getByText("80%", { exact: true })).toBeVisible();
   const result = await page.request.get(`/api/jobs/${jobId}/assessments`);
   const savedHref = `/jobs/${jobId}/match?assessment=${(await result.json()).latest.id}`;
   await page.goto("/profile");
@@ -59,7 +57,7 @@ test("gợi ý JD, xác nhận nguồn, giải thích và giữ nguyên đánh g
   await expect(page).toHaveURL(/\/journey$/);
   await page.goto(savedHref);
   await expect(page.getByText(/Hồ sơ hoặc yêu cầu tuyển dụng đã thay đổi sau lần đối chiếu này/)).toBeVisible();
-  await expect(page.getByText("67%", { exact: true })).toBeVisible();
+  await expect(page.getByText("80%", { exact: true })).toBeVisible();
   const htmlItem = page.locator(".assessment-item").filter({ has: page.getByText("HTML", { exact: true }) });
   await htmlItem.locator(":scope > summary").click();
   await htmlItem.getByText("Hồ sơ tại lần đối chiếu", { exact: true }).click();

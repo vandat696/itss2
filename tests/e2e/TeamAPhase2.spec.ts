@@ -35,9 +35,7 @@ test("xem trước CV, giữ dữ liệu nhập tay và giữ nguyên bản ch�
   await page.getByLabel("Chuyên ngành").fill("Chuyên ngành nhập tay");
   await page.locator('input[name="skills"]').fill("");
   await page.locator('input[name="cv"]').setInputFiles(textCv());
-  await page.getByRole("button", { name: "Gợi ý thông tin từ CV" }).click();
   await expect(page.getByText("Python, Docker", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Điền vào các ô trống" }).click();
   await expect(page.locator('input[name="skills"]')).toHaveValue("Python, Docker");
   await expect(page.getByLabel("Chuyên ngành")).toHaveValue("Chuyên ngành nhập tay");
   await page.getByLabel("Số buổi có thể làm mỗi tuần").fill("3");
@@ -62,7 +60,7 @@ test("xem trước CV, giữ dữ liệu nhập tay và giữ nguyên bản ch�
   expect(duplicate.status()).toBe(409);
 });
 
-test("lọc lịch rảnh, phân tích số buổi và xem hai phiên bản đối chiếu", async ({ page }) => {
+test("lọc lịch rảnh, kiểm tra số buổi và tạo nhiệm vụ khi lịch chưa rõ", async ({ page }) => {
   const request = page.request;
   const profile = {
     major: "Công nghệ thông tin", year: "", skills: ["HTML", "React"], experience: "",
@@ -94,13 +92,16 @@ test("lọc lịch rảnh, phân tích số buổi và xem hai phiên bản đ�
   await page.goto(`/jobs/${jobId}/match`);
   await expect(page.getByText("0%", { exact: true })).toBeVisible();
   await expect(page.locator("#match-history")).toHaveCount(0);
+  await expect(await request.put("/api/profile", { data: { ...profile, weeklySessions: null } })).toBeOK();
+  await page.goto(`/jobs/${jobId}/match`);
+  await expect(page.getByText("Chưa đủ thông tin để đánh giá")).toBeVisible();
   await page.getByRole("link", { name: "Tạo nhiệm vụ" }).click();
   await page.getByRole("button", { name: "Nhận nhiệm vụ" }).click();
   await expect(page.locator("#learning-latest")).toContainText("3 buổi mỗi tuần");
   const result = await request.get(`/api/jobs/${jobId}/assessments`);
   await expect(result).toBeOK();
   expect(await result.json()).toMatchObject({
-    jobId, count: 2, latest: { percent: 0 }, assessments: [{ percent: 0 }, { percent: 100 }],
+    jobId, count: 3, latest: { percent: null }, assessments: [{ percent: null }, { percent: 0 }, { percent: 100 }],
   });
 });
 

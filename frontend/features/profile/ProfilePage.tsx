@@ -33,7 +33,12 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
       <Back href={origin ? `/jobs/${origin}/match` : "/journey"}>
         {t(origin ? "Về kết quả đánh giá" : "Về hành trình")}
       </Back>
-      <Heading title={t(onboarding ? "Xác nhận điểm xuất phát" : updatingCv ? "Hồ sơ & CV" : "Hồ sơ năng lực")}>{t("Ghi lại kỹ năng, kinh nghiệm, lịch học cố định và lịch rảnh để tìm cơ hội phù hợp với bạn.")}</Heading>
+      <Heading
+        title={t(onboarding ? "Xác nhận điểm xuất phát" : updatingCv ? "Hồ sơ & CV" : "Hồ sơ năng lực")}
+        action={profile && <a className="button secondary" href="/profile/export">
+          <Download size={18} aria-hidden="true" />{t("Xuất hồ sơ")}
+        </a>}
+      >{t("Ghi lại kỹ năng, kinh nghiệm, lịch học cố định và lịch rảnh để tìm cơ hội phù hợp với bạn.")}</Heading>
       <div className="stack">
         {baseline && comparison && (
           <section className="card stack compact">

@@ -1,0 +1,41 @@
+.profile-export { width: min(100%, 800px); margin-inline: auto; }
+.profile-export-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+.profile-export-toolbar .back { margin-bottom: 0; }
+.profile-export-sheet {
+  display: grid;
+  gap: 22px;
+  padding: clamp(20px, 6vw, 54px);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: white;
+  color: #25221c;
+  overflow-wrap: anywhere;
+}
+.profile-export-header { padding-bottom: 16px; border-bottom: 3px solid #bc8110; }
+.profile-export-header .profile-export-label { color: #805000; font-weight: 750; }
+.profile-export-header h1 { margin: 6px 0 8px; font-size: clamp(1.8rem, 5vw, 2.7rem); letter-spacing: -.035em; }
+.profile-export-updated { margin-top: 6px; color: #665e50; font-size: .88em; }
+.profile-export-sheet h2 { margin-bottom: 8px; font-size: 1.05rem; color: #573908; }
+.profile-export-sheet h3 { font-size: 1em; }
+.profile-export-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr)); gap: 10px 24px; }
+.profile-export-facts dt { font-size: .88em; color: #665e50; }
+.profile-export-facts dd { margin: 0; font-weight: 650; }
+.profile-export-skills, .profile-export-schedule { display: flex; flex-wrap: wrap; gap: 7px 20px; }
+.profile-export-entries { display: grid; gap: 10px; }
+.profile-export-entries p { white-space: pre-wrap; }
+.profile-export-entries a { color: #174f67; text-decoration: underline; }
+.profile-export-schedule li { display: flex; flex-wrap: wrap; gap: 2px 8px; }
+
+@page profile-sheet { size: A4; margin: 17mm; }
+@media print {
+  body:has(.profile-export) { background: white; }
+  body:has(.profile-export) > :not(main), .profile-export-toolbar { display: none !important; }
+  body:has(.profile-export) main.shell, .profile-export { width: auto; min-height: 0; padding: 0; margin: 0; }
+  .profile-export-sheet { display: block; page: profile-sheet; border: 0; border-radius: 0; padding: 0; font-size: 10.5pt; line-height: 1.5; }
+  .profile-export-sheet > :not(:last-child) { margin-bottom: 13pt; }
+  .profile-export-sheet h1 { font-size: 24pt; }
+  .profile-export-sheet h2 { font-size: 12pt; }
+  .profile-export-sheet :is(h2, h3) { break-after: avoid-page; }
+  .profile-export-sheet p { widows: 3; orphans: 3; }
+  .profile-export-header, .profile-export-skills li, .profile-export-facts > div, .profile-export-schedule li { break-inside: avoid-page; }
+}
