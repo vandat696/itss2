@@ -31,15 +31,17 @@ export function LearningConnections({ links }: { links: Connection[] }) {
         setPaths(edges.map(({ from, to, branch, start, end }) => {
           const origin = start.getBoundingClientRect();
           const destination = end.getBoundingClientRect();
-          const branchBottom = branch.getBoundingClientRect().bottom;
+          const branchRect = branch.getBoundingClientRect();
           const startX = origin.left + origin.width / 2;
           const startY = origin.top + origin.height / 2;
           const endY = destination.top + destination.height / 2;
           const endsOnLeft = destination.left < origin.left;
           const endX = endsOnLeft ? destination.right : destination.left;
           let line: string;
-          if (endY > branchBottom + 12) {
-            line = `M ${startX - bounds.left} ${branchBottom - bounds.top + 4} V ${endY - bounds.top} H ${endX - bounds.left}`;
+          if (endY < branchRect.top - 12) {
+            line = `M ${startX - bounds.left} ${branchRect.top - bounds.top - 4} V ${endY - bounds.top} H ${endX - bounds.left}`;
+          } else if (endY > branchRect.bottom + 12) {
+            line = `M ${startX - bounds.left} ${branchRect.bottom - bounds.top + 4} V ${endY - bounds.top} H ${endX - bounds.left}`;
           } else {
             const startEdge = endsOnLeft ? origin.left : origin.right;
             const elbowX = (startEdge + endX) / 2 - bounds.left;
