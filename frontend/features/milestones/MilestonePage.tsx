@@ -7,7 +7,7 @@ import { readMilestonePage } from "@/backend/milestones/MilestoneQueries";
 import { findJourney } from "@/backend/journey/CareerJourneyQueries";
 import { Back, Heading } from "@/frontend/components/SharedUi";
 import { learningDetailsSchema, learningSchema } from "@/backend/milestones/MilestoneService";
-import { skillsSchema } from "@/backend/profile/ProfileData";
+import { safeSkills } from "@/backend/profile/ProfileData";
 import { MilestoneForm } from "./MilestoneForm";
 import { milestoneTypes } from "@/shared/milestones/MilestoneRules";
 
@@ -26,14 +26,14 @@ export default async function MilestonePage({ params, searchParams }: { params: 
     job: job.id, assessment: assessment.id, title: query.title ?? "", type: query.type ?? "",
   })}` : "";
   const level = readLevel(milestone?.learningDraft);
-  const fromTree = Boolean(level);
+  const fromTree = Boolean(level || (milestone?.type === "SKILL" && !journeyId));
   const back = fromTree ? "/journeys#levels" : journeyId ? `/journeys/${journeyId}${suggestion}`
     : fromMatch ? `/jobs/${job.id}/match${assessment ? `?assessment=${assessment.id}` : ""}` : "/journey";
   const type = milestoneTypes.find((item) => item === query.type) ?? "RESEARCH";
   const details = learningDetailsSchema.safeParse(milestone?.result?.learningResult).data;
   const draftLearning = learningSchema.safeParse(milestone?.learningDraft).data;
   const learning = milestone?.result
-    ? { skills: skillsSchema.parse(milestone.result.skills ?? []), experience: details?.experience ?? "", projects: details?.projects ?? "" }
+    ? { skills: safeSkills(milestone.result.skills), experience: details?.experience ?? "", projects: details?.projects ?? "" }
     : { skills: draftLearning?.skills.length ? draftLearning.skills : milestone?.targetSkill ? [milestone.targetSkill] : [],
         experience: draftLearning?.experience ?? "", projects: draftLearning?.projects ?? "" };
   return <div className="reading-width">

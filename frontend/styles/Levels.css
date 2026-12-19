@@ -91,6 +91,19 @@
 .lesson-map::-webkit-scrollbar-track { background: transparent; }
 .lesson-map::-webkit-scrollbar-thumb { background: #dfc788; border-radius: 999px; border: 2px solid transparent; background-clip: content-box; }
 .lesson-map::-webkit-scrollbar-thumb:hover { background: #c5a14c; background-clip: content-box; }
+.lesson-diagram { position: relative; width: max-content; min-width: 100%; }
+.learning-connections {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  fill: none;
+  stroke: #31804a;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 .lesson-tree {
   --stop-width: 226px;
   --orb-size: 96px;
@@ -118,6 +131,10 @@
 .lesson-caption strong { line-height: 1.35; }
 .lesson-caption small { color: var(--muted); line-height: 1.35; }
 .lesson-caption .lesson-event-label { color: var(--primary-text); font-weight: 700; white-space: nowrap; }
+.lesson-node[data-kind="completed"] > .lesson-stop .level-token,
+.lesson-node[data-kind="growth"] > .lesson-stop .level-token { --token-face: #31804a; --token-edge: #235b34; }
+.lesson-node[data-kind="cv"] > .lesson-stop .level-token,
+.lesson-node[data-kind="profile"] > .lesson-stop .level-token { --token-face: #22769a; --token-edge: #174f67; }
 .lesson-node[data-learning] > .lesson-stop .level-token {
   --token-face: #f0eafa;
   --token-edge: #674599;
@@ -127,6 +144,24 @@
 }
 .lesson-node[data-learning] > .lesson-stop .lesson-event-label { color: #674599; }
 .lesson-node[data-learning="completed"] > .lesson-stop .lesson-event-label { color: #235b34; }
+.current-location {
+  position: relative;
+  margin-bottom: 3px;
+  padding: 4px 10px;
+  border-radius: 10px;
+  background: var(--primary-text);
+  color: white;
+  font-weight: 750;
+  white-space: nowrap;
+}
+.current-location::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: calc(50% - 5px);
+  border: 5px solid transparent;
+  border-top-color: var(--primary-text);
+}
 .lesson-orb {
   position: relative;
   display: grid;
@@ -181,20 +216,24 @@ a.lesson-stop:active .level-token {
   transform: translateY(calc(var(--token-depth) / 2 - 1px));
   box-shadow: 0 1px var(--token-edge);
 }
-.lesson-node[data-learning="completed"] > .lesson-stop .level-token {
-  --token-face: #e4f6dc;
-  --token-edge: #277245;
-  border-style: solid;
+.lesson-branches { display: flex; justify-content: center; position: relative; padding: 28px 0 0; margin: 0; list-style: none; }
+.lesson-branches::before, .lesson-branches > li::before, .lesson-branches > li::after {
+  content: ""; position: absolute; pointer-events: none;
 }
-.lesson-node + .lesson-node::before {
-  content: "";
-  height: 30px;
-  margin-block: 10px;
-  border-left: 3px dashed #9d82bd;
-}
+.lesson-branches::before { left: calc(var(--axis) - 2px); height: 28px; top: 0; border-left: 4px solid var(--wire); }
+.lesson-branches > li { padding: 28px 8px 0; }
+.lesson-branches > li::before { left: 0; width: 100%; top: 0; border-top: 4px solid var(--wire); }
+.lesson-branches > li:first-child::before { left: var(--axis); width: calc(100% - var(--axis)); }
+.lesson-branches > li:last-child::before { width: var(--axis); }
+.lesson-branches > li::after { left: calc(var(--axis) - 2px); top: 0; height: 28px; border-left: 4px solid var(--wire); }
+.lesson-branches > li:only-child::before { display: none; }
+.lesson-branches:not(:has(> :not([data-learning])))::before,
+.lesson-branches > [data-learning]::after { border-left: 4px dashed #9d82bd; }
+.lesson-branches > [data-learning]::before { border-top: 4px dashed #9d82bd; }
 .lesson-empty { margin: 20px auto; text-align: center; color: var(--muted); }
 @media (max-width: 600px) {
   .lesson-map { min-height: 360px; max-height: min(65vh, 560px); }
-  .lesson-tree { --stop-width: min(226px, 70vw); --orb-size: 72px; --token-depth: 5px; }
+  .lesson-tree { --stop-width: clamp(116px, 36vw, 155px); --orb-size: 72px; --token-depth: 5px; }
   .lesson-caption { font-size: .85rem; }
+  .lesson-branches > li { padding-inline: 4px; }
 }

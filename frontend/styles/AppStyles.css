@@ -92,6 +92,97 @@ footer { border-top: 1px solid var(--line); background: #fff1c8; color: var(--mu
 .field { display: grid; gap: 5px; min-width: 0; }
 .field > label { font-weight: 670; font-size: .9rem; }
 input:not([type=file]), select, textarea { border: 2px solid #e7dbc3; border-radius: 12px; background: #fffdf7; color: var(--ink); padding: 9px 10px; width: 100%; min-width: 0; }
+select {
+  appearance: none;
+  padding-right: 36px;
+  cursor: pointer;
+  font-weight: 600;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23805000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 11px center;
+  background-size: 16px 16px;
+  transition: background-color .15s ease, border-color .15s ease, box-shadow .15s ease;
+}
+select:hover { border-color: #d6ac51; background-color: #fff9ea; }
+select:focus-visible { border-color: var(--primary-edge); outline: 3px solid rgba(255, 202, 54, .48); outline-offset: 1px; }
+select.time-select {
+  font-variant-numeric: tabular-nums;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23805000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v5l3 2'/%3E%3C/svg%3E");
+}
+@supports (appearance: base-select) {
+  select,
+  select::picker(select) {
+    appearance: base-select;
+  }
+  select {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background-image: none;
+    padding: 9px 12px;
+  }
+  select::picker-icon {
+    content: "";
+    width: 16px;
+    height: 16px;
+    flex: none;
+    background: no-repeat center / 16px 16px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23805000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    transition: transform .16s ease;
+  }
+  select:open::picker-icon {
+    transform: rotate(180deg);
+  }
+  select::picker(select) {
+    margin-block: 6px;
+    padding: 6px;
+    min-width: anchor-size(width);
+    max-height: 260px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: 2px solid #e2c57c;
+    border-radius: 16px;
+    background: #fffdf7;
+    color: var(--ink);
+    box-shadow: 0 12px 28px rgba(80, 54, 12, .16);
+    font: inherit;
+    scrollbar-width: thin;
+    scrollbar-color: #d8be7a transparent;
+  }
+  select.time-select { font-variant-numeric: tabular-nums; }
+  select.time-select::picker-icon {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23805000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v5l3 2'/%3E%3C/svg%3E");
+    transition: none;
+  }
+  select.time-select:open::picker-icon { transform: none; }
+  select option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 12px;
+    border-radius: 10px;
+    color: var(--ink);
+    font-weight: 560;
+    cursor: pointer;
+    transition: background-color .12s ease, color .12s ease;
+  }
+  select option:hover,
+  select option:focus {
+    background: #fff4cf;
+    color: var(--forest);
+  }
+  select option:checked {
+    background: #fff0bd;
+    color: var(--primary-text);
+    font-weight: 720;
+  }
+  select option::checkmark {
+    order: 1;
+    margin-inline-start: auto;
+    color: var(--primary-text);
+    font-weight: 800;
+  }
+}
 input::placeholder, textarea::placeholder { color: #62738a; }
 textarea { resize: vertical; }
 .slot { display: grid; grid-template-columns: 1.4fr 1fr 1fr auto; gap: 8px; align-items: end; }

@@ -10,7 +10,19 @@ export default async function MyJourneysPage() {
   const t = await getT();
   const user = await requireUser("/journeys");
   const tree = await readExperienceTree(user.id);
-  const { learningCount, completedCount, growthCount, newSkillsCount } = tree.summary;
+
+  const learningCount = tree.nodes.filter((node) => node.learning && !node.learning.completionId).length;
+  const completedCount = tree.nodes.filter((node) => node.kind === "completed").length;
+  const growthCount = tree.nodes.filter((node) => node.kind === "growth").length;
+  const newSkillSet = new Set<string>();
+  for (const node of tree.nodes) {
+    if (node.kind === "profile" && node.detail) {
+      for (const skill of node.detail.split(",").map((s) => s.trim()).filter(Boolean)) {
+        newSkillSet.add(skill.toLowerCase());
+      }
+    }
+  }
+  const newSkillsCount = newSkillSet.size;
 
   return <div className="journey-level-page">
     <header className="journey-heading">
@@ -20,7 +32,7 @@ export default async function MyJourneysPage() {
           <GraduationCap size={20} aria-hidden="true" />{t("Chọn kỹ năng để học")}
         </Link>
         <Link className="button secondary rewards-link" href="/journeys/achievements">
-          <Trophy size={20} aria-hidden="true" />{t(`Thành tựu (${tree.achievementCount})`)}
+          <Trophy size={20} aria-hidden="true" />{t(`Thành tựu (${tree.achievements.length})`)}
         </Link>
         <Link className="button secondary" href="/journey">
           <BookOpen size={18} aria-hidden="true" />{t("Nhật ký tiến bộ")}</Link>
@@ -44,7 +56,7 @@ export default async function MyJourneysPage() {
         <strong>{newSkillsCount}</strong>
       </div>
     </section>
-    {tree.tasks.length === 0 && (
+    {tree.nodes.length === 0 && (
       <div className="journey-quickstart">
         <p>{t("Bắt đầu hành trình bằng cách chọn một kỹ năng muốn học hoặc đối chiếu một JD phù hợp.")}</p>
         <div className="actions">
@@ -53,6 +65,6 @@ export default async function MyJourneysPage() {
         </div>
       </div>
     )}
-    <LevelMap tasks={tree.tasks} />
+    <LevelMap {...tree} />
   </div>;
 }

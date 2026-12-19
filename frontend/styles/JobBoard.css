@@ -24,11 +24,26 @@
 .orbit svg + svg { position: absolute; top: 72px; left: 37px; fill: #ffac19; color: #ffac19; }
 .orbit svg:last-child { top: 200px; left: 257px; width: 17px; }
 .job-search { max-width: 75%; margin-top: 24px; }
-.search-line { display: flex; align-items: center; gap: 10px; border-radius: 13px; padding: 7px 7px 7px 18px; background: white; color: var(--muted); }
+.search-line { display: flex; align-items: center; gap: 10px; border-radius: 16px; padding: 7px 7px 7px 18px; background: white; color: var(--muted); transition: box-shadow .15s ease; }
+.search-line:focus-within { box-shadow: 0 0 0 2.5px rgba(188, 129, 16, .32); }
 .search-line > * { flex: none; }
-.search-line input[type=search], .search-line select { border: none; background: white; color: var(--ink); }
-.search-line input[type=search] { flex: 1; padding-inline: 0; }
-.search-line select { width: 175px; border-radius: 0; border-left: 1px solid var(--line); }
+.search-line input[type=search] { flex: 1; border: none; background: white; color: var(--ink); padding-inline: 0; }
+.search-line input[type=search]:focus-visible { outline: none; }
+.search-line select {
+  width: 188px;
+  min-height: 44px;
+  padding: 8px 34px 8px 13px;
+  border: 1.5px solid #efe0bd;
+  border-radius: 11px;
+  background-color: #fffbf0;
+  color: var(--forest);
+  font-weight: 650;
+}
+@supports (appearance: base-select) {
+  .search-line select { padding-right: 12px; }
+}
+.search-line select:hover { background-color: #fff3cf; border-color: #dfbe6f; }
+.search-line select:focus-visible { border-color: var(--primary-edge); outline: 3px solid rgba(255, 202, 54, .45); outline-offset: 1px; }
 .search-line .button { padding-inline: 24px; white-space: nowrap; }
 .job-search .disclosure { border: none; margin-top: 5px; }
 .job-search .disclosure summary { color: #704c10; font-size: .86rem; width: fit-content; }
@@ -242,7 +257,10 @@
   .search-line { display: grid; grid-template-columns: 1fr auto; padding: 8px; gap: 6px; }
   .search-line svg { display: none; }
   .search-line input[type=search] { grid-column: 1 / -1; padding: 9px; border-bottom: 1px solid var(--line); }
-  .search-line select { width: 100%; padding-left: 4px; border: none; }
+  .search-line select { width: 100%; padding: 8px 34px 8px 12px; border: 1.5px solid #efe0bd; border-radius: 11px; }
+  @supports (appearance: base-select) {
+    .search-line select { padding-right: 12px; }
+  }
   .search-line .button { padding-inline: 12px; }
   .advanced-fields, .vacancies { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .board-title { gap: 8px; }

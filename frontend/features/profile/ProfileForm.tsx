@@ -8,6 +8,7 @@ import type { Profile } from "@/backend/profile/ProfileData";
 import { saveProfile } from "@/backend/profile/ProfileActions";
 import { ActionForm } from "@/frontend/components/ActionForm";
 import { Field, SectionTitle } from "@/frontend/components/SharedUi";
+import { TimeSelect } from "@/frontend/components/TimeSelect";
 import { days, dayLabel, Slot } from "@/shared/matching/JobMatchingRules";
 import type { ActionState } from "@/shared/FormValidation";
 import { maxCvSizeBytes } from "@/shared/profile/CvUploadRules";
@@ -183,10 +184,10 @@ export function ProfileForm({ profile, origin, onboarding, updatingCv }: { profi
                       </select>
                     </Field>
                     <Field label={t("Từ")}>
-                      <input name="classStart" type="time" defaultValue={slot.start} required />
+                      <TimeSelect name="classStart" defaultValue={slot.start} required />
                     </Field>
                     <Field label={t("Đến")}>
-                      <input name="classEnd" type="time" defaultValue={slot.end} required />
+                      <TimeSelect name="classEnd" defaultValue={slot.end} required />
                     </Field>
                     <button
                       type="button"
@@ -236,10 +237,10 @@ export function ProfileForm({ profile, origin, onboarding, updatingCv }: { profi
                       </select>
                     </Field>
                     <Field label={t("Từ")}>
-                      <input name="start" type="time" defaultValue={slot.start} required />
+                      <TimeSelect name="start" defaultValue={slot.start} required />
                     </Field>
                     <Field label={t("Đến")}>
-                      <input name="end" type="time" defaultValue={slot.end} required />
+                      <TimeSelect name="end" defaultValue={slot.end} required />
                     </Field>
                     <button
                       type="button"
