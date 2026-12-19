@@ -28,7 +28,7 @@ export default async function MilestonePage({ params, searchParams }: { params: 
   const level = readLevel(milestone?.learningDraft);
   const fromTree = Boolean(level);
   const back = fromTree ? "/journeys#levels" : journeyId ? `/journeys/${journeyId}${suggestion}`
-    : fromMatch ? `/jobs/${job.id}/match${assessment ? `?assessment=${assessment.id}` : ""}` : "/journey";
+    : fromMatch ? `/jobs/${job.id}/match${assessment ? `?assessment=${assessment.id}` : ""}` : "/milestones";
   const type = milestoneTypes.find((item) => item === query.type) ?? "RESEARCH";
   const details = learningDetailsSchema.safeParse(milestone?.result?.learningResult).data;
   const draftLearning = learningSchema.safeParse(milestone?.learningDraft).data;
@@ -37,7 +37,7 @@ export default async function MilestonePage({ params, searchParams }: { params: 
     : { skills: draftLearning?.skills.length ? draftLearning.skills : milestone?.targetSkill ? [milestone.targetSkill] : [],
         experience: draftLearning?.experience ?? "", projects: draftLearning?.projects ?? "" };
   return <div className="reading-width">
-    <Back href={back}>{t(fromTree ? "Về cây kinh nghiệm" : journeyId ? "Về bản đồ cột mốc" : fromMatch ? "Về kết quả đánh giá" : "Về hành trình")}</Back>
+    <Back href={back}>{t(fromTree ? "Về cây kinh nghiệm" : journeyId ? "Về bản đồ cột mốc" : fromMatch ? "Về kết quả đánh giá" : "Cột mốc của bạn")}</Back>
     <Heading title={t(isNew ? "Tạo cột mốc nhỏ" : "Chi tiết cột mốc")}>{t(isNew ? "Chọn một việc cụ thể bạn muốn thực hiện." : "Cập nhật kế hoạch hoặc ghi lại điều đã học.")}</Heading>
     <MilestoneForm milestone={milestone} jobs={jobs} back={back} learning={learning} draft={{ jobId: job?.id, career: job?.title, title: query.title?.slice(0, 160), type, journeyId: journeyId ?? undefined, assessmentId: assessment?.id }} />
   </div>;

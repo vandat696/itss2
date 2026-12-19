@@ -30,6 +30,7 @@ export type UnifiedProfileInput = {
 };
 
 export type BaselineSnapshotData = {
+  skillRatings?: import("@/shared/profile/SkillRatings").Rating[];
   id: string;
   profileId: string;
   major: string;

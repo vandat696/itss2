@@ -12,7 +12,7 @@ import { visibleJobsWhere } from "@/backend/jobs/JobPostingQueries";
 import { ActionState, FormError, formFailure, input, long, required, short } from "@/shared/FormValidation";
 import { itemSchema } from "@/backend/matching/AssessmentData";
 import { criterionGoal, generateGoalCandidates, isDuplicateMilestone } from "@/shared/milestones/GoalSuggestionEngine";
-import { validDueDate } from "@/shared/milestones/MilestoneRules";
+import { defaultDeadline, validDueDate } from "@/shared/milestones/MilestoneRules";
 
 const selectedGoalSchema = z.object({
   title: required("Tên mục tiêu không được để trống."),
@@ -103,7 +103,7 @@ export async function saveSelectedGoals(jobId: string, _: ActionState, form: For
           userId: user.id, jobId, assessmentId: assessmentId || null,
           title: goal.title, type: goal.type, description: goal.description,
           successCriteria: goal.completionCriteria, rationale: goal.rationale,
-          targetSkill: goal.targetSkill, dueDate: goal.dueDate || null, learned: "",
+          targetSkill: goal.targetSkill, dueDate: goal.dueDate || defaultDeadline(), learned: "",
           learningDraft: {
             level: {
               stage, acceptedAt, parentAchievementId: parent?.id ?? null, jobTitle: job.title, checked: [],

@@ -95,6 +95,10 @@
   list-style: none;
 }
 .lesson-node { position: relative; display: grid; justify-items: center; align-content: start; }
+.lesson-node[data-kind="origin"] {
+  --token-face: #75bf38;
+  --token-edge: #3e8121;
+}
 .lesson-stop {
   display: grid;
   justify-items: center;

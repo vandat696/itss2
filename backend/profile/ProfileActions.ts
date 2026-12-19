@@ -18,12 +18,15 @@ export async function saveProfile(job: string, onboarding: boolean, updatingCv: 
     const classStarts = form.getAll("classStart");
     const classEnds = form.getAll("classEnd");
     const file = form.get("cv");
+    const ratedNames = form.getAll("ratedName");
+    const levels = form.getAll("skillLevel");
     await writeProfile(
       user.id,
       {
         major: input(form, "major"),
         year: input(form, "year"),
         skills: parseSkills(input(form, "skills")),
+        skillRatings: ratedNames.flatMap((name, i) => levels[i] ? [{ name, level: levels[i] }] : []),
         experience: input(form, "experience"),
         projects: input(form, "projects"),
         months: numberOrBlank("months"),
@@ -46,5 +49,6 @@ export async function saveProfile(job: string, onboarding: boolean, updatingCv: 
     return formFailure(error);
   }
   revalidatePath("/journeys");
-  redirect(job ? `/jobs/${encodeURIComponent(job)}/match` : onboarding || updatingCv ? "/" : onboarding || updatingCv ? "/" : "/journey");
+  revalidatePath("/milestones");
+  redirect(job ? `/jobs/${encodeURIComponent(job)}/match` : onboarding || updatingCv ? "/" : "/journey");
 }

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { readSkills } from "@/shared/profile/SkillRatings";
 import { db } from "@/backend/database/PrismaClient";
 import { days, timePattern } from "@/shared/matching/JobMatchingRules";
 import type { BaselineSnapshotData } from "@/shared/career/CareerTypes";
@@ -32,7 +33,7 @@ export async function readProfile(userId: string) {
         profileId: profile.baseline.profileId,
         major: profile.baseline.major,
         year: profile.baseline.year,
-        skills: skillsSchema.parse(profile.baseline.skills),
+        ...readSkills(profile.baseline.skills),
         experience: profile.baseline.experience,
         months: profile.baseline.months,
         projects: profile.baseline.projects,
@@ -46,7 +47,7 @@ export async function readProfile(userId: string) {
 
   return {
     ...profile,
-    skills: skillsSchema.parse(profile.skills),
+    ...readSkills(profile.skills),
     availability: slotsSchema.parse(profile.availability),
     classSchedule: slotsSchema.parse(profile.classSchedule),
     baseline,

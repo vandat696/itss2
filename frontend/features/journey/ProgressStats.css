@@ -1,0 +1,89 @@
+.progress-stats { max-width: 1030px; margin-inline: auto; font-variant-numeric: tabular-nums; }
+.progress-stats h1 { font-size: clamp(1.7rem, 4vw, 2.4rem); }
+.stats-totals, .stats-charts { display: grid; gap: 18px; margin-top: 24px; }
+.stats-totals { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.stats-totals .card { position: relative; display: flex; flex-direction: column-reverse; justify-content: center; padding: 20px 12px 20px 80px; }
+.stats-totals dt { color: var(--muted); font-size: .84rem; }
+.stats-totals dd { font-weight: 800; font-size: 1.85rem; line-height: 1.25; }
+.stats-totals dt span {
+  position: absolute;
+  left: 18px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  border-radius: 15px;
+  border-bottom: 3px solid #00000012;
+}
+.stats-totals [data-tone="gold"] { background: #fff0bd; color: #bc7200; }
+.stats-totals [data-tone="gold"] svg { fill: #ffbf24; }
+.stats-totals [data-tone="lime"] { background: #e6f9d3; color: #418d18; }
+.stats-totals [data-tone="blue"] { background: #def4ff; color: #147fb6; }
+.stats-totals [data-tone="purple"] { background: #eee6ff; color: #8152c7; }
+.stats-charts { grid-template-columns: minmax(0, 1.85fr) minmax(270px, 1fr); }
+.stats-charts .card { padding: clamp(16px, 2.4vw, 28px); }
+.weekly-chart { display: flex; flex-direction: column; }
+.chart-key { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 14px; }
+.chart-key span, .task-progress dt { display: flex; align-items: center; gap: 8px; font-size: .84rem; color: var(--muted); }
+.stats-charts i { width: 11px; height: 11px; border-radius: 50%; flex: none; }
+.chart-plot { position: relative; margin: 32px 18px 34px 34px; min-height: 175px; flex: 1; font-size: .75rem; color: var(--muted); }
+.chart-line { position: absolute; width: 100%; border-top: 1px solid #ebe8df; }
+.chart-line span { position: absolute; right: calc(100% + 12px); transform: translateY(-50%); }
+.chart-plot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.chart-day { position: absolute; top: 0; bottom: 0; width: 16%; transform: translateX(-50%); }
+.chart-day time, .chart-dot { position: absolute; left: 50%; transform: translate(-50%, -50%); }
+.chart-day time { top: calc(100% + 23px); white-space: nowrap; }
+.chart-dot { width: 13px; height: 13px; border-radius: 50%; border: 2px solid white; }
+.chart-dot + .chart-dot { width: 9px; height: 9px; border-width: 1px; }
+.chart-values {
+  display: none;
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  top: 12%;
+  padding: 10px 14px;
+  border-radius: 12px;
+  width: max-content;
+  color: white;
+  background: var(--ink);
+  pointer-events: none;
+}
+.chart-day:hover { z-index: 1; }
+.chart-day:hover .chart-values { display: grid; gap: 4px; }
+.chart-values span { display: flex; justify-content: space-between; gap: 12px; }
+.chart-day:nth-last-child(-n+3) .chart-values { left: auto; right: 50%; transform: none; }
+.chart-day:nth-last-child(n+5) .chart-values { transform: none; }
+.stats-ring {
+  width: 166px;
+  aspect-ratio: 1;
+  margin: 22px auto;
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  isolation: isolate;
+}
+.stats-ring::before { content: ""; position: absolute; inset: 16px; background: white; border-radius: 50%; z-index: -1; }
+.stats-ring strong { font-size: 2rem; line-height: 1.25; letter-spacing: -.04em; }
+.stats-ring small { font-size: .74rem; }
+.task-progress dl { display: grid; gap: 7px; }
+.task-progress dl div { display: flex; justify-content: space-between; }
+.task-progress dd { font-weight: 700; }
+@media (max-width: 900px) {
+  .stats-totals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 740px) {
+  .stats-charts { grid-template-columns: minmax(0, 1fr); }
+  .stats-totals, .stats-charts { gap: 12px; margin-top: 16px; }
+  .stats-totals .card { padding: 12px; }
+  .stats-totals dt span { left: 12px; top: 12px; transform: none; width: 34px; height: 34px; border-radius: 10px; }
+  .stats-totals dt svg { width: 19px; }
+  .stats-totals dd { padding-left: 44px; font-size: 1.55rem; margin-bottom: 8px; }
+  .stats-totals dt { font-size: .78rem; }
+  .chart-plot { margin-inline: 24px 13px; font-size: .64rem; }
+  .chart-key span { font-size: .76rem; }
+}

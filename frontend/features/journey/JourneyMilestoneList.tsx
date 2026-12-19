@@ -39,7 +39,7 @@ function MilestoneRow({ item, today }: { item: Milestone; today: string }) {
   return (
     <RowLink
       href={`/milestones/${item.id}`}
-      title={item.title}
+      title={t(item.title)}
       detail={t(`${[milestoneLabels[item.type], item.career, date, item.successCriteria].filter(Boolean).join(" · ")}`)}
       badge={<span className={`tag ${badge.tone}`}>{t(badge.label)}</span>}
     />

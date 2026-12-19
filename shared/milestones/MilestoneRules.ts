@@ -37,3 +37,17 @@ export const milestoneTemplates = [
   { type: "SKILL", title: "Thực hành một kỹ năng", description: "Chọn một kỹ năng từ JD, dành 30 phút thực hành.", successCriteria: "Hoàn thành một bài tập ngắn và ghi lại cách giải." },
   { type: "PROJECT", title: "Hoàn thành một dự án nhỏ", description: "Chọn một bài toán phù hợp với vị trí bạn quan tâm.", successCriteria: "Có bản chạy thử và một đoạn mô tả kết quả." },
 ] as const;
+
+export function addCalendarDays(ymd: string, daysToAdd: number): string {
+  const date = new Date(`${ymd}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + daysToAdd);
+  return date.toISOString().slice(0, 10);
+}
+
+export function defaultDeadline(now = new Date()) {
+  return addCalendarDays(calendarToday(now), 7);
+}
+
+export function defaultCriteria(type: MilestoneType): string {
+  return milestoneTemplates.find(item => item.type === type)?.successCriteria ?? "Ghi lại kết quả và điều đã học.";
+}

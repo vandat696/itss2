@@ -96,7 +96,7 @@ test("đăng ký, đăng nhập, đăng xuất và cô lập hoàn toàn dữ li
   await pageA.getByLabel("Mật khẩu").fill(password);
   await pageA.getByRole("button", { name: "Đăng nhập" }).click();
   await expect(pageA).toHaveURL(/\/journey$/);
-  await expect(pageA.getByRole("link", { name: new RegExp(`^Cột mốc riêng của A ${suffix}`) })).toBeVisible();
+  expect(await (await pageA.request.get(`/api/milestones/${milestoneA.id}`)).json()).toMatchObject({ title: `Cột mốc riêng của A ${suffix}` });
   expect((await pageA.request.get(`/api/cv/${cvIdA}`)).status()).toBe(200);
 
   await contextA.close();

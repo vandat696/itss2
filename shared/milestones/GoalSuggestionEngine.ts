@@ -1,13 +1,9 @@
 import { canonicalSkill, plainText } from "@/shared/matching/SkillDictionary";
 import { requirementLabel, type Item } from "@/shared/matching/JobMatchingRules";
-import { calendarToday } from "@/shared/milestones/MilestoneRules";
+import { addCalendarDays, calendarToday } from "@/shared/milestones/MilestoneRules";
 import type { GoalCandidate } from "@/shared/career/CareerTypes";
 
-export function addCalendarDays(ymd: string, daysToAdd: number): string {
-  const date = new Date(`${ymd}T00:00:00Z`);
-  date.setUTCDate(date.getUTCDate() + daysToAdd);
-  return date.toISOString().slice(0, 10);
-}
+export { addCalendarDays };
 
 export type GoalSuggestionOutput = {
   jobId: string;

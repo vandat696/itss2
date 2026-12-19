@@ -9,7 +9,7 @@ import { ActionForm } from "@/frontend/components/ActionForm";
 import { Field, SectionTitle, dateLabel } from "@/frontend/components/SharedUi";
 import { saveMilestone } from "@/backend/milestones/MilestoneActions";
 import type { MilestoneWithResult } from "@/backend/milestones/MilestoneService";
-import { milestoneLabels, milestoneTemplates, milestoneTypes } from "@/shared/milestones/MilestoneRules";
+import { defaultCriteria, defaultDeadline, milestoneLabels, milestoneTemplates, milestoneTypes } from "@/shared/milestones/MilestoneRules";
 
 export function MilestoneForm({ milestone, jobs, back, draft, learning }: {
   milestone: MilestoneWithResult | null; jobs: { id: string; title: string }[]; back: string;
@@ -19,7 +19,7 @@ export function MilestoneForm({ milestone, jobs, back, draft, learning }: {
   const t = useT();
   const [plan, setPlan] = useState({
     title: milestone?.title ?? draft.title ?? "", type: milestone?.type ?? draft.type,
-    description: milestone?.description ?? "", successCriteria: milestone?.successCriteria ?? "",
+    description: milestone?.description ?? "", successCriteria: milestone?.successCriteria || t(defaultCriteria(milestone?.type ?? draft.type)),
   });
   const [template, setTemplate] = useState("");
   const level = readLevel(milestone?.learningDraft);
@@ -57,15 +57,19 @@ export function MilestoneForm({ milestone, jobs, back, draft, learning }: {
       </Field>
       <button type="button" className="button secondary fit" disabled={!template} onClick={() => {
         const selected = milestoneTemplates.find((item) => item.type === template);
-        if (selected) setPlan(selected);
+        if (selected) setPlan({ ...selected, successCriteria: t(selected.successCriteria) });
       }}>{t("Áp dụng mẫu")}</button>
     </div>}
     <Field label={t("Tên cột mốc")}><input name="title" required maxLength={160} value={plan.title} onChange={(event) => setPlan({ ...plan, title: event.target.value })} placeholder={t("Ví dụ: Ôn lại các thao tác Git cơ bản")} /></Field>
-    <Field label={t("Loại cột mốc")}><select name="type" value={plan.type} onChange={(event) => setPlan({ ...plan, type: event.target.value as MilestoneType })}>{milestoneTypes.map((type) => <option key={type} value={type}>{t(milestoneLabels[type])}</option>)}</select></Field>
+    <Field label={t("Loại cột mốc")}><select name="type" value={plan.type} onChange={(event) => {
+      const type = event.target.value as MilestoneType;
+      const useDefault = !plan.successCriteria.trim() || plan.successCriteria === t(defaultCriteria(plan.type));
+      setPlan({ ...plan, type, successCriteria: useDefault ? t(defaultCriteria(type)) : plan.successCriteria });
+    }}>{milestoneTypes.map((type) => <option key={type} value={type}>{t(milestoneLabels[type])}</option>)}</select></Field>
     <Field label={t("Nghề nghiệp hướng tới")}><input name="career" maxLength={160} defaultValue={milestone?.career ?? draft.career} placeholder={t("Ví dụ: Lập trình viên Frontend")} /></Field>
-    <Field label={t("Hạn hoàn thành")} help={t("Không bắt buộc. Cột mốc đến hạn và quá hạn sẽ được đánh dấu trong hành trình.")}><input name="dueDate" type="date" min="1900-01-01" max="9999-12-31" defaultValue={milestone?.dueDate ?? ""} /></Field>
+    <Field label={t("Hạn hoàn thành")}><input required name="dueDate" type="date" min="1900-01-01" max="9999-12-31" defaultValue={milestone?.dueDate ?? defaultDeadline()} /></Field>
     <Field label={t("Mô tả")}><textarea name="description" rows={3} value={plan.description} onChange={(event) => setPlan({ ...plan, description: event.target.value })} /></Field>
-    <Field label={t("Tiêu chí hoàn thành")}><textarea name="successCriteria" rows={2} maxLength={4000} value={plan.successCriteria} onChange={(event) => setPlan({ ...plan, successCriteria: event.target.value })} placeholder={t("Ví dụ: Hoàn thành một bài thực hành và ghi lại kết quả")} /></Field>
+    <Field label={t("Tiêu chí hoàn thành")}><textarea required name="successCriteria" rows={2} maxLength={4000} value={plan.successCriteria} onChange={(event) => setPlan({ ...plan, successCriteria: event.target.value })} placeholder={t("Ví dụ: Hoàn thành một bài thực hành và ghi lại kết quả")} /></Field>
     <Field label={t("Tin tuyển dụng liên quan")}><select name="job" defaultValue={milestone?.jobId ?? draft.jobId ?? ""}><option value="">{t("Không liên kết")}</option>{jobs.map((job) => <option key={job.id} value={job.id}>{job.title}</option>)}</select></Field>
     </section>
     <section className="card stack">

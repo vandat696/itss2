@@ -42,8 +42,9 @@ export async function saveMilestone(id: string, draft: { journeyId?: string; ass
     return formFailure(error);
   }
   revalidatePath("/journeys");
+  revalidatePath("/milestones");
   if (learningAnchor) redirect(`/journeys#${learningAnchor}`);
-  redirect(journeyId ? `/journeys/${journeyId}` : "/journey");
+  redirect(journeyId ? `/journeys/${journeyId}` : "/milestones");
 }
 
 export async function startSkillPlan(_: ActionState, form: FormData): Promise<ActionState> {
