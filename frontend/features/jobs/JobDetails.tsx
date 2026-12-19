@@ -8,6 +8,17 @@ import { categoryLabels, criterionLabels } from "./JobRequirementLabels";
 
 type JobCriterion = Job["requirements"][number];
 
+const firstHour = 6;
+const lastHour = 20;
+const hourLabels = Array.from({ length: lastHour - firstHour + 1 }, (_, index) =>
+  `${String(firstHour + index).padStart(2, "0")}:00`,
+);
+
+function schedulePosition(time: string) {
+  const [hour, minute] = time.split(":").map(Number);
+  return ((hour - firstHour + minute / 60) / (lastHour - firstHour)) * 100;
+}
+
 function shiftFor(item: JobCriterion) {
   if (item.kind !== "AVAILABILITY" || item.type === "UNCLEAR" || (item.sourceText && !item.reviewed)) return null;
   return parseSlot(normalizeSlotText(item.value));
@@ -16,7 +27,13 @@ function shiftFor(item: JobCriterion) {
 function WorkSchedule({ job }: { job: Job }) {
   const shifts = job.requirements.flatMap(item => {
     const slot = shiftFor(item);
-    return slot ? [{ ...slot, id: item.id, type: item.type }] : [];
+    return slot ? [{
+      ...slot,
+      id: item.id,
+      type: item.type,
+      top: schedulePosition(slot.start),
+      bottom: schedulePosition(slot.end),
+    }] : [];
   }).sort((a, b) => a.day - b.day || a.start.localeCompare(b.start));
   const sessionLabel = job.sessionsPerWeek == null ? "" : `${job.sessionsPerWeek} buổi/tuần`;
   const repeatsShift = shifts.some(shift => {
@@ -24,25 +41,58 @@ function WorkSchedule({ job }: { job: Job }) {
     return job.schedule === text || job.schedule === `${text} (${sessionLabel})`;
   });
   const hours = job.schedule.split(/(\b\d{1,2}(?::\d{2}|h\d{0,2})\s*[-–—]\s*\d{1,2}(?::\d{2}|h\d{0,2})\b)/gi);
+  const outsideHours = shifts.filter(shift => shift.top < 0 || shift.bottom > 100);
 
   return <section className="vacancy-schedule">
     <div className="vacancy-schedule-heading">
       <h2><CalendarDays aria-hidden="true" /> Lịch làm việc</h2>
       {sessionLabel && <strong>{sessionLabel}</strong>}
     </div>
-    {shifts.length > 0 && <>
-      <div className="vacancy-week" aria-hidden="true">
-        {days.map(day => <span key={day} data-shift={shifts.some(shift => shift.day === day)}>
-          {day === 8 ? "CN" : `T${day}`}
-        </span>)}
+    {shifts.length > 0 && (
+      <div className="vacancy-week-scroll" role="region" aria-label="Lịch theo tuần từ 06:00 đến 20:00" tabIndex={0}>
+        <div className="vacancy-week">
+          <div className="vacancy-week-axis" aria-hidden="true">
+            <div className="vacancy-week-heading">Giờ</div>
+            <div className="vacancy-week-hours">
+              {hourLabels.map(hour => (
+                <span key={hour} style={{ top: `${schedulePosition(hour)}%` }}>{hour}</span>
+              ))}
+            </div>
+          </div>
+          {days.map(day => (
+            <div key={day} role="group" aria-label={dayLabel(day)}>
+              <div className="vacancy-week-heading">{dayLabel(day)}</div>
+              <ul className="vacancy-week-track" aria-label={`Ca làm ${dayLabel(day)}`}>
+                {shifts.filter(shift => shift.day === day && shift.bottom > 0 && shift.top < 100).map(shift => {
+                  const label = `${shift.start}–${shift.end}`;
+                  return (
+                    <li
+                      key={shift.id}
+                      className="vacancy-shift"
+                      data-type={shift.type}
+                      aria-label={`${label}, ${categoryLabels[shift.type]}`}
+                      title={`${label} · ${categoryLabels[shift.type]}`}
+                      style={{ top: `${Math.max(0, shift.top)}%`, bottom: `${100 - Math.min(100, shift.bottom)}%` }}
+                    >
+                      <strong>{label}</strong>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
+        </div>
       </div>
-      {shifts.map(shift => <div className="vacancy-shift" key={shift.id}>
-        <Clock3 size={18} aria-hidden="true" />
-        <strong>{dayLabel(shift.day)}</strong>
-        <strong className="shift-time">{shift.start}–{shift.end}</strong>
-        <small>{categoryLabels[shift.type]}</small>
-      </div>)}
-    </>}
+    )}
+    {outsideHours.length > 0 && (
+      <ul className="vacancy-schedule-note">
+        {outsideHours.map(shift => (
+          <li key={shift.id}>
+            {dayLabel(shift.day)} · <strong>{shift.start}–{shift.end}</strong> · {categoryLabels[shift.type]}
+          </li>
+        ))}
+      </ul>
+    )}
     {job.schedule && !repeatsShift && <p className="vacancy-schedule-note">
       {hours.map((part, index) => index % 2 ? <strong key={index}>{part}</strong> : part)}
     </p>}
