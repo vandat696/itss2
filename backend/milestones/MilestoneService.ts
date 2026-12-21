@@ -8,7 +8,8 @@ import { visibleJobsWhere } from "@/backend/jobs/JobPostingQueries";
 import { long, required, short, validate } from "@/shared/FormValidation";
 import { defaultCriteria, defaultDeadline, calendarToday, completeMilestone, milestoneTypes, validDueDate } from "@/shared/milestones/MilestoneRules";
 import { normalizeSkills } from "@/backend/profile/ProfileService";
-import { mergeCompletedSkills } from "@/shared/profile/SkillRatings";
+import { safeSlots } from "@/backend/profile/ProfileData";
+import { buildProfileSyncFromMilestone } from "@/shared/profile/MilestoneProfileSync";
 
 const metadataSchema = z.object({
   title: required("Hãy nhập tên cột mốc."),
@@ -87,21 +88,42 @@ async function writeLearning(
     });
   }
 
-  // Automatically sync practiced skills from completed milestones into StudentProfile
-  // so job match percentages reflect newly completed requirements right away.
-  if (skills.length > 0) {
-    const profile = await tx.studentProfile.findUnique({
-      where: { userId },
-      select: { id: true, skills: true },
-    });
-    if (profile) {
-      const merged = mergeCompletedSkills(profile.skills, skills);
-      if (merged.changed) {
-        await tx.studentProfile.update({
-          where: { id: profile.id },
-          data: { skills: merged.skills },
-        });
-      }
+  // Automatically sync completed milestone outcomes (skills, availability slots,
+  // weekly sessions, experience, projects, etc.) into StudentProfile so job match
+  // percentages and requirement statuses reflect newly completed milestones right away.
+  const profile = await tx.studentProfile.findUnique({
+    where: { userId },
+    select: {
+      id: true,
+      skills: true,
+      availability: true,
+      weeklySessions: true,
+      months: true,
+      major: true,
+      experience: true,
+      projects: true,
+    },
+  });
+  if (profile) {
+    const synced = buildProfileSyncFromMilestone(
+      {
+        ...profile,
+        availability: safeSlots(profile.availability),
+      },
+      {
+        title: milestone.title,
+        description: milestone.description,
+        type: milestone.type,
+        skills,
+        experience: learning.experience,
+        projects: learning.projects,
+      },
+    );
+    if (synced.changed) {
+      await tx.studentProfile.update({
+        where: { id: profile.id },
+        data: synced.patch,
+      });
     }
   }
 

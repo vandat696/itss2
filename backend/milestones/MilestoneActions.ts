@@ -11,6 +11,7 @@ import { removeMilestone, writeMilestone } from "./MilestoneService";
 export async function saveMilestone(id: string, draft: { journeyId?: string; assessmentId?: string }, _: ActionState, form: FormData): Promise<ActionState> {
   const user = await requireUser("/journey");
   let journeyId: string | null = null;
+  let jobId: string | null = null;
   let learningAnchor: string | undefined;
   try {
     const intent = input(form, "intent");
@@ -34,6 +35,7 @@ export async function saveMilestone(id: string, draft: { journeyId?: string; ass
         },
       }, draft);
     journeyId = milestone.journeyId;
+    jobId = "jobId" in milestone && typeof milestone.jobId === "string" ? milestone.jobId : null;
     if (readLevel(milestone.learningDraft) || (milestone.type === "SKILL" && !journeyId)) {
       learningAnchor = intent === "delete" ? "levels"
         : "status" in milestone && milestone.status === "COMPLETED" ? "experience-latest" : "learning-latest";
@@ -43,6 +45,7 @@ export async function saveMilestone(id: string, draft: { journeyId?: string; ass
   }
   revalidatePath("/");
   revalidatePath("/jobs");
+  if (jobId) revalidatePath(`/jobs/${jobId}/match`);
   revalidatePath("/profile");
   revalidatePath("/journey");
   revalidatePath("/journeys");
