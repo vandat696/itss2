@@ -49,8 +49,18 @@ function RecommendationCard({
   const compatibleSchedule = item.scheduleReport.status === "COMPATIBLE";
   const source = job.externalSource ?? (job.sample ? "Tin mẫu" : null);
 
+  const hasScore = item.percent !== null;
+  const scoreTier =
+    item.percent === null
+      ? ""
+      : item.percent >= 75
+        ? "score-high"
+        : item.percent >= 50
+          ? "score-mid"
+          : "score-low";
+
   return (
-    <li className="card job-card recommendation-card">
+    <li className={`card job-card recommendation-card${hasScore ? " has-score" : ""}`}>
       <span className="tile-icon" aria-hidden="true">
         <BriefcaseBusiness size={18} />
       </span>
@@ -68,10 +78,17 @@ function RecommendationCard({
         {job.major && <span className="tag neutral">{t(job.major)}</span>}
         {scheduleConflict && <span className="tag amber schedule-pill"><AlertTriangle size={13} aria-hidden="true" />{t(" Cảnh báo lịch")}</span>}
         {compatibleSchedule && <span className="tag green schedule-pill"><CalendarCheck2 size={13} aria-hidden="true" />{t(" Hợp lịch")}</span>}
-        {item.percent !== null && (
-          <span className={`tag ${item.percent >= 70 ? "green" : "lavender"}`}>{item.percent}{t("% tham khảo")}</span>
-        )}
       </div>
+      {hasScore && (
+        <div
+          className={`job-score-badge ${scoreTier}`}
+          aria-label={t(`${item.percent}% tham khảo`)}
+          title={t(`${item.percent}% tham khảo`)}
+        >
+          <strong className="job-score-value">{item.percent}%</strong>
+          <span className="job-score-label">{t("Độ phù hợp")}</span>
+        </div>
+      )}
       {(job.confirmedAt || job.sample) && <form className="job-card-match" action={compareJob.bind(null, job.id, job.revision)}>
         <button className="button secondary" aria-label={t(`Đối chiếu JD: ${job.sample ? t(job.title) : job.title}`)}>
           <ClipboardCheck size={16} aria-hidden="true" />{t("Đối chiếu JD")}
