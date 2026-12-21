@@ -8,6 +8,7 @@ import { visibleJobsWhere } from "@/backend/jobs/JobPostingQueries";
 import { long, required, short, validate } from "@/shared/FormValidation";
 import { defaultCriteria, defaultDeadline, calendarToday, completeMilestone, milestoneTypes, validDueDate } from "@/shared/milestones/MilestoneRules";
 import { normalizeSkills } from "@/backend/profile/ProfileService";
+import { mergeCompletedSkills } from "@/shared/profile/SkillRatings";
 
 const metadataSchema = z.object({
   title: required("Hãy nhập tên cột mốc."),
@@ -41,7 +42,9 @@ async function writeLearning(
   milestone: MilestoneWithResult,
   learning: z.infer<typeof learningSchema>,
 ) {
-  const skills = normalizeSkills(learning.skills);
+  const skills = normalizeSkills(
+    learning.skills.length > 0 ? learning.skills : milestone.targetSkill ? [milestone.targetSkill] : [],
+  );
   // Freeze the first completion even if the live milestone is edited or deleted later.
   const level = readLevel(milestone.learningDraft);
   const previous = milestone.result?.learningResult;
@@ -82,6 +85,24 @@ async function writeLearning(
         milestoneId: milestone.id,
       },
     });
+  }
+
+  // Automatically sync practiced skills from completed milestones into StudentProfile
+  // so job match percentages reflect newly completed requirements right away.
+  if (skills.length > 0) {
+    const profile = await tx.studentProfile.findUnique({
+      where: { userId },
+      select: { id: true, skills: true },
+    });
+    if (profile) {
+      const merged = mergeCompletedSkills(profile.skills, skills);
+      if (merged.changed) {
+        await tx.studentProfile.update({
+          where: { id: profile.id },
+          data: { skills: merged.skills },
+        });
+      }
+    }
   }
 
   return progress;

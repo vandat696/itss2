@@ -41,6 +41,10 @@ export async function saveMilestone(id: string, draft: { journeyId?: string; ass
   } catch (error) {
     return formFailure(error);
   }
+  revalidatePath("/");
+  revalidatePath("/jobs");
+  revalidatePath("/profile");
+  revalidatePath("/journey");
   revalidatePath("/journeys");
   revalidatePath("/milestones");
   if (learningAnchor) redirect(`/journeys#${learningAnchor}`);

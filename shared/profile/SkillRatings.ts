@@ -31,6 +31,22 @@ export function ratedSkills(skills: string[], ratings: Rating[]) {
   });
 }
 
+export function mergeCompletedSkills(rawProfileSkills: unknown, gainedSkills: readonly string[], maxSkills = 60) {
+  const { skills: currentSkills, skillRatings } = readSkills(rawProfileSkills);
+  const existingKeys = new Set(currentSkills.map(skillKey));
+  const additions = dedupeCanonicalSkills([...gainedSkills]).filter((skill) => !existingKeys.has(skillKey(skill)));
+  if (!additions.length) {
+    return { changed: false as const, skills: ratedSkills(currentSkills, skillRatings), added: [] as string[] };
+  }
+  const merged = dedupeCanonicalSkills([...currentSkills, ...additions]).slice(0, maxSkills);
+  const added = merged.filter((skill) => !existingKeys.has(skillKey(skill)));
+  return {
+    changed: added.length > 0,
+    skills: ratedSkills(merged, skillRatings),
+    added,
+  };
+}
+
 type SkillSet = { skills: string[]; skillRatings?: Rating[] };
 
 export function compareSkills(initial: SkillSet, current: SkillSet, gaps: string[]) {
