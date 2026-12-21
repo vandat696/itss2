@@ -21,24 +21,34 @@ const patterns = { en: compilePatterns(en), ja: compilePatterns(ja) };
 
 export function createTranslator(locale: string) {
   const language = appLocale(locale);
+  const catalog = language === "vi" ? null : dictionaries[language];
+  const activePatterns = language === "vi" ? null : patterns[language];
 
-  function t<T>(value: T): T;
-  function t(value: unknown) {
-    if (language === "vi" || typeof value !== "string") return value;
+  function translateText(value: string, depth: number): string {
+    if (!catalog || !activePatterns) return value;
     const key = value.trim().replace(/\s+/gu, " ");
-    const catalog = dictionaries[language];
-    const exact = Object.hasOwn(catalog, key) ? catalog[key] : undefined;
-    let translation = exact;
+    if (!key) return value;
+    let translation = Object.hasOwn(catalog, key) ? catalog[key] : undefined;
     if (translation === undefined) {
-      for (const entry of patterns[language]) {
+      for (const entry of activePatterns) {
         const match = entry.pattern.exec(key);
         if (!match) continue;
-        translation = entry.target.replace(placeholder, (_, index: string) => match[entry.order.indexOf(index) + 1] ?? "");
+        translation = entry.target.replace(placeholder, (_: string, index: string) => {
+          const captured = match[entry.order.indexOf(index) + 1] ?? "";
+          if (!captured || depth >= 2 || captured === key) return captured;
+          return translateText(captured, depth + 1);
+        });
         break;
       }
     }
     if (translation === undefined) return value;
     return `${value.match(/^\s*/u)?.[0]}${translation}${value.match(/\s*$/u)?.[0]}`;
+  }
+
+  function t<T>(value: T): T;
+  function t(value: unknown) {
+    if (!catalog || typeof value !== "string") return value;
+    return translateText(value, 0);
   }
 
   return Object.assign(t, { locale: language });

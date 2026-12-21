@@ -151,9 +151,9 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
       <div className="jd-review-workspace" id="job-detail">
         <Back href={listHref}>{t("Về danh sách tuyển dụng")}</Back>
         <Heading title={t(selected?.title ?? "Nhập JD để đối chiếu")}>
-          {t(selected
-            ? `${selected.company} · ${jobLabels[selected.type]}${selected.sample ? " · Tin mẫu" : ""}`
-            : "Lưu riêng một JD bạn tìm được để so sánh với hồ sơ của mình.")}
+          {selected
+            ? `${selected.company} · ${t(jobLabels[selected.type])}${selected.sample ? ` · ${t("Tin mẫu")}` : ""}`
+            : t("Lưu riêng một JD bạn tìm được để so sánh với hồ sơ của mình.")}
         </Heading>
         <JobForm key={selected?.id ?? "new"} job={selected ?? null} />
       </div>

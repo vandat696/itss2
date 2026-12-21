@@ -48,7 +48,7 @@ export default async function ProfileExportPage() {
         <p className="profile-export-updated">{t("Cập nhật lần cuối")}{" "}<time dateTime={profile.updatedAt.toISOString()}>{dateLabel(profile.updatedAt, t.locale)}</time></p>
       </header>
       {fields.length > 0 && <dl className="profile-export-facts">
-        {fields.map(({ label, value }) => <div key={label}><dt>{t(label)}</dt><dd>{value}</dd></div>)}
+        {fields.map(({ label, value }) => <div key={label}><dt>{t(label)}</dt><dd>{t(value)}</dd></div>)}
       </dl>}
       {profile.skills.length > 0 && <section>
         <h2>{t("Kỹ năng")}</h2>

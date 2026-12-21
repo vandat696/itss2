@@ -113,7 +113,7 @@ export function AssessmentHistoryCompare({
                 {history.map((entry, idx) => (
                   <option key={entry.id} value={entry.id}>
                     #{history.length - idx} · {formatDateTime(entry.createdAt, t.locale)} ·{" "}
-                    {t(entry.percent === null ? "Chưa xác định" : `${entry.percent}%`)}
+                    {entry.percent === null ? t("Chưa xác định") : `${entry.percent}%`}
                   </option>
                 ))}
               </select>
@@ -123,7 +123,7 @@ export function AssessmentHistoryCompare({
                 {history.map((entry, idx) => (
                   <option key={entry.id} value={entry.id}>
                     #{history.length - idx} · {formatDateTime(entry.createdAt, t.locale)} ·{" "}
-                    {t(entry.percent === null ? "Chưa xác định" : `${entry.percent}%`)}
+                    {entry.percent === null ? t("Chưa xác định") : `${entry.percent}%`}
                   </option>
                 ))}
               </select>
