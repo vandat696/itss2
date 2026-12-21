@@ -1,6 +1,7 @@
 import { allChecked, readLevel } from "@/shared/milestones/Level";
 import type { Prisma } from "@prisma/client";
 import { z } from "zod";
+import { DEFAULT_TRANSACTION_OPTIONS, withDatabaseRetry } from "@/backend/database/DatabaseConnection";
 import { db } from "@/backend/database/PrismaClient";
 import { ApiError } from "@/backend/http/JsonApi";
 import { visibleJobsWhere } from "@/backend/jobs/JobPostingQueries";
@@ -93,114 +94,134 @@ export async function writeMilestone(
   draft: { journeyId?: string; assessmentId?: string } = {},
 ) {
   const { complete, result, checked, ...metadata } = validate(milestoneSchema, input);
-  return db.$transaction(async (tx) => {
-    if (id) await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId} FOR UPDATE`;
-    if (metadata.jobId) {
-      const visibleJob = await tx.jobPosting.findFirst({
-        where: { id: metadata.jobId, ...visibleJobsWhere(userId) },
-        select: { id: true },
-      });
-      if (!visibleJob) throw new ApiError("Tin tuyển dụng liên kết không tồn tại.", 404);
-    }
-
-    const existing = id ? await tx.milestone.findFirst({
-      where: { id, userId },
-      select: { id: true, dueDate: true, successCriteria: true, assessmentId: true, jobId: true, learningDraft: true, completedAt: true, rationale: true, targetSkill: true },
-    }) : null;
-    if (id && !existing) throw new ApiError("Không tìm thấy cột mốc yêu cầu.", 404);
-
-    metadata.dueDate ??= existing?.dueDate ?? defaultDeadline();
-    metadata.successCriteria ||= existing?.successCriteria || defaultCriteria(metadata.type);
-
-    const journeyId = id ? undefined : draft.journeyId;
-    if (journeyId && !await tx.careerJourney.findFirst({ where: { id: journeyId, userId }, select: { id: true } })) {
-      throw new ApiError("Hành trình này không còn tồn tại.", 404);
-    }
-    const source = !id && draft.assessmentId && metadata.jobId
-      ? await tx.matchAssessment.findFirst({
-          where: { id: draft.assessmentId, jobId: metadata.jobId, userId },
+  return withDatabaseRetry(() =>
+    db.$transaction(async (tx) => {
+      if (id) await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId} FOR UPDATE`;
+      if (metadata.jobId) {
+        const visibleJob = await tx.jobPosting.findFirst({
+          where: { id: metadata.jobId, ...visibleJobsWhere(userId) },
           select: { id: true },
-        })
-      : null;
-    const level = readLevel(existing?.learningDraft);
-    if (level && !existing?.completedAt) {
-      if (checked) level.checked = [...new Set(checked)];
-      level.steps[level.steps.length - 1] = metadata.successCriteria || "Ghi lại kết quả và điều đã học.";
-      if (complete && !allChecked(level.steps, level.checked)) {
-        throw new ApiError("Hãy đánh dấu đủ các bước trước khi hoàn thành.", 400);
+        });
+        if (!visibleJob) throw new ApiError("Tin tuyển dụng liên kết không tồn tại.", 404);
       }
-    }
-    const fields = {
-      ...metadata,
-      targetSkill: level || metadata.type === "SKILL" ? existing?.targetSkill ?? metadata.targetSkill : "",
-      ...(result ? { learned: result.learned, learningDraft: result } : {}),
-      ...(level && {
-        learningDraft: { ...(result ?? learningSchema.parse(existing?.learningDraft)), level },
-        rationale: existing?.rationale,
-      }),
-      assessmentId: existing?.jobId === metadata.jobId ? existing?.assessmentId : source?.id ?? null,
-    };
-    let milestone: MilestoneWithResult;
-    if (existing) {
-      milestone = await tx.milestone.update({ where: { id, userId }, data: fields, include: milestoneInclude });
-    } else {
-      milestone = await tx.milestone.create({
-        data: { ...fields, userId, journeyId, learned: result?.learned ?? "" },
-        include: milestoneInclude,
-      });
-    }
 
-    if (complete && milestone.status !== "COMPLETED") {
-      const { completedAt, status } = completeMilestone(milestone.completedAt, new Date());
-      milestone = await tx.milestone.update({
-        where: { id: milestone.id },
-        data: { completedAt, status },
-        include: milestoneInclude,
-      });
-    }
-    if (milestone.status === "COMPLETED" && (result || complete)) {
-      const learning =
-        result ??
-        learningSchema.safeParse(milestone.learningDraft).data ?? {
-          learned: milestone.learned,
-          skills: [],
-          experience: "",
-          projects: "",
-        };
-      if (result || !milestone.result) milestone.result = await writeLearning(tx, userId, milestone, learning);
-    } else if (milestone.result && milestone.result.title !== milestone.title) {
-      milestone.result = await tx.progressRecord.update({
-        where: { id: milestone.result.id },
-        data: { title: milestone.title },
-      });
-    }
-    return milestone;
-  });
+      const existing = id ? await tx.milestone.findFirst({
+        where: { id, userId },
+        select: {
+          id: true,
+          status: true,
+          dueDate: true,
+          successCriteria: true,
+          assessmentId: true,
+          jobId: true,
+          learningDraft: true,
+          completedAt: true,
+          rationale: true,
+          targetSkill: true,
+        },
+      }) : null;
+      if (id && !existing) throw new ApiError("Không tìm thấy cột mốc yêu cầu.", 404);
+
+      metadata.dueDate ??= existing?.dueDate ?? defaultDeadline();
+      metadata.successCriteria ||= existing?.successCriteria || defaultCriteria(metadata.type);
+
+      const journeyId = id ? undefined : draft.journeyId;
+      if (journeyId && !await tx.careerJourney.findFirst({ where: { id: journeyId, userId }, select: { id: true } })) {
+        throw new ApiError("Hành trình này không còn tồn tại.", 404);
+      }
+      const source = !id && draft.assessmentId && metadata.jobId
+        ? await tx.matchAssessment.findFirst({
+            where: { id: draft.assessmentId, jobId: metadata.jobId, userId },
+            select: { id: true },
+          })
+        : null;
+      const level = readLevel(existing?.learningDraft);
+      if (level && !existing?.completedAt) {
+        if (checked) level.checked = [...new Set(checked)];
+        level.steps[level.steps.length - 1] = metadata.successCriteria || "Ghi lại kết quả và điều đã học.";
+        if (complete && !allChecked(level.steps, level.checked)) {
+          throw new ApiError("Hãy đánh dấu đủ các bước trước khi hoàn thành.", 400);
+        }
+      }
+      const fallbackLearning = learningSchema.safeParse(existing?.learningDraft).data ?? {
+        learned: "",
+        skills: [],
+        experience: "",
+        projects: "",
+      };
+      const completion =
+        complete && existing?.status !== "COMPLETED"
+          ? completeMilestone(existing?.completedAt ?? null, new Date())
+          : null;
+      const fields = {
+        ...metadata,
+        targetSkill: level || metadata.type === "SKILL" ? existing?.targetSkill ?? metadata.targetSkill : "",
+        ...(result ? { learned: result.learned, learningDraft: result } : {}),
+        ...(level && {
+          learningDraft: { ...(result ?? fallbackLearning), level },
+          rationale: existing?.rationale,
+        }),
+        ...(completion ? { completedAt: completion.completedAt, status: completion.status } : {}),
+        assessmentId: existing?.jobId === metadata.jobId ? existing?.assessmentId : source?.id ?? null,
+      };
+      let milestone: MilestoneWithResult;
+      if (existing) {
+        milestone = await tx.milestone.update({ where: { id, userId }, data: fields, include: milestoneInclude });
+      } else {
+        milestone = await tx.milestone.create({
+          data: { ...fields, userId, journeyId, learned: result?.learned ?? "" },
+          include: milestoneInclude,
+        });
+      }
+
+      if (milestone.status === "COMPLETED" && (result || complete)) {
+        const learning =
+          result ??
+          learningSchema.safeParse(milestone.learningDraft).data ?? {
+            learned: milestone.learned,
+            skills: [],
+            experience: "",
+            projects: "",
+          };
+        if (result || !milestone.result) milestone.result = await writeLearning(tx, userId, milestone, learning);
+      } else if (milestone.result && milestone.result.title !== milestone.title) {
+        milestone.result = await tx.progressRecord.update({
+          where: { id: milestone.result.id },
+          data: { title: milestone.title },
+        });
+      }
+      return milestone;
+    }, DEFAULT_TRANSACTION_OPTIONS),
+  );
 }
 
 export async function saveLearningResult(userId: string, id: string, input: unknown) {
   const learning = validate(learningSchema, input);
-  return db.$transaction(async (tx) => {
-    const existing = await tx.milestone.findFirst({ where: { id, userId }, select: { id: true } });
-    if (!existing) throw new ApiError("Không tìm thấy cột mốc yêu cầu.", 404);
-    const milestone = await tx.milestone.update({ where: { id }, data: { learned: learning.learned }, include: milestoneInclude });
-    if (milestone.status !== "COMPLETED") throw new ApiError("Hãy hoàn thành cột mốc trước khi lưu thành quả.", 409);
-    return writeLearning(tx, userId, milestone, learning);
-  });
+  return withDatabaseRetry(() =>
+    db.$transaction(async (tx) => {
+      const existing = await tx.milestone.findFirst({ where: { id, userId }, select: { id: true } });
+      if (!existing) throw new ApiError("Không tìm thấy cột mốc yêu cầu.", 404);
+      const milestone = await tx.milestone.update({ where: { id }, data: { learned: learning.learned }, include: milestoneInclude });
+      if (milestone.status !== "COMPLETED") throw new ApiError("Hãy hoàn thành cột mốc trước khi lưu thành quả.", 409);
+      return writeLearning(tx, userId, milestone, learning);
+    }, DEFAULT_TRANSACTION_OPTIONS),
+  );
 }
 
 export async function removeMilestone(userId: string, id: string) {
-  return db.$transaction(async (tx) => {
-    const milestone = await tx.milestone.findFirst({
-      where: { id, userId },
-      select: { journeyId: true, type: true, learningDraft: true, status: true, completedAt: true },
-    });
-    if (!milestone) throw new ApiError("Không tìm thấy cột mốc yêu cầu.", 404);
-    if (milestone.completedAt || milestone.status === "COMPLETED") {
-      throw new ApiError("Không thể xóa cột mốc đã hoàn thành.", 409);
-    }
-    const deleted = await tx.milestone.deleteMany({ where: { id, userId, status: "OPEN", completedAt: null } });
-    if (deleted.count === 0) throw new ApiError("Không thể xóa cột mốc đã hoàn thành.", 409);
-    return milestone;
-  });
+  return withDatabaseRetry(() =>
+    db.$transaction(async (tx) => {
+      const milestone = await tx.milestone.findFirst({
+        where: { id, userId },
+        select: { journeyId: true, type: true, learningDraft: true, status: true, completedAt: true },
+      });
+      if (!milestone) throw new ApiError("Không tìm thấy cột mốc yêu cầu.", 404);
+      if (milestone.completedAt || milestone.status === "COMPLETED") {
+        throw new ApiError("Không thể xóa cột mốc đã hoàn thành.", 409);
+      }
+      const deleted = await tx.milestone.deleteMany({ where: { id, userId, status: "OPEN", completedAt: null } });
+      if (deleted.count === 0) throw new ApiError("Không thể xóa cột mốc đã hoàn thành.", 409);
+      return milestone;
+    }, DEFAULT_TRANSACTION_OPTIONS),
+  );
 }

@@ -1,6 +1,13 @@
 import { z } from "zod";
 export type ActionState = { error?: string };
-export class FormError extends Error {}
+const FORM_ERROR_SYMBOL = Symbol.for("michii.FormError");
+export class FormError extends Error {
+  readonly [FORM_ERROR_SYMBOL] = true;
+}
+
+export function isFormError(error: unknown): error is FormError {
+  return error instanceof FormError || (error instanceof Error && Boolean((error as unknown as Record<symbol, unknown>)[FORM_ERROR_SYMBOL]));
+}
 
 export function input(form: FormData, name: string) {
   const value = form.get(name);
@@ -12,8 +19,8 @@ export function validate<T>(schema: z.ZodType<T>, data: unknown): T {
   return result.data;
 }
 export function formFailure(error: unknown): ActionState {
-  if (error instanceof FormError) return { error: error.message };
-  console.error(error);
+  if (isFormError(error)) return { error: error.message };
+  console.error("[formFailure]", error);
   return { error: "Chưa thể lưu dữ liệu. Vui lòng thử lại." };
 }
 export const short = z.string().trim().max(160, "Giới hạn 160 ký tự.");

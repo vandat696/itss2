@@ -43,10 +43,6 @@ export function MilestoneForm({ milestone, jobs, back, draft, learning }: {
           onChange={event => setChecked(event.target.checked ? [...checked, index] : checked.filter(i => i !== index))} />
         <span>{t(index === level.steps.length - 1 ? plan.successCriteria.trim() || "Ghi lại kết quả và điều đã học." : step)}</span>
       </label>)}
-      {!milestone?.completedAt && <div className="actions">
-        <button name="intent" value="save" className="button secondary" disabled={pending}>{t("Lưu tiến độ")}</button>
-        <button name="intent" value="complete" className="button primary" disabled={pending || !ready}>{t("Hoàn thành level")}</button>
-      </div>}
     </section>}
     <section className="card stack">
     <SectionTitle detail={t(milestone ? `Tạo ngày ${dateLabel(milestone.createdAt, t.locale)}` : "Bạn có thể hoàn thành ngay hoặc quay lại ghi nhận sau.")}>{t("Thông tin cột mốc")}</SectionTitle>

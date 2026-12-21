@@ -102,14 +102,14 @@ test("hồ sơ, JD, đối chiếu, cột mốc và lịch sử sau khi tải l�
   await html.click();
   const steps = page.locator(".level-step input");
   await steps.first().check();
-  await expect(page.getByRole("button", { name: "Hoàn thành level" })).toBeDisabled();
-  await page.getByText("Lưu tiến độ").click();
+  await expect(page.getByRole("button", { name: "Hoàn thành và lưu ghi nhận" })).toBeDisabled();
+  await page.getByRole("button", { name: "Lưu cột mốc", exact: true }).click();
   await html.click();
   await expect(steps.first()).toBeChecked();
   await steps.nth(1).check();
   await steps.nth(2).check();
   await page.getByLabel("Điều đã học").fill("Đã luyện thẻ HTML ngữ nghĩa.");
-  await page.getByRole("button", { name: "Hoàn thành level" }).click();
+  await page.getByRole("button", { name: "Hoàn thành và lưu ghi nhận" }).click();
   await expect(completedHtml).toContainText("Đã hoàn thành");
   await expect(html).toHaveCount(0);
   await expect(learnedHtml).toContainText("Đã học");
