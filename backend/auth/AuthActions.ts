@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { db } from "@/backend/database/PrismaClient";
 import { type ActionState, formFailure, input } from "@/shared/FormValidation";
 import { sanitizeNextPath } from "@/shared/auth/AuthRules";
-import { loginUser, registerUser } from "./AuthService";
+import { loginDemoUser, loginUser, registerUser } from "./AuthService";
 import { deleteCurrentSession } from "./Session";
 
 export async function registerAction(_: ActionState, form: FormData): Promise<ActionState> {
@@ -40,6 +40,16 @@ export async function loginAction(_: ActionState, form: FormData): Promise<Actio
       });
       destination = profile ? "/journey" : "/profile";
     }
+  } catch (error) {
+    return formFailure(error);
+  }
+  redirect(destination);
+}
+
+export async function loginDemoAction(_: ActionState, form: FormData): Promise<ActionState> {
+  const destination = sanitizeNextPath(input(form, "next"), "/jobs");
+  try {
+    await loginDemoUser();
   } catch (error) {
     return formFailure(error);
   }

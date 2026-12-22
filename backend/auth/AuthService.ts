@@ -1,8 +1,10 @@
 import { Prisma } from "@prisma/client";
 import { db } from "@/backend/database/PrismaClient";
 import { ApiError } from "@/backend/http/JsonApi";
+import { writeProfile } from "@/backend/profile/ProfileService";
 import { validate } from "@/shared/FormValidation";
 import { loginSchema, registerApiSchema, registerSchema } from "@/shared/auth/AuthRules";
+import { demoProfileSeed, ensureDemoUser } from "./DemoAccount";
 import { hashPassword, verifyPassword } from "./Password";
 import { createSession, type AuthUser } from "./Session";
 
@@ -57,4 +59,17 @@ export async function loginUser(input: unknown): Promise<AuthUser> {
 
   await createSession(user.id);
   return { id: user.id, email: user.email, name: user.name };
+}
+
+export async function loginDemoUser(): Promise<AuthUser> {
+  const user = await ensureDemoUser(db);
+  const existingProfile = await db.studentProfile.findUnique({
+    where: { userId: user.id },
+    select: { id: true },
+  });
+  if (!existingProfile) {
+    await writeProfile(user.id, demoProfileSeed, "upsert");
+  }
+  await createSession(user.id);
+  return user;
 }

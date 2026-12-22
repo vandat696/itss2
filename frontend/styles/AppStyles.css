@@ -574,6 +574,11 @@ textarea { resize: vertical; }
 .account-logout span { white-space: nowrap; }
 .auth-shell { max-width: 480px; margin-inline: auto; }
 .auth-card { padding: 26px; }
+.auth-divider { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: .84rem; font-weight: 600; }
+.auth-divider::before, .auth-divider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.auth-demo-button { width: 100%; border-color: #e6c675; background: #fff9e6; color: var(--forest); box-shadow: 0 3px 0 #e6c675; }
+.auth-demo-button:hover:not(:disabled) { background: var(--primary-soft); border-color: var(--primary-edge); }
+.auth-demo-hint { font-size: .84rem; text-align: center; }
 .auth-switch { font-size: .9rem; border-top: 1px solid var(--line); padding-top: 14px; }
 @media (max-width: 560px) {
   .topbar-account { flex-shrink: 1; gap: 6px; }
